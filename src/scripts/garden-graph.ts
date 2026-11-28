@@ -42,13 +42,15 @@ function readPayload(): GardenGraphPayload | null {
 
 function setupGraph(): void {
 	const canvas = document.querySelector<HTMLCanvasElement>("[data-garden-graph]");
-	const stage = document.querySelector<HTMLElement>("[data-garden-stage]");
+	const stage = document.querySelector<HTMLElement>("[data-garden-map]");
 	if (!canvas || !stage) return;
 	const payload = readPayload();
 	if (!payload || payload.nodes.length === 0) return;
 
 	const context = canvas.getContext("2d");
 	if (!context) return;
+	if (canvas.dataset.gardenReady === "true") return;
+	canvas.dataset.gardenReady = "true";
 
 	const indexBySlug = new Map<string, number>();
 	const nodes: ViewNode[] = payload.nodes.map((node, index) => {
@@ -229,6 +231,25 @@ function setupGraph(): void {
 		context.restore();
 	};
 
+	// Vertical strip of the canvas that no floating panel covers.
+	const bandBounds = () => {
+		const wide = window.matchMedia("(min-width: 1024px)").matches;
+		const top = wide ? 24 : (filterPanel?.offsetHeight ?? 0) + 16;
+		const sheet =
+			(wide ? 72 : (detailPanel && !detailPanel.hidden ? detailPanel.offsetHeight + 12 : 0)) +
+			(wide ? 0 : (barPanel?.offsetHeight ?? 0) + 16);
+		return { top, bottom: Math.max(top + 80, canvas.clientHeight - sheet) };
+	};
+
+	// Keep a node inside the visible band by shifting the whole map.
+	const keepInBand = (node: ViewNode) => {
+		const band = bandBounds();
+		const screenY = node.y * scale + offsetY;
+		if (screenY > band.bottom) offsetY -= screenY - band.bottom;
+		const nudged = node.y * scale + offsetY;
+		if (nudged < band.top) offsetY += band.top - nudged;
+	};
+
 	const relayout = () => {
 		const anchor = selected;
 		const before = anchor
@@ -238,19 +259,7 @@ function setupGraph(): void {
 		if (anchor && before) {
 			offsetX = before.x - anchor.x * scale;
 			offsetY = before.y - anchor.y * scale;
-
-			// Narrow screens stack panels over the map; nudge the open note into the
-			// band that is still visible between the filter strip and the sheet.
-			if (!window.matchMedia("(min-width: 1024px)").matches) {
-				const bandTop = (filterPanel?.offsetHeight ?? 0) + 16;
-				const sheet = detailPanel && !detailPanel.hidden ? detailPanel.offsetHeight + 12 : 0;
-				const bandBottom =
-					canvas.clientHeight - sheet - (barPanel?.offsetHeight ?? 0) - 16;
-				const screenY = anchor.y * scale + offsetY;
-				if (screenY > bandBottom) offsetY -= screenY - bandBottom;
-				const nudged = anchor.y * scale + offsetY;
-				if (nudged < bandTop) offsetY += bandTop - nudged;
-			}
+			keepInBand(anchor);
 		}
 		draw();
 	};
@@ -344,10 +353,17 @@ function setupGraph(): void {
 		detailPanel.hidden = false;
 	};
 
-	const select = (node: ViewNode | null) => {
+	const select = (node: ViewNode | null, options: { center?: boolean } = {}) => {
 		selected = node;
 		renderDetail();
 		relayout();
+		if (node && options.center) {
+			const rect = safeRect();
+			const band = bandBounds();
+			offsetX = rect.x + rect.width / 2 - node.x * scale;
+			offsetY = (band.top + band.bottom) / 2 - node.y * scale;
+			draw();
+		}
 	};
 
 	canvas.addEventListener("mousemove", (event) => {
@@ -429,8 +445,11 @@ function setupGraph(): void {
 		offsetY = 0;
 		activeStage = "all";
 		activeTopic = "all";
-		document.querySelectorAll<HTMLButtonElement>("[data-garden-stage], [data-garden-topic]").forEach((chip) => {
-			chip.setAttribute("aria-pressed", String(chip.dataset.gardenStage === "all" || chip.dataset.gardenTopic === "all"));
+		stageChips.forEach((chip) => {
+			chip.setAttribute("aria-pressed", String(chip.dataset.gardenStage === "all"));
+		});
+		topicChips.forEach((chip) => {
+			chip.setAttribute("aria-pressed", "false");
 		});
 		select(null);
 		layout();
@@ -448,13 +467,21 @@ function setupGraph(): void {
 		if (!jump) return;
 		const index = indexBySlug.get(jump.dataset.jump || "");
 		if (index === undefined) return;
-		select(nodes[index]);
+		select(nodes[index], { center: true });
 	});
 
-	document.querySelectorAll<HTMLButtonElement>("[data-garden-stage]").forEach((chip) => {
+	const chipScope: ParentNode = filterPanel ?? document;
+	const stageChips = [
+		...chipScope.querySelectorAll<HTMLButtonElement>("[data-garden-stage]"),
+	];
+	const topicChips = [
+		...chipScope.querySelectorAll<HTMLButtonElement>("[data-garden-topic]"),
+	];
+
+	stageChips.forEach((chip) => {
 		chip.addEventListener("click", () => {
 			activeStage = chip.dataset.gardenStage || "all";
-			document.querySelectorAll<HTMLButtonElement>("[data-garden-stage]").forEach((item) => {
+			stageChips.forEach((item) => {
 				item.setAttribute("aria-pressed", String(item === chip));
 			});
 			if (selected && dimmed(selected)) select(null);
@@ -462,11 +489,11 @@ function setupGraph(): void {
 		});
 	});
 
-	document.querySelectorAll<HTMLButtonElement>("[data-garden-topic]").forEach((chip) => {
+	topicChips.forEach((chip) => {
 		chip.addEventListener("click", () => {
 			const next = chip.dataset.gardenTopic || "all";
 			activeTopic = activeTopic === next ? "all" : next;
-			document.querySelectorAll<HTMLButtonElement>("[data-garden-topic]").forEach((item) => {
+			topicChips.forEach((item) => {
 				item.setAttribute("aria-pressed", String(item.dataset.gardenTopic === activeTopic));
 			});
 			if (selected && dimmed(selected)) select(null);
