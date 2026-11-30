@@ -26,9 +26,36 @@ interface ViewNode extends GardenGraphNode {
 	radius: number;
 }
 
+interface PointerSnapshot {
+	clientX: number;
+	clientY: number;
+	pointerType: string;
+}
+
+interface PointerGesture {
+	pointerId: number;
+	startX: number;
+	startY: number;
+	originX: number;
+	originY: number;
+	draggingNode: ViewNode | null;
+	moved: boolean;
+}
+
+interface PinchGesture {
+	pointerIds: [number, number];
+	startDistance: number;
+	startScale: number;
+	anchorWorldX: number;
+	anchorWorldY: number;
+}
+
 const DATA_ID = "garden-graph-data";
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const MIN_NODE_RADIUS = 5;
+const MIN_SCALE = 0.45;
+const MAX_SCALE = 3;
+const MOVE_THRESHOLD = 6;
 
 function readPayload(): GardenGraphPayload | null {
 	const element = document.getElementById(DATA_ID);
@@ -64,14 +91,11 @@ function setupGraph(): void {
 	});
 
 	const edges: Array<[number, number]> = [];
-	const adjacency = nodes.map(() => new Set<string>());
 	for (const [fromSlug, toSlug] of payload.edges) {
 		const from = indexBySlug.get(fromSlug);
 		const to = indexBySlug.get(toSlug);
 		if (from === undefined || to === undefined || from === to) continue;
 		edges.push([from, to]);
-		adjacency[from].add(toSlug);
-		adjacency[to].add(fromSlug);
 	}
 
 	const topicOrder: string[] = [];
@@ -88,16 +112,19 @@ function setupGraph(): void {
 	let offsetX = 0;
 	let offsetY = 0;
 	let hovered: ViewNode | null = null;
+	let keyboardNode: ViewNode | null = null;
 	let selected: ViewNode | null = null;
-	let panning: { startX: number; startY: number; originX: number; originY: number } | null = null;
-	let dragging: ViewNode | null = null;
+	let gesture: PointerGesture | null = null;
+	let pinch: PinchGesture | null = null;
 	let activeStage = "all";
 	let activeTopic = "all";
 
+	const pointers = new Map<number, PointerSnapshot>();
 	const filterPanel = document.querySelector<HTMLElement>("[data-garden-filters]");
 	const detailPanel = document.querySelector<HTMLElement>("[data-garden-detail]");
 	const detailBody = document.querySelector<HTMLElement>("[data-garden-detail-body]");
 	const barPanel = document.querySelector<HTMLElement>("[data-garden-bar]");
+	const status = document.querySelector<HTMLElement>("[data-garden-status]");
 
 	// Keep the graph out from under the floating panels so nothing hides behind them.
 	const safeRect = () => {
@@ -155,7 +182,7 @@ function setupGraph(): void {
 		context.translate(offsetX, offsetY);
 		context.scale(scale, scale);
 
-		const focus = hovered ?? selected;
+		const focus = hovered ?? keyboardNode ?? selected;
 		const neighbourSlugs = new Set<string>();
 		if (focus) {
 			for (const [from, to] of edges) {
@@ -208,23 +235,36 @@ function setupGraph(): void {
 				context.stroke();
 				context.globalAlpha = 1;
 			}
+
+			if (keyboardNode === node && document.activeElement === canvas) {
+				context.beginPath();
+				context.setLineDash([3, 3]);
+				context.arc(node.x, node.y, node.radius + 12, 0, Math.PI * 2);
+				context.lineWidth = 1.4;
+				context.strokeStyle = node.accent;
+				context.globalAlpha = 0.9;
+				context.stroke();
+				context.setLineDash([]);
+				context.globalAlpha = 1;
+			}
 		}
 
-		if (hovered) {
+		const labelNode = hovered ?? keyboardNode;
+		if (labelNode) {
 			context.globalAlpha = 1;
 			context.font = "600 12px system-ui, -apple-system, sans-serif";
 			context.textAlign = "center";
 			context.textBaseline = "bottom";
-			const label = hovered.title.length > 24 ? `${hovered.title.slice(0, 24)}…` : hovered.title;
+			const label = labelNode.title.length > 24 ? `${labelNode.title.slice(0, 24)}…` : labelNode.title;
 			const labelWidth = context.measureText(label).width;
-			const boxY = hovered.y - hovered.radius - 30;
-			const boxX = hovered.x - labelWidth / 2 - 8;
+			const boxY = labelNode.y - labelNode.radius - 30;
+			const boxX = labelNode.x - labelWidth / 2 - 8;
 			context.fillStyle = dark ? "rgba(233, 232, 222, 0.94)" : "rgba(48, 51, 45, 0.92)";
 			context.beginPath();
 			context.roundRect(boxX, boxY, labelWidth + 16, 22, 6);
 			context.fill();
 			context.fillStyle = dark ? "#22241f" : "#fffdf8";
-			context.fillText(label, hovered.x, boxY + 16);
+			context.fillText(label, labelNode.x, boxY + 16);
 		}
 
 		context.globalAlpha = 1;
@@ -248,6 +288,24 @@ function setupGraph(): void {
 		if (screenY > band.bottom) offsetY -= screenY - band.bottom;
 		const nudged = node.y * scale + offsetY;
 		if (nudged < band.top) offsetY += band.top - nudged;
+	};
+
+	const keepVisible = (node: ViewNode) => {
+		const rect = safeRect();
+		const band = bandBounds();
+		const desiredMargin = Math.max(20, (node.radius + 14) * scale);
+		const marginX = Math.min(desiredMargin, Math.max(8, rect.width / 2 - 4));
+		const marginY = Math.min(desiredMargin, Math.max(8, (band.bottom - band.top) / 2 - 4));
+		const minX = rect.x + marginX;
+		const maxX = rect.x + rect.width - marginX;
+		const minY = band.top + marginY;
+		const maxY = band.bottom - marginY;
+		const screenX = node.x * scale + offsetX;
+		const screenY = node.y * scale + offsetY;
+		if (screenX < minX) offsetX += minX - screenX;
+		if (screenX > maxX) offsetX -= screenX - maxX;
+		if (screenY < minY) offsetY += minY - screenY;
+		if (screenY > maxY) offsetY -= screenY - maxY;
 	};
 
 	const relayout = () => {
@@ -353,6 +411,23 @@ function setupGraph(): void {
 		detailPanel.hidden = false;
 	};
 
+	const announce = (node: ViewNode | null) => {
+		if (!status) return;
+		if (!node) {
+			status.textContent = "";
+			return;
+		}
+		const stageName = labels[`stage.${node.stage}`] || node.stage;
+		status.textContent = [
+			node.title,
+			node.topicTitle,
+			stageName,
+			labels.linksCount.replace("{count}", String(node.degree)),
+		]
+			.filter(Boolean)
+			.join(" · ");
+	};
+
 	const select = (node: ViewNode | null, options: { center?: boolean } = {}) => {
 		selected = node;
 		renderDetail();
@@ -366,49 +441,223 @@ function setupGraph(): void {
 		}
 	};
 
-	canvas.addEventListener("mousemove", (event) => {
-		if (panning) {
-			offsetX = panning.originX + (event.clientX - panning.startX);
-			offsetY = panning.originY + (event.clientY - panning.startY);
-			draw();
-			return;
-		}
-		if (dragging) {
-			const point = toWorld(event.clientX, event.clientY);
-			dragging.x = point.x;
-			dragging.y = point.y;
-			draw();
-			return;
-		}
-		const node = pick(event.clientX, event.clientY);
-		if (node !== hovered) {
-			hovered = node;
-			canvas.style.cursor = node ? "pointer" : "grab";
-			draw();
-		}
-	});
+	const visibleNodes = () => nodes.filter((node) => !dimmed(node));
 
-	canvas.addEventListener("mousedown", (event) => {
-		const node = pick(event.clientX, event.clientY);
-		if (node) {
-			dragging = node;
+	const setKeyboardNode = (
+		node: ViewNode | null,
+		options: { reveal?: boolean; announce?: boolean } = {},
+	) => {
+		keyboardNode = node;
+		hovered = null;
+		if (node && options.reveal !== false) keepVisible(node);
+		if (options.announce !== false) announce(node);
+		draw();
+	};
+
+	const nearestInDirection = (
+		from: ViewNode,
+		directionX: number,
+		directionY: number,
+	): ViewNode | null => {
+		let best: ViewNode | null = null;
+		let bestScore = Number.POSITIVE_INFINITY;
+		for (const candidate of visibleNodes()) {
+			if (candidate === from) continue;
+			const dx = candidate.x - from.x;
+			const dy = candidate.y - from.y;
+			const forward = dx * directionX + dy * directionY;
+			if (forward <= 0) continue;
+			const cross = Math.abs(dx * directionY - dy * directionX);
+			const distance = Math.hypot(dx, dy);
+			const score = distance * (1 + (cross / Math.max(forward, 1)) * 1.8);
+			if (score < bestScore) {
+				best = candidate;
+				bestScore = score;
+			}
+		}
+		return best;
+	};
+
+	const clampScale = (value: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, value));
+
+	const zoomAt = (clientX: number, clientY: number, nextScale: number) => {
+		const rect = canvas.getBoundingClientRect();
+		const localX = clientX - rect.left;
+		const localY = clientY - rect.top;
+		const world = toWorld(clientX, clientY);
+		scale = clampScale(nextScale);
+		offsetX = localX - world.x * scale;
+		offsetY = localY - world.y * scale;
+		draw();
+	};
+
+	const zoomAroundKeyboardNode = (factor: number) => {
+		const rect = canvas.getBoundingClientRect();
+		const node = keyboardNode ?? selected;
+		const clientX = node ? rect.left + node.x * scale + offsetX : rect.left + rect.width / 2;
+		const clientY = node ? rect.top + node.y * scale + offsetY : rect.top + rect.height / 2;
+		zoomAt(clientX, clientY, scale * factor);
+		if (node) keepVisible(node);
+		draw();
+	};
+
+	const pointerPair = (): [[number, PointerSnapshot], [number, PointerSnapshot]] | null => {
+		const entries = [...pointers.entries()];
+		if (entries.length < 2) return null;
+		return [entries[0], entries[1]];
+	};
+
+	const beginPinch = () => {
+		const pair = pointerPair();
+		if (!pair) {
+			pinch = null;
+			return;
+		}
+		const [[firstId, first], [secondId, second]] = pair;
+		const midpointX = (first.clientX + second.clientX) / 2;
+		const midpointY = (first.clientY + second.clientY) / 2;
+		const anchor = toWorld(midpointX, midpointY);
+		pinch = {
+			pointerIds: [firstId, secondId],
+			startDistance: Math.max(1, Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY)),
+			startScale: scale,
+			anchorWorldX: anchor.x,
+			anchorWorldY: anchor.y,
+		};
+		gesture = null;
+	};
+
+	const rebaseRemainingPointer = () => {
+		const remaining = pointers.entries().next().value as [number, PointerSnapshot] | undefined;
+		if (!remaining) {
+			gesture = null;
+			return;
+		}
+		const [pointerId, pointer] = remaining;
+		gesture = {
+			pointerId,
+			startX: pointer.clientX,
+			startY: pointer.clientY,
+			originX: offsetX,
+			originY: offsetY,
+			draggingNode: null,
+			moved: true,
+		};
+	};
+
+	const finishPointer = (event: PointerEvent, activate: boolean) => {
+		const wasPinching = pinch !== null;
+		const pointerGesture = gesture?.pointerId === event.pointerId ? gesture : null;
+		const shouldActivate = activate && !wasPinching && pointerGesture !== null && !pointerGesture.moved;
+		pointers.delete(event.pointerId);
+		if (canvas.hasPointerCapture(event.pointerId)) {
+			canvas.releasePointerCapture(event.pointerId);
+		}
+
+		if (shouldActivate) {
+			const node = pick(event.clientX, event.clientY);
+			select(node);
+			if (document.activeElement === canvas) setKeyboardNode(node, { reveal: false });
+		}
+
+		if (pointers.size >= 2) {
+			beginPinch();
+		} else {
+			pinch = null;
+			rebaseRemainingPointer();
+		}
+		canvas.style.cursor = hovered ? "pointer" : "grab";
+	};
+
+	canvas.addEventListener("pointerdown", (event) => {
+		if (event.pointerType === "mouse" && event.button !== 0) return;
+		if (event.pointerType !== "touch") canvas.focus({ preventScroll: true });
+		canvas.setPointerCapture(event.pointerId);
+		pointers.set(event.pointerId, {
+			clientX: event.clientX,
+			clientY: event.clientY,
+			pointerType: event.pointerType,
+		});
+
+		if (pointers.size >= 2) {
+			beginPinch();
 			canvas.style.cursor = "grabbing";
 			return;
 		}
-		panning = { startX: event.clientX, startY: event.clientY, originX: offsetX, originY: offsetY };
+
+		const node = pick(event.clientX, event.clientY);
+		gesture = {
+			pointerId: event.pointerId,
+			startX: event.clientX,
+			startY: event.clientY,
+			originX: offsetX,
+			originY: offsetY,
+			draggingNode: event.pointerType === "mouse" ? node : null,
+			moved: false,
+		};
+		if (event.pointerType !== "mouse") hovered = null;
 		canvas.style.cursor = "grabbing";
 	});
 
-	window.addEventListener("mouseup", () => {
-		dragging = null;
-		panning = null;
-		canvas.style.cursor = hovered ? "pointer" : "grab";
+	canvas.addEventListener("pointermove", (event) => {
+		const active = pointers.get(event.pointerId);
+		if (!active) {
+			if (event.pointerType !== "mouse" || event.buttons !== 0) return;
+			const node = pick(event.clientX, event.clientY);
+			if (node !== hovered) {
+				hovered = node;
+				canvas.style.cursor = node ? "pointer" : "grab";
+				draw();
+			}
+			return;
+		}
+
+		pointers.set(event.pointerId, {
+			clientX: event.clientX,
+			clientY: event.clientY,
+			pointerType: active.pointerType,
+		});
+
+		if (pointers.size >= 2) {
+			const pair = pointerPair();
+			if (!pair) return;
+			const [[firstId, first], [secondId, second]] = pair;
+			if (!pinch || pinch.pointerIds[0] !== firstId || pinch.pointerIds[1] !== secondId) beginPinch();
+			if (!pinch) return;
+			const midpointX = (first.clientX + second.clientX) / 2;
+			const midpointY = (first.clientY + second.clientY) / 2;
+			const distance = Math.max(1, Math.hypot(second.clientX - first.clientX, second.clientY - first.clientY));
+			const rect = canvas.getBoundingClientRect();
+			const nextScale = clampScale(pinch.startScale * (distance / pinch.startDistance));
+			scale = nextScale;
+			offsetX = midpointX - rect.left - pinch.anchorWorldX * scale;
+			offsetY = midpointY - rect.top - pinch.anchorWorldY * scale;
+			draw();
+			return;
+		}
+
+		if (!gesture || gesture.pointerId !== event.pointerId) return;
+		const deltaX = event.clientX - gesture.startX;
+		const deltaY = event.clientY - gesture.startY;
+		if (!gesture.moved && Math.hypot(deltaX, deltaY) >= MOVE_THRESHOLD) gesture.moved = true;
+		if (!gesture.moved) return;
+
+		if (gesture.draggingNode) {
+			const point = toWorld(event.clientX, event.clientY);
+			gesture.draggingNode.x = point.x;
+			gesture.draggingNode.y = point.y;
+		} else {
+			offsetX = gesture.originX + deltaX;
+			offsetY = gesture.originY + deltaY;
+		}
+		draw();
 	});
 
-	canvas.addEventListener("click", (event) => {
-		if (panning) return;
-		const node = pick(event.clientX, event.clientY);
-		select(node);
+	canvas.addEventListener("pointerup", (event) => finishPointer(event, true));
+	canvas.addEventListener("pointercancel", (event) => finishPointer(event, false));
+	canvas.addEventListener("lostpointercapture", (event) => {
+		if (!pointers.has(event.pointerId)) return;
+		finishPointer(event, false);
 	});
 
 	canvas.addEventListener("dblclick", (event) => {
@@ -416,7 +665,8 @@ function setupGraph(): void {
 		if (node) window.location.href = node.url;
 	});
 
-	canvas.addEventListener("mouseleave", () => {
+	canvas.addEventListener("pointerleave", (event) => {
+		if (event.pointerType !== "mouse" || pointers.has(event.pointerId)) return;
 		if (hovered) {
 			hovered = null;
 			draw();
@@ -427,17 +677,105 @@ function setupGraph(): void {
 		"wheel",
 		(event) => {
 			event.preventDefault();
-			const rect = canvas.getBoundingClientRect();
-			const pointerX = event.clientX - rect.left;
-			const pointerY = event.clientY - rect.top;
-			const world = toWorld(event.clientX, event.clientY);
-			scale = Math.min(3, Math.max(0.45, scale * (event.deltaY > 0 ? 0.9 : 1.1)));
-			offsetX = pointerX - world.x * scale;
-			offsetY = pointerY - world.y * scale;
-			draw();
+			zoomAt(event.clientX, event.clientY, scale * (event.deltaY > 0 ? 0.9 : 1.1));
 		},
 		{ passive: false },
 	);
+
+	canvas.addEventListener("focus", () => {
+		const visible = visibleNodes();
+		const initial = selected && !dimmed(selected) ? selected : (keyboardNode ?? visible[0] ?? null);
+		setKeyboardNode(initial, { reveal: false });
+	});
+
+	canvas.addEventListener("blur", () => {
+		keyboardNode = null;
+		draw();
+	});
+
+	canvas.addEventListener("keydown", (event) => {
+		const directions: Record<string, [number, number]> = {
+			ArrowLeft: [-1, 0],
+			ArrowRight: [1, 0],
+			ArrowUp: [0, -1],
+			ArrowDown: [0, 1],
+		};
+		const direction = directions[event.key];
+		if (direction) {
+			event.preventDefault();
+			const visible = visibleNodes();
+			const current = keyboardNode && !dimmed(keyboardNode) ? keyboardNode : (visible[0] ?? null);
+			if (!current) return;
+			const next = keyboardNode ? nearestInDirection(current, direction[0], direction[1]) : current;
+			setKeyboardNode(next ?? current);
+			return;
+		}
+
+		if (event.key === "Home" || event.key === "End") {
+			event.preventDefault();
+			const visible = visibleNodes();
+			const next = event.key === "Home" ? visible[0] : visible.at(-1);
+			setKeyboardNode(next ?? null);
+			return;
+		}
+
+		if (event.key === " " || event.key === "Spacebar") {
+			event.preventDefault();
+			if (keyboardNode) select(keyboardNode, { center: false });
+			return;
+		}
+
+		if (event.key === "Enter") {
+			event.preventDefault();
+			const node = keyboardNode ?? selected;
+			if (node) window.location.href = node.url;
+			return;
+		}
+
+		if (event.key === "+" || event.key === "=") {
+			event.preventDefault();
+			zoomAroundKeyboardNode(1.15);
+			return;
+		}
+
+		if (event.key === "-" || event.key === "_") {
+			event.preventDefault();
+			zoomAroundKeyboardNode(1 / 1.15);
+			return;
+		}
+
+		if (event.key === "0") {
+			event.preventDefault();
+			scale = 1;
+			offsetX = 0;
+			offsetY = 0;
+			layout();
+			if (keyboardNode) keepVisible(keyboardNode);
+			draw();
+			return;
+		}
+
+		if (event.key === "Escape" && selected) {
+			event.preventDefault();
+			select(null);
+		}
+	});
+
+	const stageChips = [
+		...(filterPanel ?? document).querySelectorAll<HTMLButtonElement>("[data-garden-stage]"),
+	];
+	const topicChips = [
+		...(filterPanel ?? document).querySelectorAll<HTMLButtonElement>("[data-garden-topic]"),
+	];
+
+	const reconcileKeyboardNode = () => {
+		if (document.activeElement !== canvas) return;
+		if (keyboardNode && !dimmed(keyboardNode)) {
+			announce(keyboardNode);
+			return;
+		}
+		setKeyboardNode(visibleNodes()[0] ?? null);
+	};
 
 	document.querySelector("[data-garden-graph-reset]")?.addEventListener("click", () => {
 		scale = 1;
@@ -453,11 +791,13 @@ function setupGraph(): void {
 		});
 		select(null);
 		layout();
+		reconcileKeyboardNode();
 		draw();
 	});
 
 	document.querySelector("[data-garden-detail-close]")?.addEventListener("click", () => {
 		select(null);
+		canvas.focus({ preventScroll: true });
 	});
 
 	detailBody?.addEventListener("click", (event) => {
@@ -467,16 +807,10 @@ function setupGraph(): void {
 		if (!jump) return;
 		const index = indexBySlug.get(jump.dataset.jump || "");
 		if (index === undefined) return;
-		select(nodes[index], { center: true });
+		const node = nodes[index];
+		select(node, { center: true });
+		if (document.activeElement === canvas) setKeyboardNode(node, { reveal: false });
 	});
-
-	const chipScope: ParentNode = filterPanel ?? document;
-	const stageChips = [
-		...chipScope.querySelectorAll<HTMLButtonElement>("[data-garden-stage]"),
-	];
-	const topicChips = [
-		...chipScope.querySelectorAll<HTMLButtonElement>("[data-garden-topic]"),
-	];
 
 	stageChips.forEach((chip) => {
 		chip.addEventListener("click", () => {
@@ -485,6 +819,7 @@ function setupGraph(): void {
 				item.setAttribute("aria-pressed", String(item === chip));
 			});
 			if (selected && dimmed(selected)) select(null);
+			reconcileKeyboardNode();
 			draw();
 		});
 	});
@@ -497,12 +832,13 @@ function setupGraph(): void {
 				item.setAttribute("aria-pressed", String(item.dataset.gardenTopic === activeTopic));
 			});
 			if (selected && dimmed(selected)) select(null);
+			reconcileKeyboardNode();
 			draw();
 		});
 	});
 
 	document.addEventListener("keydown", (event) => {
-		if (event.key !== "Escape" || !selected) return;
+		if (event.key !== "Escape" || !selected || document.activeElement === canvas) return;
 		select(null);
 	});
 

@@ -12,6 +12,7 @@ import { getSortedPosts } from "@utils/content-utils";
 import { formatDateToYYYYMMDD } from "@utils/date-utils";
 import { isEnglishSite, isExtraLocale, isTraditionalSite } from "@utils/site-locale";
 import "@/styles/garden.css";
+import "@/styles/garden-accessibility.css";
 
 const posts = await getSortedPosts();
 const catalog = buildGardenCatalog(posts);
@@ -36,7 +37,13 @@ const copy = isEnglishSite || isExtraLocale
 			topicLabel: "Greenhouse",
 			all: "All",
 			reset: "Reset view",
-			hint: "Click a node to read it · double-click to open · drag empty space to pan · scroll to zoom",
+			hint: "Click or tap a node to inspect · double-click or press Enter to open · drag to pan · pinch or scroll to zoom",
+			graphLabel: "Interactive digital garden graph",
+			instructions:
+				"Use the arrow keys to move between notes, Space to inspect, Enter to open, plus or minus to zoom, and 0 to reset the view. Drag to pan; pinch or scroll to zoom.",
+			directory: "All notes",
+			directoryLabel: "Digital garden notes",
+			close: "Close",
 			open: "Open this note",
 			related: "Connected notes",
 			tended: "Tended",
@@ -54,7 +61,13 @@ const copy = isEnglishSite || isExtraLocale
 				topicLabel: "溫室",
 				all: "全部",
 				reset: "重置視圖",
-				hint: "點擊節點查看 · 雙擊直接打開 · 拖動空白處平移 · 滾輪縮放",
+				hint: "點擊或輕觸節點查看 · 雙擊或按 Enter 打開 · 拖動平移 · 雙指捏合或滾輪縮放",
+				graphLabel: "數字花園互動圖譜",
+				instructions:
+					"使用方向鍵在筆記之間移動，空白鍵查看詳情，Enter 打開，加號或減號縮放，數字 0 重置視圖。拖動可平移，雙指捏合或滾輪可縮放。",
+				directory: "全部文章",
+				directoryLabel: "數字花園文章列表",
+				close: "關閉",
 				open: "打開這篇筆記",
 				related: "關聯筆記",
 				tended: "修剪於",
@@ -71,7 +84,13 @@ const copy = isEnglishSite || isExtraLocale
 				topicLabel: "温室",
 				all: "全部",
 				reset: "重置视图",
-				hint: "点击节点查看 · 双击直接打开 · 拖动空白处平移 · 滚轮缩放",
+				hint: "点击或轻触节点查看 · 双击或按 Enter 打开 · 拖动平移 · 双指捏合或滚轮缩放",
+				graphLabel: "数字花园交互图谱",
+				instructions:
+					"使用方向键在笔记之间移动，空格查看详情，Enter 打开，加号或减号缩放，数字 0 重置视图。拖动可平移，双指捏合或滚轮可缩放。",
+				directory: "全部文章",
+				directoryLabel: "数字花园文章列表",
+				close: "关闭",
 				open: "打开这篇笔记",
 				related: "关联笔记",
 				tended: "修剪于",
@@ -149,11 +168,21 @@ const graphPayload = {
 
 <MainGridLayout title={copy.title}>
 	<div class="garden-stage" data-garden-map>
+		<p id="garden-graph-instructions" class="garden-sr-only">{copy.instructions}</p>
+		<p
+			id="garden-graph-status"
+			class="garden-sr-only"
+			data-garden-status
+			aria-live="polite"
+			aria-atomic="true"
+		></p>
 		<canvas
 			class="garden-canvas"
 			data-garden-graph
-			role="img"
-			aria-label={copy.title}
+			role="application"
+			tabindex="0"
+			aria-label={copy.graphLabel}
+			aria-describedby="garden-graph-instructions garden-graph-status"
 		/>
 
 		<div class="garden-hud garden-hud--filters" data-garden-filters>
@@ -168,6 +197,36 @@ const graphPayload = {
 					<span>{catalog.topics.length} {copy.greenhouses}</span>
 				</p>
 			</header>
+
+			<details class="garden-directory">
+				<summary>
+					<span>{copy.directory}</span>
+					<span class="garden-directory__count">{catalog.allNodes.length}</span>
+				</summary>
+				<nav class="garden-directory__nav" aria-label={copy.directoryLabel}>
+					{
+						catalog.topics.map((topic) => (
+							<section
+								class="garden-directory__topic"
+								aria-labelledby={`garden-directory-topic-${topic.id}`}
+							>
+								<h2 id={`garden-directory-topic-${topic.id}`}>
+									<span aria-hidden="true">{topic.icon}</span>
+									<span>{topic.copy.title}</span>
+								</h2>
+								<ul>
+									{topic.nodes.map((node) => (
+										<li>
+											<a href={node.url}>{node.title}</a>
+											<time datetime={formatDateToYYYYMMDD(node.lastTended)}>{formatDateToYYYYMMDD(node.lastTended)}</time>
+										</li>
+									))}
+								</ul>
+							</section>
+						))
+					}
+				</nav>
+			</details>
 
 			<section class="garden-hud__group">
 				<h2 class="garden-hud__label">{copy.stageLabel}</h2>
@@ -212,7 +271,7 @@ const graphPayload = {
 				type="button"
 				class="garden-detail__close"
 				data-garden-detail-close
-				aria-label={isEnglishSite ? "Close" : "关闭"}
+				aria-label={copy.close}
 			>
 				<Icon name="material-symbols:close-rounded" />
 			</button>
@@ -227,26 +286,6 @@ const graphPayload = {
 			</button>
 		</div>
 	</div>
-
-	<noscript>
-		<div class="garden-fallback">
-			{
-				catalog.topics.map((topic) => (
-					<section id={`topic-${topic.id}`}>
-						<h2>{topic.icon} {topic.copy.title}</h2>
-						<ul>
-							{topic.nodes.map((node) => (
-								<li>
-									<a href={node.url}>{node.title}</a>
-									<span> · {formatDateToYYYYMMDD(node.lastTended)}</span>
-								</li>
-							))}
-						</ul>
-					</section>
-				))
-			}
-		</div>
-	</noscript>
 
 	<script is:inline type="application/json" id="garden-graph-data" set:html={JSON.stringify(graphPayload)} />
 </MainGridLayout>
