@@ -1,0 +1,170 @@
+.garden-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.garden-canvas:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--primary) 78%, white);
+  outline-offset: -3px;
+}
+
+.garden-directory {
+  margin: 0 0 0.9rem;
+  padding: 0 0 0.85rem;
+  border-bottom: 1px dashed var(--line-divider);
+}
+
+.garden-directory > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2rem;
+  padding: 0.3rem 0.45rem;
+  border-radius: 0.4rem;
+  color: var(--text-75);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.garden-directory > summary::-webkit-details-marker {
+  display: none;
+}
+
+.garden-directory > summary::after {
+  content: "›";
+  margin-left: auto;
+  color: var(--text-50);
+  font-size: 1rem;
+  line-height: 1;
+  transform: rotate(90deg);
+  transition: transform 0.16s ease;
+}
+
+.garden-directory[open] > summary::after {
+  transform: rotate(270deg);
+}
+
+.garden-directory > summary:hover {
+  color: var(--text-90);
+  background: var(--page-bg);
+}
+
+.garden-directory > summary:focus-visible,
+.garden-directory a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.garden-directory__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.25rem;
+  padding: 0 0.35rem;
+  border: 1px solid var(--line-divider);
+  border-radius: 999px;
+  color: var(--text-50);
+  font-size: 0.66rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.garden-directory__nav {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.7rem 0.2rem 0.15rem;
+}
+
+.garden-directory__topic + .garden-directory__topic {
+  padding-top: 0.65rem;
+  border-top: 1px solid color-mix(in srgb, var(--line-divider) 70%, transparent);
+}
+
+.garden-directory__topic h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text-75);
+}
+
+.garden-directory__topic ul {
+  display: grid;
+  gap: 0.12rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.garden-directory__topic li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.55rem;
+}
+
+.garden-directory__topic a {
+  min-width: 0;
+  padding: 0.22rem 0.3rem;
+  border-radius: 0.3rem;
+  color: var(--text-75);
+  font-size: 0.76rem;
+  line-height: 1.45;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.garden-directory__topic a:hover {
+  color: var(--primary);
+  background: var(--page-bg);
+}
+
+.garden-directory__topic time {
+  color: color-mix(in srgb, var(--text-50) 72%, transparent);
+  font-size: 0.64rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  .garden-directory > summary,
+  .garden-chip,
+  .garden-hud__reset {
+    min-height: 2.25rem;
+  }
+
+  .garden-detail__close {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .garden-directory__topic li {
+    display: block;
+  }
+
+  .garden-directory__topic time {
+    display: block;
+    padding: 0 0.3rem 0.2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garden-directory > summary::after {
+    transition: none;
+  }
+}
