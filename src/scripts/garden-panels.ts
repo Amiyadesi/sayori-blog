@@ -20,7 +20,7 @@ function setupGardenPanels(): void {
 
 	const setOpen = (open: boolean) => {
 		const expanded = media.matches ? open : true;
-		panel.toggleAttribute("data-garden-filters-open", expanded);
+		panel.setAttribute("data-garden-filters-open", String(expanded));
 		toggle.setAttribute("aria-expanded", String(expanded));
 		toggle.setAttribute(
 			"aria-label",
