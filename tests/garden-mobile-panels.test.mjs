@@ -28,6 +28,11 @@ test("mobile garden panels keep the graph usable", () => {
 	assert.match(styles, /max-height: min\(36dvh, 20rem\)/);
 	assert.match(styles, /env\(safe-area-inset-bottom, 0px\)/);
 
+	assert.match(
+		controller,
+		/panel\.setAttribute\("data-garden-filters-open", String\(expanded\)\)/,
+	);
+	assert.doesNotMatch(controller, /panel\.toggleAttribute\("data-garden-filters-open"/);
 	assert.match(controller, /body\.toggleAttribute\("inert", collapsed\)/);
 	assert.match(controller, /if \(media\.matches && !detail\.hidden\) setOpen\(false\)/);
 	assert.match(controller, /sizeObserver\.observe\(panel\)/);
