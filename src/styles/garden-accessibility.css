@@ -15,6 +15,14 @@
   outline-offset: -3px;
 }
 
+.garden-filter-toggle {
+  display: none;
+}
+
+.garden-filter__body {
+  min-width: 0;
+}
+
 .garden-directory {
   margin: 0 0 0.9rem;
   padding: 0 0 0.85rem;
@@ -60,7 +68,8 @@
 }
 
 .garden-directory > summary:focus-visible,
-.garden-directory a:focus-visible {
+.garden-directory a:focus-visible,
+.garden-filter-toggle:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
@@ -152,7 +161,154 @@
   }
 }
 
+@media (max-width: 1023px) {
+  .garden-hud--filters {
+    right: auto;
+    display: flex;
+    flex-direction: column;
+    width: min(22rem, calc(100% - 1.1rem));
+    max-height: calc(100% - 4.5rem);
+    padding: 0;
+    overflow: hidden;
+    transition: width 0.18s ease, max-height 0.18s ease;
+  }
+
+  .garden-hud--filters[data-garden-filters-open="true"] {
+    right: 0.55rem;
+    width: auto;
+    max-height: min(72dvh, calc(100% - 4.5rem));
+  }
+
+  .garden-filter-toggle {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.55rem;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.55rem 0.7rem;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: var(--text-75);
+    text-align: start;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease;
+  }
+
+  .garden-filter-toggle:hover {
+    color: var(--text-90);
+    background: color-mix(in srgb, var(--page-bg) 74%, transparent);
+  }
+
+  .garden-filter-toggle__identity {
+    display: flex;
+    min-width: 0;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+
+  .garden-filter-toggle__eyebrow {
+    flex: none;
+    color: color-mix(in srgb, var(--text-50) 72%, transparent);
+    font-size: 0.54rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+  }
+
+  .garden-filter-toggle__title {
+    min-width: 0;
+    color: var(--text-90);
+    font-size: 0.9rem;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .garden-filter-toggle__count {
+    margin-left: auto;
+    flex: none;
+    color: var(--text-50);
+    font-size: 0.68rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .garden-filter-toggle__icon {
+    display: inline-flex;
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-50);
+    transition: transform 0.18s ease;
+  }
+
+  .garden-hud--filters[data-garden-filters-open="true"] .garden-filter-toggle__icon {
+    transform: rotate(180deg);
+  }
+
+  .garden-filter__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0.15rem 0.7rem 0.75rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+
+  .garden-hud--filters[data-garden-panels-ready="true"]:not([data-garden-filters-open="true"]) .garden-filter__body {
+    display: none;
+  }
+
+  .garden-directory {
+    margin-top: 0.1rem;
+  }
+
+  .garden-hud--detail {
+    bottom: calc(3.45rem + env(safe-area-inset-bottom, 0px));
+    max-height: min(36dvh, 20rem);
+    overflow: hidden;
+    border-radius: 0.95rem 0.95rem 0.65rem 0.65rem;
+  }
+
+  .garden-hud--detail::before {
+    content: "";
+    display: block;
+    flex: none;
+    width: 2.4rem;
+    height: 0.22rem;
+    margin: 0.42rem auto 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--text-50) 38%, transparent);
+  }
+
+  .garden-detail__inner {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0.48rem 0.9rem 0.95rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+
+  .garden-detail__close {
+    top: 0.32rem;
+    right: 0.42rem;
+  }
+
+  .garden-hud--bar {
+    bottom: calc(0.55rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 @media (max-width: 420px) {
+  .garden-filter-toggle__eyebrow {
+    display: none;
+  }
+
   .garden-directory__topic li {
     display: block;
   }
@@ -164,7 +320,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .garden-directory > summary::after {
+  .garden-directory > summary::after,
+  .garden-hud--filters,
+  .garden-filter-toggle__icon {
     transition: none;
   }
 }

@@ -43,6 +43,8 @@ const copy = isEnglishSite || isExtraLocale
 				"Use the arrow keys to move between notes, Space to inspect, Enter to open, plus or minus to zoom, and 0 to reset the view. Drag to pan; pinch or scroll to zoom.",
 			directory: "All notes",
 			directoryLabel: "Digital garden notes",
+			filterOpen: "Open garden filters and article list",
+			filterClose: "Close garden filters and article list",
 			close: "Close",
 			open: "Open this note",
 			related: "Connected notes",
@@ -67,6 +69,8 @@ const copy = isEnglishSite || isExtraLocale
 					"使用方向鍵在筆記之間移動，空白鍵查看詳情，Enter 打開，加號或減號縮放，數字 0 重置視圖。拖動可平移，雙指捏合或滾輪可縮放。",
 				directory: "全部文章",
 				directoryLabel: "數字花園文章列表",
+				filterOpen: "展開花園篩選與文章列表",
+				filterClose: "收起花園篩選與文章列表",
 				close: "關閉",
 				open: "打開這篇筆記",
 				related: "關聯筆記",
@@ -90,6 +94,8 @@ const copy = isEnglishSite || isExtraLocale
 					"使用方向键在笔记之间移动，空格查看详情，Enter 打开，加号或减号缩放，数字 0 重置视图。拖动可平移，双指捏合或滚轮可缩放。",
 				directory: "全部文章",
 				directoryLabel: "数字花园文章列表",
+				filterOpen: "展开花园筛选与文章列表",
+				filterClose: "收起花园筛选与文章列表",
 				close: "关闭",
 				open: "打开这篇笔记",
 				related: "关联笔记",
@@ -186,84 +192,106 @@ const graphPayload = {
 		/>
 
 		<div class="garden-hud garden-hud--filters" data-garden-filters>
-			<header class="garden-hud__head">
-				<p class="garden-hud__eyebrow">DIGITAL GARDEN</p>
-				<h1 class="garden-hud__title">{copy.title}</h1>
-				<p class="garden-hud__stats">
-					<span>{catalog.allNodes.length} {copy.notes}</span>
-					<span aria-hidden="true">·</span>
-					<span>{totalLinks} {copy.links}</span>
-					<span aria-hidden="true">·</span>
-					<span>{catalog.topics.length} {copy.greenhouses}</span>
-				</p>
-			</header>
+			<button
+				type="button"
+				class="garden-filter-toggle"
+				data-garden-filters-toggle
+				data-open-label={copy.filterOpen}
+				data-close-label={copy.filterClose}
+				aria-expanded="true"
+				aria-controls="garden-filter-body"
+				aria-label={copy.filterClose}
+			>
+				<span class="garden-filter-toggle__identity">
+					<span class="garden-filter-toggle__eyebrow">DIGITAL GARDEN</span>
+					<span class="garden-filter-toggle__title">{copy.title}</span>
+				</span>
+				<span class="garden-filter-toggle__count">{catalog.allNodes.length} {copy.notes}</span>
+				<span class="garden-filter-toggle__icon" aria-hidden="true">
+					<Icon name="material-symbols:keyboard-arrow-down-rounded" />
+				</span>
+			</button>
 
-			<details class="garden-directory">
-				<summary>
-					<span>{copy.directory}</span>
-					<span class="garden-directory__count">{catalog.allNodes.length}</span>
-				</summary>
-				<nav class="garden-directory__nav" aria-label={copy.directoryLabel}>
-					{
-						catalog.topics.map((topic) => (
-							<section
-								class="garden-directory__topic"
-								aria-labelledby={`garden-directory-topic-${topic.id}`}
+			<div id="garden-filter-body" class="garden-filter__body" data-garden-filters-body>
+				<header class="garden-hud__head">
+					<p class="garden-hud__eyebrow">DIGITAL GARDEN</p>
+					<h1 class="garden-hud__title">{copy.title}</h1>
+					<p class="garden-hud__stats">
+						<span>{catalog.allNodes.length} {copy.notes}</span>
+						<span aria-hidden="true">·</span>
+						<span>{totalLinks} {copy.links}</span>
+						<span aria-hidden="true">·</span>
+						<span>{catalog.topics.length} {copy.greenhouses}</span>
+					</p>
+				</header>
+
+				<details class="garden-directory">
+					<summary>
+						<span>{copy.directory}</span>
+						<span class="garden-directory__count">{catalog.allNodes.length}</span>
+					</summary>
+					<nav class="garden-directory__nav" aria-label={copy.directoryLabel}>
+						{
+							catalog.topics.map((topic) => (
+								<section
+									class="garden-directory__topic"
+									aria-labelledby={`garden-directory-topic-${topic.id}`}
+								>
+									<h2 id={`garden-directory-topic-${topic.id}`}>
+										<span aria-hidden="true">{topic.icon}</span>
+										<span>{topic.copy.title}</span>
+									</h2>
+									<ul>
+										{topic.nodes.map((node) => (
+											<li>
+												<a href={node.url}>{node.title}</a>
+												<time datetime={formatDateToYYYYMMDD(node.lastTended)}>{formatDateToYYYYMMDD(node.lastTended)}</time>
+											</li>
+										))}
+									</ul>
+								</section>
+							))
+						}
+					</nav>
+				</details>
+
+				<section class="garden-hud__group">
+					<h2 class="garden-hud__label">{copy.stageLabel}</h2>
+					<div class="garden-chips">
+						{stages.map((stage) => (
+							<button
+								type="button"
+								class="garden-chip"
+								data-garden-stage={stage.id}
+								aria-pressed={stage.id === "all" ? "true" : "false"}
 							>
-								<h2 id={`garden-directory-topic-${topic.id}`}>
-									<span aria-hidden="true">{topic.icon}</span>
-									<span>{topic.copy.title}</span>
-								</h2>
-								<ul>
-									{topic.nodes.map((node) => (
-										<li>
-											<a href={node.url}>{node.title}</a>
-											<time datetime={formatDateToYYYYMMDD(node.lastTended)}>{formatDateToYYYYMMDD(node.lastTended)}</time>
-										</li>
-									))}
-								</ul>
-							</section>
-						))
-					}
-				</nav>
-			</details>
+								<span aria-hidden="true">{stage.icon}</span>
+								<span>{stage.label}</span>
+								<span class="garden-chip__count">{stage.count}</span>
+							</button>
+						))}
+					</div>
+				</section>
 
-			<section class="garden-hud__group">
-				<h2 class="garden-hud__label">{copy.stageLabel}</h2>
-				<div class="garden-chips">
-					{stages.map((stage) => (
-						<button
-							type="button"
-							class="garden-chip"
-							data-garden-stage={stage.id}
-							aria-pressed={stage.id === "all" ? "true" : "false"}
-						>
-							<span aria-hidden="true">{stage.icon}</span>
-							<span>{stage.label}</span>
-							<span class="garden-chip__count">{stage.count}</span>
-						</button>
-					))}
-				</div>
-			</section>
-
-			<section class="garden-hud__group">
-				<h2 class="garden-hud__label">{copy.topicLabel}</h2>
-				<div class="garden-chips garden-chips--topics">
-					{catalog.topics.map((topic) => (
-						<button
-							type="button"
-							class="garden-chip garden-chip--topic"
-							data-garden-topic={topic.id}
-							aria-pressed="false"
-							style={`--chip-accent: ${topic.accent};`}
-						>
-							<span class="garden-chip__dot" aria-hidden="true" />
-							<span class="garden-chip__label">{topic.copy.title}</span>
-							<span class="garden-chip__count">{topic.nodes.length}</span>
-						</button>
-					))}
-				</div>
-			</section>
+				<section class="garden-hud__group">
+					<h2 class="garden-hud__label">{copy.topicLabel}</h2>
+					<div class="garden-chips garden-chips--topics">
+						{catalog.topics.map((topic) => (
+							<button
+								type="button"
+								class="garden-chip garden-chip--topic"
+								data-garden-topic={topic.id}
+								aria-pressed="false"
+								style={`--chip-accent: ${topic.accent};`}
+							>
+								<span class="garden-chip__dot" aria-hidden="true" />
+								<span class="garden-chip__label">{topic.copy.title}</span>
+								<span class="garden-chip__count">{topic.nodes.length}</span>
+							</button>
+						))}
+					</div>
+				</section>
+			</div>
 		</div>
 
 		<aside class="garden-hud garden-hud--detail" data-garden-detail hidden>
@@ -292,4 +320,5 @@ const graphPayload = {
 
 <script>
 	import "@/scripts/garden-graph";
+	import "@/scripts/garden-panels";
 </script>
