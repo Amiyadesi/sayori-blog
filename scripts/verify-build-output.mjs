@@ -94,33 +94,6 @@ function walkDistTextFiles(dir) {
 	});
 }
 
-function verifyArticleReadingNavigation() {
-	const postsDir = path.join(distDir, "posts");
-	for (const file of walkAllFiles(postsDir)) {
-		if (path.basename(file) !== "index.html") continue;
-		const page = parse(fs.readFileSync(file, "utf8"));
-		const node = page.querySelector("#reading-node .garden-node-badge a");
-		const jumps = page.querySelectorAll("a[data-random-post]");
-		if (!node || jumps.length === 0) continue;
-
-		const self = "/" + path.relative(distDir, path.dirname(file)).split(path.sep).join("/") + "/";
-		const targets = JSON.parse(jumps[0].getAttribute("data-random-post"));
-		if (jumps.length !== 1 ||
-			!page.querySelector(".post-navigation a") ||
-			page.querySelector("#reading-related, [data-garden-connections], .post-footer-suggestions") ||
-			!node.getAttribute("href")?.startsWith("/garden/#topic-") ||
-			!targets.includes(jumps[0].getAttribute("href")) ||
-			targets.includes(self) ||
-			targets.some((target) => !fs.existsSync(path.join(distDir, decodeURI(target), "index.html")))) {
-			fail("Article navigation must show one valid random jump, the garden node and adjacent posts, without recommendation lists");
-			return;
-		}
-		pass("Article navigation keeps the garden node, one random jump and adjacent posts");
-		return;
-	}
-	fail("No article with a garden node and a random jump found in the build");
-}
-
 function verifySayoriDiaryIsolation() {
 	const diaryRoutes = walkAllFiles(distDir).filter((filePath) => {
 		const relative = path.relative(distDir, filePath).replaceAll(path.sep, "/");
@@ -1081,21 +1054,26 @@ function verifyArticleLandmarks() {
 			const relativePath = path.join(prefix, trimUrlPath(post.url), "index.html");
 			const html = readDistFile(relativePath);
 			const root = parse(html);
-			const related = root.querySelector(".reading-related");
-			const relatedLinks = related?.querySelectorAll("a[href]") || [];
-			const relatedLabel = { "zh-CN": "相关文章", "zh-Hant": "相關文章", en: "Related Posts" }[lang];
-			if (relatedLinks.length > 0 && related.querySelector("details > summary")?.text === relatedLabel && related.querySelector("nav")?.getAttribute("aria-label") === relatedLabel) {
-				pass(`dist/${relativePath} renders a localized, expandable related-article rail`);
-			} else {
-				fail(`dist/${relativePath} missing localized related-article rail`);
+			const node = root.querySelector("#reading-node");
+			const nodeLabel = { "zh-CN": "节点", "zh-Hant": "節點", en: "Garden node" }[lang];
+			const gardenHref = node?.querySelector(".garden-node-badge a")?.getAttribute("href");
+			if (node?.querySelector("summary")?.text !== nodeLabel || !gardenHref?.startsWith(`/${prefix}garden/#topic-`)) {
+				fail(`dist/${relativePath} missing the localized garden node rail`);
 			}
+			const jumps = root.querySelectorAll("a[data-random-post]");
+			const jumpLabel = { "zh-CN": "随机跳转", "zh-Hant": "隨機跳轉", en: "Random article" }[lang];
 			const canonicalPath = new URL(root.querySelector('link[rel="canonical"]').getAttribute("href")).pathname;
-			for (const link of relatedLinks) {
-				const href = link.getAttribute("href");
-				const linkLang = href.startsWith("/zh-hant/") ? "zh-Hant" : href.startsWith("/en/") ? "en" : "zh-CN";
-				if (linkLang !== lang || href === canonicalPath || !fs.existsSync(path.join(distDir, trimUrlPath(href), "index.html"))) {
-					fail(`dist/${relativePath} has an invalid related-article link: ${href}`);
-				}
+			const targets = JSON.parse(jumps[0]?.getAttribute("data-random-post") ?? "[]");
+			if (jumps.length !== 1 || jumps[0]?.text.trim() !== jumpLabel ||
+				!targets.includes(jumps[0]?.getAttribute("href")) ||
+				targets.some((href) => href === canonicalPath ||
+					(href.match(/^\/(?:en|zh-hant)\//)?.[0] || "/") !== `/${prefix}` ||
+					!fs.existsSync(path.join(distDir, decodeURI(href), "index.html")))) {
+				fail(`dist/${relativePath} must have one random jump to a different article in the same edition`);
+			}
+			if (!root.querySelector(".post-navigation a") ||
+				root.querySelector("#reading-related, [data-garden-connections], .post-footer-suggestions")) {
+				fail(`dist/${relativePath} must keep adjacent articles without recommendation lists`);
 			}
 			requireExcludes(relativePath, html, ["ai-summary", "reading-recent"]);
 			const article = root.querySelector('article.post-article[aria-labelledby="post-title"]');
@@ -1175,7 +1153,7 @@ function verifyBlogStatistics() {
 		}
 		if (
 			root.querySelector(
-				".reading-actions, #reading-toc, #reading-related",
+				".reading-actions, #reading-toc, #reading-node",
 			)
 		) {
 			fail(name + " must not show article reading controls");
@@ -1624,7 +1602,7 @@ for (const { base, hreflang, id } of blogLocales) {
 		const article = page.querySelector("#post-container");
 		if (page.querySelector("html")?.getAttribute("lang") !== id) fail(`Incorrect document language: ${pathname}`);
 		if (article) {
-			if (page.querySelector("#reading-toc[open], #reading-related[open]")) {
+			if (page.querySelector("#reading-toc[open], #reading-node[open]")) {
 				fail(`Reading controls must not cover the article before viewport setup: ${pathname}`);
 			}
 			const key = article.getAttribute("data-translation-key");
@@ -1693,7 +1671,6 @@ requireExcludes("llms.txt", llms, [
 	"Content-Signal declaration in robots.txt",
 ]);
 
-verifyArticleReadingNavigation();
 verifySayoriDiaryIsolation();
 
 if (failed) {
