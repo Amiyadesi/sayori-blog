@@ -336,7 +336,7 @@ body:has(.garden-stage) .desk-shell {
 
 body:has(.garden-stage) footer,
 body:has(.garden-stage) #reading-toc,
-body:has(.garden-stage) #reading-related {
+body:has(.garden-stage) #reading-node {
   display: none;
 }
 

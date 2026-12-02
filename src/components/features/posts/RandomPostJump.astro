@@ -1,92 +1,43 @@
 ---
+import { randomArticle } from "@/i18n/reading-editions";
+import { getSortedPostsList, isDealsPost, isOrdinaryPublicPost } from "@/utils/content-utils";
+import { getPostUrl } from "@/utils/url-utils";
+import type { CollectionEntry } from "astro:content";
 import { Icon } from "astro-icon/components";
 
-import { getSortedPostsList, isHomeListPost } from "@/utils/content-utils";
-import { isEnglishSite } from "@/utils/site-locale";
-
-const allPosts = await getSortedPostsList();
-const publicPosts = allPosts.filter(
-	(post) => !post.data.encrypted && !post.data.password && post.url,
-);
-const articlePosts = publicPosts.filter(isHomeListPost);
-const candidates = (articlePosts.length > 0 ? articlePosts : publicPosts)
-	.slice(0, 40)
-	.map((post) => post.url)
-	.filter(Boolean);
----
-
-{
-	candidates.length > 0 && (
-		<section class="random-post-jump onload-animation paper-note paper-note-plain paper-note-taped paper-tape card-base mb-4 px-5 py-4 md:px-6">
-			<div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-				<div class="min-w-0">
-					<div class="paper-kicker flex items-center gap-2 text-sm font-semibold text-[var(--primary)]">
-						<Icon
-							name="material-symbols:shuffle-rounded"
-							class="text-xl"
-						/>
-						<span>{isEnglishSite ? "Open a random page" : "随机翻一页"}</span>
-					</div>
-					<p class="mt-1 text-sm text-75">
-						{isEnglishSite
-							? "Not sure where to start? Let the desk hand you a note."
-							: "不知道先看哪篇的话，让书桌随手递一张纸条过来。"}
-					</p>
-				</div>
-
-				<button
-					id="random-post-jump-button"
-					class="btn-regular group h-11 shrink-0 rounded-xl px-4 text-sm font-semibold active:scale-95"
-					type="button"
-					data-posts={JSON.stringify(candidates)}
-				>
-					<Icon
-						name="material-symbols:shuffle-rounded"
-						class="mr-2 text-xl transition group-hover:rotate-12"
-					/>
-					<span>{isEnglishSite ? "Random article" : "随机文章"}</span>
-				</button>
-			</div>
-		</section>
-	)
+interface Props {
+	current: CollectionEntry<"posts">;
 }
 
+const { current } = Astro.props;
+const currentUrl = getPostUrl(current);
+const inSection = isDealsPost(current) ? isDealsPost : isOrdinaryPublicPost;
+const candidates = (await getSortedPostsList()).flatMap((post) =>
+	post.url && post.url !== currentUrl && !post.data.encrypted && !post.data.password && inSection(post)
+		? [post.url]
+		: [],
+);
+const destination = candidates[Math.floor(Math.random() * candidates.length)];
+---
+
+{destination && (
+	<p class="mb-4" data-pagefind-ignore>
+		<a href={destination} data-random-post={JSON.stringify(candidates)} data-astro-prefetch="false"
+			class="inline-flex min-h-11 items-center gap-2 text-sm text-[var(--primary)] underline underline-offset-4">
+			<Icon name="material-symbols:shuffle-rounded" aria-hidden="true" />
+			{randomArticle}
+		</a>
+	</p>
+)}
+
 <script>
-	function initRandomPostJump() {
-		const button = document.getElementById("random-post-jump-button");
-		if (!button || button.dataset.initialized === "true") {
-			return;
-		}
-
-		button.dataset.initialized = "true";
-		button.addEventListener("click", () => {
-			try {
-				const posts = JSON.parse(button.dataset.posts || "[]");
-				if (!Array.isArray(posts) || posts.length === 0) {
-					return;
-				}
-
-				const picked = posts[Math.floor(Math.random() * posts.length)];
-				if (typeof picked === "string") {
-					window.location.href = picked;
-				}
-			} catch {
-				button.removeAttribute("data-initialized");
-			}
-		});
-	}
-
-	document.addEventListener("DOMContentLoaded", initRandomPostJump);
-	document.addEventListener("astro:page-load", initRandomPostJump);
-	document.addEventListener("swup:contentReplaced", initRandomPostJump);
-
-	if (document.readyState !== "loading") {
-		initRandomPostJump();
-	}
+	document.addEventListener("click", (event) => {
+		if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+		if (!(event.target instanceof Element)) return;
+		const link = event.target.closest<HTMLAnchorElement>("a[data-random-post]");
+		const data = link?.getAttribute("data-random-post");
+		if (!link || !data) return;
+		const candidates: string[] = JSON.parse(data);
+		link.href = candidates[Math.floor(Math.random() * candidates.length)];
+	}, { capture: true });
 </script>
-
-<style>
-	.random-post-jump {
-		animation-delay: calc(var(--content-delay) + 25ms);
-	}
-</style>

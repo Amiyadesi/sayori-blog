@@ -94,6 +94,33 @@ function walkDistTextFiles(dir) {
 	});
 }
 
+function verifyArticleReadingNavigation() {
+	const postsDir = path.join(distDir, "posts");
+	for (const file of walkAllFiles(postsDir)) {
+		if (path.basename(file) !== "index.html") continue;
+		const page = parse(fs.readFileSync(file, "utf8"));
+		const node = page.querySelector("#reading-node .garden-node-badge a");
+		const jumps = page.querySelectorAll("a[data-random-post]");
+		if (!node || jumps.length === 0) continue;
+
+		const self = "/" + path.relative(distDir, path.dirname(file)).split(path.sep).join("/") + "/";
+		const targets = JSON.parse(jumps[0].getAttribute("data-random-post"));
+		if (jumps.length !== 1 ||
+			!page.querySelector(".post-navigation a") ||
+			page.querySelector("#reading-related, [data-garden-connections], .post-footer-suggestions") ||
+			!node.getAttribute("href")?.startsWith("/garden/#topic-") ||
+			!targets.includes(jumps[0].getAttribute("href")) ||
+			targets.includes(self) ||
+			targets.some((target) => !fs.existsSync(path.join(distDir, decodeURI(target), "index.html")))) {
+			fail("Article navigation must show one valid random jump, the garden node and adjacent posts, without recommendation lists");
+			return;
+		}
+		pass("Article navigation keeps the garden node, one random jump and adjacent posts");
+		return;
+	}
+	fail("No article with a garden node and a random jump found in the build");
+}
+
 function verifySayoriDiaryIsolation() {
 	const diaryRoutes = walkAllFiles(distDir).filter((filePath) => {
 		const relative = path.relative(distDir, filePath).replaceAll(path.sep, "/");
@@ -1666,6 +1693,7 @@ requireExcludes("llms.txt", llms, [
 	"Content-Signal declaration in robots.txt",
 ]);
 
+verifyArticleReadingNavigation();
 verifySayoriDiaryIsolation();
 
 if (failed) {

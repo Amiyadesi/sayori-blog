@@ -1,15 +1,12 @@
 ---
+import GardenNodeBadge from "@components/features/garden/GardenNodeBadge.astro";
+import type { GardenNodeMeta } from "@utils/garden-utils";
 import Footer from "@components/organisms/footer/Footer.astro";
 import Navbar from "@components/organisms/navigation/Navbar.astro";
 import I18nKey from "@/i18n/i18nKey";
-import { backToTop, readingShortcuts, returnHome } from "@/i18n/reading-editions";
+import { articleNode, backToTop, readingShortcuts, returnHome } from "@/i18n/reading-editions";
 import { i18n } from "@/i18n/translation";
 import type { MarkdownHeading } from "astro";
-import type { CollectionEntry } from "astro:content";
-import { relatedPostsConfig } from "../config";
-import { getRelatedPosts } from "../utils/content-utils";
-import { getPostUrl } from "../utils/url-utils";
-import { formatDateToYYYYMMDD } from "../utils/date-utils";
 import {
 	currentLocalePath,
 	isEnglishSite,
@@ -24,14 +21,10 @@ interface Props {
 	coverImage?: string; ogImageAlt?: string; publishedTime?: Date | string;
 	modifiedTime?: Date | string; tags?: string[]; noindex?: boolean;
 	alternateUrls?: HreflangMap;
-	post?: CollectionEntry<"posts">;
+	gardenNode?: GardenNodeMeta;
 }
-const { headings = [], post, ...metadata } = Astro.props;
+const { headings = [], gardenNode, ...metadata } = Astro.props;
 const isPost = Boolean(metadata.postSlug);
-const relatedPosts = post && relatedPostsConfig.enable
-	? await getRelatedPosts(post, relatedPostsConfig.maxCount)
-	: [];
-const relatedHeading = i18n(I18nKey.relatedPosts);
 const tocLabel = isExtraLocale ? i18n(I18nKey.tableOfContents)
 	: isEnglishSite ? "Table of contents" : isTraditionalSite ? "文章目錄" : "文章目录";
 const tocHeading = isEnglishSite ? "On this page" : tocLabel;
@@ -46,24 +39,13 @@ const firstDepth = Math.min(...toc.map(heading => heading.depth));
 	<slot slot="head" name="head" />
 	<Navbar />
 	<div class:list={["desk-shell", { "reading-shell": isPost }]}>
-		{isPost && relatedPosts.length > 0 && (
-			<aside class="reading-related" data-pagefind-ignore>
-				<details id="reading-related">
-					<summary>{relatedHeading}</summary>
-					<nav aria-label={relatedHeading}>
-						<ol>
-							{relatedPosts.map((post) => (
-								<li>
-									<a href={getPostUrl(post)}>
-										<span>{post.data.title}</span>
-										<time datetime={formatDateToYYYYMMDD(post.data.published)}>
-											{formatDateToYYYYMMDD(post.data.published)}
-										</time>
-									</a>
-								</li>
-							))}
-						</ol>
-					</nav>
+		{isPost && gardenNode && (
+			<aside class="reading-node" data-pagefind-ignore>
+				<details id="reading-node">
+					<summary>{articleNode}</summary>
+					<div class="reading-node-panel">
+						<GardenNodeBadge node={gardenNode} />
+					</div>
 				</details>
 			</aside>
 		)}
@@ -97,7 +79,7 @@ const firstDepth = Math.min(...toc.map(heading => heading.depth));
 	const readingDesktop = matchMedia("(min-width: 1280px)");
 	function initReadingRails() {
 		const expanded = readingDesktop.matches;
-		for (const id of ["reading-toc", "reading-related"]) {
+		for (const id of ["reading-toc", "reading-node"]) {
 			const details = document.getElementById(id);
 			if (details instanceof HTMLDetailsElement) {
 				details.name = expanded ? "" : "reading-rails";
@@ -110,13 +92,13 @@ const firstDepth = Math.min(...toc.map(heading => heading.depth));
 	readingDesktop.addEventListener("change", initReadingRails);
 	document.addEventListener("click", event => {
 		if (readingDesktop.matches || !(event.target instanceof Element)) return;
-		for (const details of document.querySelectorAll<HTMLDetailsElement>("#reading-toc[open], #reading-related[open]")) {
+		for (const details of document.querySelectorAll<HTMLDetailsElement>("#reading-toc[open], #reading-node[open]")) {
 			if (!details.contains(event.target) || event.target.closest("a")) details.open = false;
 		}
 	});
 	document.addEventListener("keydown", event => {
 		if (readingDesktop.matches || event.key !== "Escape") return;
-		for (const details of document.querySelectorAll<HTMLDetailsElement>("#reading-toc[open], #reading-related[open]")) {
+		for (const details of document.querySelectorAll<HTMLDetailsElement>("#reading-toc[open], #reading-node[open]")) {
 			details.open = false;
 			details.querySelector("summary")?.focus();
 		}

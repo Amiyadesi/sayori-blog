@@ -46,3 +46,15 @@ export const [readingShortcuts, returnHome, backToTop, skipToContent, jumpToComm
 	de: ["Lese-Navigation", "Zur Startseite", "Nach oben", "Zum Hauptinhalt springen", "Zu den Kommentaren"],
 	"pt-BR": ["Atalhos de leitura", "Voltar ao início", "Voltar ao topo", "Ir para o conteúdo principal", "Ir para os comentários"],
 }[SITE_LOCALE];
+
+export const [articleNode, randomArticle] = {
+	"zh-CN": ["节点", "随机跳转"],
+	"zh-Hant": ["節點", "隨機跳轉"],
+	en: ["Garden node", "Random article"],
+	ja: ["ガーデンノード", "ランダムな記事へ"],
+	fr: ["Nœud du jardin", "Un article au hasard"],
+	ko: ["정원 노드", "무작위 글로 이동"],
+	es: ["Nodo del jardín", "Un artículo al azar"],
+	de: ["Gartenknoten", "Zufälliger Beitrag"],
+	"pt-BR": ["Nó do jardim", "Artigo aleatório"],
+}[SITE_LOCALE];

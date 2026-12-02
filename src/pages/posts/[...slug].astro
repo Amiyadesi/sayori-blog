@@ -4,9 +4,7 @@ import LastModified from "@components/features/posts/LastModified.astro";
 import PostEngagement from "@components/features/posts/PostEngagement.astro";
 import PostMeta from "@components/features/posts/PostMeta.astro";
 import PostNavigation from "@components/features/posts/PostNavigation.astro";
-import RandomPosts from "@components/features/posts/RandomPosts.astro";
-import GardenConnections from "@components/features/garden/GardenConnections.astro";
-import GardenNodeBadge from "@components/features/garden/GardenNodeBadge.astro";
+import RandomPostJump from "@components/features/posts/RandomPostJump.astro";
 import ReadingTime from "@components/features/posts/atoms/ReadingTime.astro";
 import WordCount from "@components/features/posts/atoms/WordCount.astro";
 import License from "@components/misc/License.astro";
@@ -103,9 +101,6 @@ export async function getStaticPaths() {
 const { entry, alternateUrls } = Astro.props;
 const { Content, headings } = await render(entry);
 const { remarkPluginFrontmatter } = await render(entry);
-
-const showRandomPosts = randomPostsConfig.enable;
-const footerSuggestionCount = Number(showRandomPosts);
 
 // Digital garden node for this article (topic greenhouse, growth stage, neighbours).
 const gardenCandidates = await getCollection(
@@ -305,7 +300,7 @@ const jsonLd = {
 	tags={displayTags}
 	noindex={!isIndexablePost}
 	alternateUrls={alternateUrls}
-	post={entry}
+	gardenNode={isEncrypted ? undefined : gardenNode}
 >
 	<script
 		is:inline
@@ -380,8 +375,6 @@ const jsonLd = {
 				}
 			</div>
 
-			{gardenNode && !isEncrypted && <GardenNodeBadge node={gardenNode} />}
-
 			{translatedPost && !isEncrypted && <aside class="mb-5 rounded-lg border border-[var(--line-divider)] p-3 text-sm text-[var(--text-70)]" data-translation-notice>
 				<p>{readingCopy.translation}</p>
 				<a class="link text-[var(--primary)]" href={localizedPath(getPostUrl(entry), "zh-CN")} hreflang="zh-Hans">{readingCopy.original}</a>
@@ -423,10 +416,6 @@ const jsonLd = {
 					</Markdown>
 				)
 			}
-
-			{gardenNode && !isEncrypted && (
-				<GardenConnections node={gardenNode} siblings={gardenSiblings} />
-			)}
 
 			{!isEncrypted && gardenPreviewData.length > 0 && (
 				<script
@@ -493,27 +482,7 @@ const jsonLd = {
 		nextTitle={entry.data.prevTitle}
 	/>
 
-	<!-- 人工维护的专题阅读路径与随机探索 -->
-	{
-		footerSuggestionCount > 0 && (
-			<section
-				class:list={[
-					"post-footer-suggestions mb-4",
-					footerSuggestionCount > 1
-						? "grid grid-cols-1 xl:grid-cols-2 gap-4"
-						: "flex flex-col",
-				]}
-			>
-				{showRandomPosts && (
-					<RandomPosts
-						excludeIds={[entry.id]}
-						maxCount={randomPostsConfig.maxCount}
-						section={entry.data.section}
-					/>
-				)}
-			</section>
-		)
-	}
+	{randomPostsConfig.enable && <RandomPostJump current={entry} />}
 	<Comment post={entry} />
 
 	</MainGridLayout>
