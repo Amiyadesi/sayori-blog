@@ -3,6 +3,7 @@ import {
 	forwardTwikoo,
 	getTwikooAdminToken,
 	readTwikooJson,
+	signedTwikooVisitor,
 } from "../_lib/twikoo.js";
 
 const OWNER_NICK = "Amiya_desi";
@@ -236,7 +237,8 @@ export async function onRequest(context) {
 			hasAdminIdentity = tokenInjected;
 		}
 
-		let response = await forwardTwikoo(env, payload);
+		const headers = payload.event === "COMMENT_SUBMIT" ? await signedTwikooVisitor(env, request) : {};
+		let response = await forwardTwikoo(env, payload, headers);
 		let result = await readTwikooJson(response);
 		if (
 			!hasAdminIdentity &&
@@ -246,7 +248,7 @@ export async function onRequest(context) {
 			tokenInjected = await tryAttachAdminIdentity(request, env, payload);
 			hasAdminIdentity = tokenInjected;
 			if (tokenInjected) {
-				response = await forwardTwikoo(env, payload);
+				response = await forwardTwikoo(env, payload, headers);
 				result = await readTwikooJson(response);
 			}
 		}

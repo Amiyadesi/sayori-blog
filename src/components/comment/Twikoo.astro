@@ -1,6 +1,8 @@
 ---
 import { commentConfig } from "@/config";
-import { isEnglishSite, isTraditionalSite } from "../../utils/site-locale";
+
+import { commentModerationNotice } from "../../i18n/privacy-details";
+import { isEnglishSite, isTraditionalSite, SITE_LOCALE } from "../../utils/site-locale";
 
 interface Props {
 	path: string;
@@ -22,6 +24,7 @@ const ownerAvatar = "/assets/profile/avatar-sayori-192.jpg";
 	class:list={["twikoo-container", reviewOnly && "is-review-only"]}
 	data-twikoo-options={JSON.stringify({ config, ownerNick, ownerAvatar, reviewOnly, isEnglishSite })}
 >
+	<p class="mb-3 text-sm leading-relaxed text-[var(--text-70)]">{commentModerationNotice[SITE_LOCALE]}</p>
 	<div id="tcomment"><button type="button" data-comment-load>{isEnglishSite ? "Load comments" : isTraditionalSite ? "載入評論" : "加载评论"}</button></div>
 	{
 		reviewOnly && (

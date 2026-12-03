@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { createSessionCookie } from "../../_lib/admin.js";
+import { signedTwikooVisitor } from "../../_lib/twikoo.js";
 import {
 	buildIpReview,
 	buildCommentStats,
@@ -16,6 +17,27 @@ import {
 } from "./comments.js";
 
 describe("admin comment stats", () => {
+	it("limits dashboard metadata to the review fields", () => {
+		const comment = sanitizeComment({
+			isSpam: true,
+			moderation: { status: "manual_review", reviewedAt: 123, result: {
+				verdict: "review", category: "other", reason: "限流", model: "verified-model",
+				api_error: "groq:http_429", raw: "never exposed",
+			}, claim: "never exposed" },
+		});
+		assert.equal(comment.moderation.status, "manual_review");
+		assert.equal(comment.moderation.result.apiError, "groq:http_429");
+		assert.equal(JSON.stringify(comment).includes("never exposed"), false);
+	});
+
+	it("signs only the Cloudflare-set visitor address", async () => {
+		const headers = new Headers({ "cf-connecting-ip": "192.0.2.17", "x-sayori-visitor-ip": "192.0.2.18" });
+		const request = new Request("https://blog.sayori.org/api/twikoo", { headers });
+		assert.deepEqual(await signedTwikooVisitor({}, request), {});
+		const signed = await signedTwikooVisitor({ TWIKOO_CLIENT_IP_SECRET: "test-only-visitor-secret" }, request);
+		assert.equal(signed["x-sayori-visitor-ip"], "192.0.2.17");
+		assert.match(signed["x-sayori-visitor-signature"], /^[a-f0-9]{64}$/);
+	});
 	it("normalizes comment paths", () => {
 		assert.equal(
 			canonicalCommentPath("/posts/blog-author-9-questions-answer/"),
@@ -198,7 +220,7 @@ describe("admin comment stats", () => {
 		}
 	});
 
-	it("routes authenticated keep/delete actions through Twikoo admin", async () => {
+	it("routes authenticated approve, reject, review, delete and toggle actions through Twikoo admin", async () => {
 		const env = {
 			ADMIN_GITHUB_LOGIN: "Amiyadesi",
 			SESSION_SECRET: "test-only-session-secret",
@@ -216,7 +238,7 @@ describe("admin comment stats", () => {
 			});
 		};
 		try {
-			for (const action of ["keep", "delete"]) {
+			for (const action of ["keep", "delete", "reject", "review", "enable"]) {
 				const token = await createCommentActionToken(env, `comment-${action}`);
 				const response = await onRequestPost({
 					request: new Request("https://blog.sayori.org/api/admin/comments", {
@@ -226,7 +248,7 @@ describe("admin comment stats", () => {
 							origin: "https://blog.sayori.org",
 							"content-type": "application/json",
 						},
-						body: JSON.stringify({ action, actionToken: token }),
+						body: JSON.stringify({ action, actionToken: token, enabled: false }),
 					}),
 					env,
 				});
@@ -239,7 +261,12 @@ describe("admin comment stats", () => {
 		assert.deepEqual(payloads.map((payload) => payload.event), [
 			"COMMENT_SET_FOR_ADMIN",
 			"COMMENT_DELETE_FOR_ADMIN",
+			"COMMENT_SET_FOR_ADMIN",
+			"MODERATION_REVIEW_AGAIN",
+			"MODERATION_ENABLE",
 		]);
+		assert.deepEqual(payloads[2].set, { isSpam: true });
+		assert.equal(payloads[4].enabled, false);
 		assert.deepEqual(payloads[0].set, { isSpam: false });
 	});
 

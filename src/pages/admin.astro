@@ -111,7 +111,7 @@ export const prerender = true;
 					<div>
 						<p class="admin-kicker">Twikoo Comments</p>
 						<h2>评论管理 / Twikoo</h2>
-						<p id="comments-status" class="admin-note">
+						<p id="comments-status" class="admin-note" aria-live="polite">
 							正在读取 Twikoo 评论...
 						</p>
 					</div>
@@ -144,6 +144,11 @@ export const prerender = true;
 						<p id="twikoo-copy-status" class="admin-note" aria-live="polite">
 						</p>
 					</div>
+				</div>
+
+				<div class="analytics-controls">
+					<label><input id="moderation-enabled" type="checkbox" disabled /> AI 自动审核</label>
+					<p id="moderation-usage" class="admin-note" aria-live="polite">等待审核服务</p>
 				</div>
 
 				<div class="admin-privacy-boundary">
@@ -232,12 +237,22 @@ export const prerender = true;
 							<h3>最近评论</h3>
 							<span>管理员摘要</span>
 						</div>
+						<div class="analytics-controls">
+							<label for="comment-filter">查看</label>
+							<select id="comment-filter">
+								<option value="">最近评论</option>
+								<option value="queue">待审核</option>
+								<option value="rejected">已拒绝</option>
+							</select>
+							<button id="comment-prev" type="button" disabled>上一页</button>
+							<button id="comment-next" type="button" disabled>下一页</button>
+						</div>
 						<div class="analytics-table-wrap">
 							<table>
 								<thead>
 									<tr>
 										<th>时间</th>
-										<th>状态</th>
+										<th>状态与审核</th>
 										<th>昵称</th>
 										<th>邮箱</th>
 										<th>IP 审查</th>
@@ -426,6 +441,11 @@ export const prerender = true;
 		commentsTopPagesBody: document.getElementById(
 			"comments-top-pages-body",
 		),
+		moderationEnabled: document.getElementById("moderation-enabled"),
+		moderationUsage: document.getElementById("moderation-usage"),
+		commentFilter: document.getElementById("comment-filter"),
+		commentPrev: document.getElementById("comment-prev"),
+		commentNext: document.getElementById("comment-next"),
 		commentsRecentBody: document.getElementById("comments-recent-body"),
 		analyticsStatus: document.getElementById("analytics-status"),
 		analyticsSite: document.getElementById("analytics-site"),
@@ -506,7 +526,7 @@ export const prerender = true;
 	let twikooAdminInited = false;
 	async function openTwikooAdmin() {
 		el.twikooAdminPanel.hidden = false;
-		if (twikooAdminInited) return;
+		if (twikooAdminInited) {return;}
 		twikooAdminInited = true;
 		const twikooUrl = state.config?.twikooBaseUrl || "https://comments.sayori.org";
 
@@ -546,7 +566,7 @@ export const prerender = true;
 
 	async function copyTwikooUrl() {
 		const value = el.twikooBaseUrl.textContent.trim();
-		if (!value) return;
+		if (!value) {return;}
 		try {
 			await navigator.clipboard.writeText(value);
 			el.twikooCopyStatus.textContent = "已复制。";
@@ -577,16 +597,16 @@ export const prerender = true;
 	}
 
 	function formatRelativeTime(timestamp) {
-		if (!timestamp) return "未知";
+		if (!timestamp) {return "未知";}
 		const seconds = Math.max(
 			0,
 			Math.round((Date.now() - timestamp) / 1000),
 		);
-		if (seconds < 60) return `${seconds} 秒前`;
+		if (seconds < 60) {return `${seconds} 秒前`;}
 		const minutes = Math.round(seconds / 60);
-		if (minutes < 60) return `${minutes} 分钟前`;
+		if (minutes < 60) {return `${minutes} 分钟前`;}
 		const hours = Math.round(minutes / 60);
-		if (hours < 24) return `${hours} 小时前`;
+		if (hours < 24) {return `${hours} 小时前`;}
 		return new Date(timestamp).toLocaleString("zh-CN");
 	}
 
@@ -595,8 +615,8 @@ export const prerender = true;
 	}
 
 	function scopeLabel(scope) {
-		if (scope === "domestic") return "国内";
-		if (scope === "foreign") return "国外";
+		if (scope === "domestic") {return "国内";}
+		if (scope === "foreign") {return "国外";}
 		return "未识别";
 	}
 
@@ -610,15 +630,15 @@ export const prerender = true;
 
 	function securityLabels(item) {
 		const labels = [];
-		if (item.isVpn) labels.push("VPN");
-		if (item.isProxy) labels.push("Proxy");
-		if (item.isTor) labels.push("Tor");
-		if (item.isThreat) labels.push("Threat");
+		if (item.isVpn) {labels.push("VPN");}
+		if (item.isProxy) {labels.push("Proxy");}
+		if (item.isTor) {labels.push("Tor");}
+		if (item.isThreat) {labels.push("Threat");}
 		return labels;
 	}
 
 	function ipReviewLabel(review) {
-		if (!review?.present) return "无 IP";
+		if (!review?.present) {return "无 IP";}
 		const place = [review.flag, review.countryName, review.region, review.city]
 			.filter(Boolean)
 			.join(" ");
@@ -638,16 +658,36 @@ export const prerender = true;
 		return td;
 	}
 
+	let commentPage = 1;
+
+	function moderationCell(item) {
+		const status = {
+			pending: "待审核", approved: "已公开", rejected: "已拒绝", manual_review: "需人工复核",
+		}[item.moderation?.status] || (item.status === "hidden" ? "隐藏" : "可见");
+		const td = cell(status);
+		if (!item.moderation) {return td;}
+		const { manual, queued, result, reviewedAt } = item.moderation;
+		const description = document.createElement("small");
+		const verdict = { pass: "AI 建议通过", review: "AI 建议复核", reject: "AI 建议拒绝" }[result?.verdict];
+		description.textContent = [
+			manual ? "人工决定" : "", queued ? "已排队" : "", verdict, result?.category,
+			result?.reason, reviewedAt ? new Date(reviewedAt).toLocaleString() : "",
+			result?.model, result?.apiError,
+		].filter(Boolean).join(" · ");
+		td.append(document.createElement("br"), description);
+		return td;
+	}
+
 	function commentActionCell(item) {
 		const td = document.createElement("td");
 		const actions = document.createElement("div");
 		actions.className = "comment-actions";
-		for (const [action, label] of [["keep", "保留"], ["delete", "删除"]]) {
+		for (const [action, label] of [["keep", "通过"], ["reject", "拒绝"], ["review", "重审"], ["delete", "删除"]]) {
 			const button = document.createElement("button");
 			button.type = "button";
 			button.textContent = label;
 			button.dataset.action = action;
-			button.disabled = !item.actionToken;
+			button.disabled = !item.actionToken || (action === "review" && (!state.comments?.moderation?.configured || item.moderation?.queued));
 			button.addEventListener("click", () => moderateComment(item, action, button, actions));
 			actions.append(button);
 		}
@@ -861,7 +901,7 @@ export const prerender = true;
 			const tr = document.createElement("tr");
 			tr.append(
 				cell(formatRelativeTime(item.created)),
-				cell(item.status === "hidden" ? "隐藏" : "可见"),
+				moderationCell(item),
 				cell(item.nick || "匿名"),
 				cell(item.email || "未填写"),
 				cell(ipReviewLabel(item.ipReview)),
@@ -875,10 +915,10 @@ export const prerender = true;
 	}
 
 	async function moderateComment(item, action, button, actions) {
-		if (!item.actionToken) return;
-		if (action === "delete" && !window.confirm("确认删除这条评论？删除后博客后台不能撤销。")) return;
-		for (const control of actions.querySelectorAll("button")) control.disabled = true;
-		setCommentsStatus(action === "delete" ? "正在删除评论..." : "正在保留评论...");
+		if (!item.actionToken) {return;}
+		if (action === "delete" && !window.confirm("确认删除这条评论？删除后博客后台不能撤销。")) {return;}
+		for (const control of actions.querySelectorAll("button")) {control.disabled = true;}
+		setCommentsStatus("正在保存审核操作…");
 		try {
 			await api("/api/admin/comments", {
 				method: "POST",
@@ -886,7 +926,9 @@ export const prerender = true;
 			});
 			await loadComments();
 		} catch (error) {
-			for (const control of actions.querySelectorAll("button")) control.disabled = false;
+			for (const control of actions.querySelectorAll("button")) {
+				control.disabled = control.dataset.action === "review" && (!state.comments?.moderation?.configured || item.moderation?.queued);
+			}
 			button.focus();
 			setCommentsStatus(error.message || "评论审核失败。", "bad");
 		}
@@ -896,7 +938,15 @@ export const prerender = true;
 		renderCommentMetrics(data);
 		renderCommentQuestions(data.recentQuestions || []);
 		renderCommentTopPages(data.topPages || []);
-		renderCommentRecent(data.recentComments || []);
+		const moderation = data.moderation;
+		el.moderationEnabled.checked = moderation?.enabled === true;
+		el.moderationEnabled.disabled = !moderation?.configured;
+		el.moderationUsage.textContent = moderation
+			? [moderation.date + " UTC", "OpenAI：" + moderation.openai.calls + " 次 / 失败 " + moderation.openai.failures,
+				"Groq：" + moderation.groq.calls + " 次 / 失败 " + moderation.groq.failures,
+				moderation.configured ? (moderation.enabled ? "" : "自动审核关闭；新评论由人工复核") : "审核队列未启用"]
+				.filter(Boolean).join(" · ")
+			: "审核服务状态不可用。";
 		setCommentsStatus(
 			data.summary?.sampled
 				? "统计已更新；问题数按最近载入样本估算。"
@@ -911,6 +961,17 @@ export const prerender = true;
 			const data = await api("/api/admin/comments?per=80&pages=5");
 			state.comments = data;
 			renderComments(data);
+			const filter = el.commentFilter.value;
+			if (filter) {
+				const params = new URLSearchParams({ moderation: filter, page: String(commentPage) });
+				const list = await api("/api/admin/comments?" + params);
+				renderCommentRecent(list.comments || []);
+				el.commentPrev.disabled = commentPage <= 1;
+				el.commentNext.disabled = list.more !== true;
+			} else {
+				renderCommentRecent(data.recentComments || []);
+				el.commentPrev.disabled = el.commentNext.disabled = true;
+			}
 		} catch (error) {
 			setCommentsStatus(error.message || "评论统计接口读取失败。", "bad");
 		}
@@ -958,6 +1019,21 @@ export const prerender = true;
 	el.twikooCommentEntry.addEventListener("click", openTwikooAdmin);
 	el.twikooAdminClose.addEventListener("click", closeTwikooAdmin);
 	el.commentsRefresh.addEventListener("click", loadComments);
+	el.commentFilter.addEventListener("change", () => { commentPage = 1; loadComments(); });
+	el.commentPrev.addEventListener("click", () => { commentPage -= 1; loadComments(); });
+	el.commentNext.addEventListener("click", () => { commentPage += 1; loadComments(); });
+	el.moderationEnabled.addEventListener("change", async () => {
+		const enabled = el.moderationEnabled.checked;
+		el.moderationEnabled.disabled = true;
+		try {
+			await api("/api/admin/comments", { method: "POST", body: JSON.stringify({ action: "enable", enabled }) });
+			await loadComments();
+		} catch (error) {
+			el.moderationEnabled.checked = !enabled;
+			el.moderationEnabled.disabled = false;
+			setCommentsStatus(error.message || "无法更新审核开关。", "bad");
+		}
+	});
 	el.analyticsRefresh.addEventListener("click", loadAnalytics);
 	el.analyticsSite.addEventListener("change", loadAnalytics);
 	el.analyticsRange.addEventListener("change", loadAnalytics);

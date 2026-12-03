@@ -1,8 +1,9 @@
 ---
 import { PageHeader } from "@components/features/page-header";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
+
+import { commentModerationNotice, privacyDetails } from "../i18n/privacy-details";
 import { readingCopy } from "../i18n/reading-editions";
-import { privacyDetails } from "../i18n/privacy-details";
 import { SITE_LOCALE } from "../utils/site-locale";
 
 export const prerender = true;
@@ -16,6 +17,7 @@ export const prerender = true;
 		<section class="mt-6 space-y-3 border-t border-dashed border-[var(--line-divider)] pt-5 text-sm leading-7 text-[var(--text-70)]">
 			<h2 class="text-lg font-bold text-[var(--text-90)]">{readingCopy.analytics}</h2>
 			{privacyDetails[SITE_LOCALE].map((paragraph) => <p>{paragraph}</p>)}
+			<p>{commentModerationNotice[SITE_LOCALE]}</p>
 		</section>
 	</div>
 </MainGridLayout>
