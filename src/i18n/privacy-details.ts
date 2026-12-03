@@ -36,3 +36,15 @@ export const privacyDetails = {
 		"Quando você publica um comentário, o Twikoo trata o texto, o apelido, o e-mail que você informou e os dados de conexão. Contato: me@sayori.org.",
 	],
 } as const;
+
+export const commentModerationNotice = {
+	"zh-CN": "评论公开前可能由 OpenAI 和 Groq 自动审核。审核服务只收到评论文字及其中的链接域名，不接收你填写的邮箱或连接 IP。请勿在评论中填写私人信息。",
+	"zh-Hant": "留言公開前可能由 OpenAI 和 Groq 自動審核。審核服務只收到留言文字及其中的連結網域，不會收到你填寫的電子郵件或連線 IP。請勿在留言中填寫個人資料。",
+	"en": "Before publication, comments may be reviewed automatically by OpenAI and Groq. They receive comment text and any domains linked in it, not the email address you entered or your connection IP. Please leave private information out of your comment.",
+	"ja": "コメントの公開前に、OpenAI と Groq による自動審査を行う場合があります。審査サービスに送るのは本文とリンク先のドメインのみで、入力したメールアドレスや接続元 IP は送りません。本文には個人情報を書かないでください。",
+	"fr": "Avant publication, les commentaires peuvent être modérés automatiquement par OpenAI et Groq. Ces services reçoivent le texte et les noms de domaine des liens, mais ni l’adresse e-mail saisie ni l’adresse IP de connexion. N’indiquez pas de données personnelles dans vos commentaires.",
+	"ko": "댓글은 공개되기 전에 OpenAI와 Groq의 자동 검토를 받을 수 있습니다. 검토 서비스에는 댓글 본문과 링크의 도메인만 전송되며, 입력한 이메일 주소나 접속 IP는 전송되지 않습니다. 댓글에 개인정보를 적지 마세요.",
+	"es": "Antes de publicarse, los comentarios pueden pasar por la moderación automática de OpenAI y Groq. Estos servicios reciben el texto y los dominios de los enlaces, no tu correo ni la IP de conexión. No incluyas datos personales en el comentario.",
+	"de": "Vor der Veröffentlichung können Kommentare automatisch von OpenAI und Groq geprüft werden. Die Dienste erhalten den Text und die Domains verlinkter Seiten, nicht deine eingegebene E-Mail-Adresse oder deine Verbindungs-IP. Gib im Kommentar bitte keine privaten Daten an.",
+	"pt-BR": "Antes da publicação, os comentários podem passar pela moderação automática da OpenAI e da Groq. Os serviços recebem o texto e os domínios dos links, mas não o e-mail informado nem o IP da conexão. Não inclua dados pessoais no comentário.",
+} as const;

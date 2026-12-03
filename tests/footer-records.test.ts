@@ -47,7 +47,7 @@ describe("public footer records", () => {
 	it("keeps the public blog-network entry points in the footer", () => {
 		for (const href of [
 			"https://www.blogsclub.org/",
-			"https://blogscn.fun/",
+			"https://bimoji.cn/",
 			"https://bo.ke/",
 			"https://www.travellings.cn/go.html",
 		]) {

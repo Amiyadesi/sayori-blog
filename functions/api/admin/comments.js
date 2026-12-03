@@ -21,6 +21,8 @@ import {
 const DEFAULT_PER_PAGE = 80;
 const MAX_PER_PAGE = 100;
 const MAX_PAGES = 5;
+const MODERATION_STATES = new Set(["pending", "approved", "rejected", "manual_review"]);
+const MODERATION_FILTERS = { queue: "MODERATION_QUEUE", rejected: "MODERATION_REJECTED" };
 const COMMENT_ACTION_TOKEN_MAX_AGE_SECONDS = 60 * 60;
 const COMMENT_ID_PATTERN = /^[A-Za-z0-9_-]{6,128}$/;
 const QUESTION_PATTERN =
@@ -139,6 +141,23 @@ async function readCommentActionToken(env, token, now = Date.now()) {
 
 function commentStatus(comment) {
 	return comment.isSpam === true ? "hidden" : "visible";
+}
+
+function sanitizeModeration(meta) {
+	if (!MODERATION_STATES.has(meta?.status)) return undefined;
+	return {
+		status: meta.status,
+		manual: meta.manual === true,
+		queued: meta.queued === true,
+		reviewedAt: Number(meta.reviewedAt) || 0,
+		result: meta.result ? {
+			verdict: cleanString(meta.result.verdict, 12),
+			category: cleanString(meta.result.category, 32),
+			reason: cleanString(meta.result.reason, 120),
+			model: cleanString(meta.result.model, 160),
+			apiError: cleanString(meta.result.api_error, 64),
+		} : null,
+	};
 }
 
 function cleanString(value, maxLength) {
@@ -318,6 +337,7 @@ export function sanitizeComment(comment, enrichedInfo = null, actionToken = "") 
 		commentText: text.slice(0, 500),
 		created: Number(comment.created || 0),
 		status: commentStatus(comment),
+		moderation: sanitizeModeration(comment.moderation),
 		isQuestion: QUESTION_PATTERN.test(text),
 		ipReview: buildIpReview(comment, enrichedInfo),
 		...(actionToken ? { actionToken } : {}),
@@ -466,13 +486,35 @@ export function buildCommentStats(total, visible, hidden, comments) {
 export async function onRequestGet(context) {
 	try {
 		await requireAdmin(context.request, context.env);
-		const query = normalizeCommentQuery(new URL(context.request.url));
-		const [{ total, comments }, visible, hidden] = await Promise.all([
+		const url = new URL(context.request.url);
+		const query = normalizeCommentQuery(url);
+		const filter = url.searchParams.get("moderation");
+		if (Object.hasOwn(MODERATION_FILTERS, filter)) {
+			const page = clampInteger(url.searchParams.get("page"), 1, 1, 10000);
+			const list = await requestTwikooAdmin(context.env, {
+				event: "COMMENT_GET_FOR_ADMIN", type: MODERATION_FILTERS[filter], per: 20, page,
+			});
+			return json({
+				success: true, page, more: page * 20 < Number(list.count || 0),
+				comments: await enrichCommentIpReviews(context.env, list.data || []),
+			});
+		}
+		const [{ total, comments }, visible, hidden, moderation] = await Promise.all([
 			loadAdminComments(context.env, query),
 			loadTypedCount(context.env, "VISIBLE"),
 			loadTypedCount(context.env, "HIDDEN"),
+			requestTwikooAdmin(context.env, { event: "MODERATION_STATUS" }).catch(() => null),
 		]);
-		return json(buildCommentStats(total, visible, hidden, comments));
+		return json({
+			...buildCommentStats(total, visible, hidden, comments),
+			moderation: moderation?.date ? {
+				enabled: moderation.enabled === true,
+				configured: moderation.queueConfigured === true,
+				date: cleanString(moderation.date, 10),
+				openai: { calls: Number(moderation.openai?.calls) || 0, failures: Number(moderation.openai?.failures) || 0 },
+				groq: { calls: Number(moderation.groq?.calls) || 0, failures: Number(moderation.groq?.failures) || 0 },
+			} : null,
+		});
 	} catch (error) {
 		return handleError(error);
 	}
@@ -484,20 +526,35 @@ export async function onRequestPost(context) {
 		requireSameOrigin(context.request);
 		const body = await context.request.json().catch(() => null);
 		const action = String(body?.action || "").trim().toLowerCase();
-		if (!['delete', 'keep'].includes(action)) {
-			throw json({ success: false, error: "只支持删除或保留评论" }, { status: 400 });
+		if (action === "enable") {
+			if (typeof body.enabled !== "boolean") {
+				throw json({ success: false, error: "审核开关无效" }, { status: 400 });
+			}
+			await requestTwikooAdmin(context.env, { event: "MODERATION_ENABLE", enabled: body.enabled });
+			return json({ success: true, enabled: body.enabled });
+		}
+		if (!["delete", "keep", "reject", "review"].includes(action)) {
+			throw json({ success: false, error: "不支持的审核操作" }, { status: 400 });
 		}
 		const commentId = await readCommentActionToken(context.env, body?.actionToken);
-		const data = await requestTwikooAdmin(
-			context.env,
-			action === "delete"
-				? { event: "COMMENT_DELETE_FOR_ADMIN", id: commentId }
-				: { event: "COMMENT_SET_FOR_ADMIN", id: commentId, set: { isSpam: false } },
-		);
+		const event = {
+			delete: "COMMENT_DELETE_FOR_ADMIN",
+			keep: "COMMENT_SET_FOR_ADMIN",
+			reject: "COMMENT_SET_FOR_ADMIN",
+			review: "MODERATION_REVIEW_AGAIN",
+		}[action];
+		const data = await requestTwikooAdmin(context.env, {
+			event,
+			id: commentId,
+			...(action === "keep" || action === "reject" ? { set: { isSpam: action === "reject" } } : {}),
+		});
+		if (data.updated?.matchedCount === 0 || data.deleted === 0) {
+			throw json({ success: false, error: "评论不存在" }, { status: 404 });
+		}
 		return json({
 			success: true,
 			action,
-			status: action === "delete" ? "deleted" : "kept",
+			status: { delete: "deleted", keep: "kept", reject: "rejected", review: "queued" }[action],
 			result: action === "delete" ? { deleted: Number(data.deleted || 0) } : undefined,
 		});
 	} catch (error) {
