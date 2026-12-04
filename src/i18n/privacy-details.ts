@@ -37,6 +37,18 @@ export const privacyDetails = {
 	],
 } as const;
 
+export const languageSuggestionNotice = {
+	"zh-CN": "博客首页优先按浏览器语言推荐阅读版本；没有支持的语言时，使用 Cloudflare 提供的国家或地区代码。博客不保存该代码或 IP。手动选择的语言保存在此浏览器。",
+	"zh-Hant": "部落格首頁優先依瀏覽器語言推薦閱讀版本；沒有支援的語言時，使用 Cloudflare 提供的國家或地區代碼。部落格不儲存該代碼或 IP。手動選擇的語言會儲存在此瀏覽器。",
+	en: "The blog homepage suggests an edition based on your browser language, falling back to Cloudflare’s country or region code. The blog stores neither that code nor your IP for this feature. Your manual language choice is saved in this browser.",
+	ja: "ブログのトップページでは、ブラウザーの言語設定を優先して表示言語を提案します。対応言語がない場合は、Cloudflare の国・地域コードを使います。この機能で国・地域コードや IP アドレスを保存することはありません。手動で選んだ言語はこのブラウザーに保存されます。",
+	fr: "L’accueil du blog suggère une version selon la langue de votre navigateur ou, à défaut, le code de pays ou de région fourni par Cloudflare. Le blog ne conserve ni ce code ni votre adresse IP pour cette fonction. Votre choix manuel est mémorisé dans ce navigateur.",
+	ko: "블로그 첫 화면은 브라우저 언어를 우선으로 읽기 언어를 제안합니다. 지원하는 언어가 없으면 Cloudflare의 국가 또는 지역 코드를 사용합니다. 이 기능은 해당 코드나 IP 주소를 저장하지 않습니다. 직접 선택한 언어는 이 브라우저에 저장됩니다.",
+	es: "La portada del blog te sugiere una edición según el idioma de tu navegador o, en su defecto, el código de país o región de Cloudflare. Para esta función, el blog no guarda ese código ni tu IP. Si eliges un idioma, tu navegador recordará la elección.",
+	de: "Die Blog-Startseite schlägt anhand deiner Browsersprache eine Ausgabe vor. Ist keine passende Sprache verfügbar, nutzt sie den Länder- oder Regionscode von Cloudflare. Für diese Funktion speichert der Blog weder den Code noch deine IP-Adresse. Deine manuelle Sprachauswahl bleibt in diesem Browser gespeichert.",
+	"pt-BR": "A página inicial sugere uma edição de acordo com o idioma do navegador. Se não houver uma opção compatível, usa o código de país ou região da Cloudflare. O blog não armazena esse código nem seu IP para esse fim. A escolha manual fica salva neste navegador.",
+} as const;
+
 export const commentModerationNotice = {
 	"zh-CN": "评论公开前可能由 OpenAI 和 Groq 自动审核。审核服务只收到评论文字及其中的链接域名，不接收你填写的邮箱或连接 IP。请勿在评论中填写私人信息。",
 	"zh-Hant": "留言公開前可能由 OpenAI 和 Groq 自動審核。審核服務只收到留言文字及其中的連結網域，不會收到你填寫的電子郵件或連線 IP。請勿在留言中填寫個人資料。",

@@ -1,4 +1,5 @@
 ---
+import LocaleSuggestion from "@components/control/LocaleSuggestion.astro";
 import Pagination from "@components/control/Pagination.astro";
 import DeskIntro from "@components/features/posts/DeskIntro.astro";
 import PostPage from "@components/features/posts/PostPage.astro";
@@ -122,6 +123,7 @@ const jsonLd: Array<Record<string, unknown>> = [
 		set:html={JSON.stringify(jsonLd)}
 	/>
 	{isHomeFirstPage && <DeskIntro />}
+	{isHomeFirstPage && SITE_LOCALE === "zh-CN" && <LocaleSuggestion />}
 	<div class="latest-heading">
 		<h2>{isExtraLocale ? readingCopy.archive : isEnglishSite ? "Latest posts" : "最新文章"}</h2>
 		<a href={url("/archive/")}>{isExtraLocale ? "→" : isEnglishSite ? "All posts →" : "全部归档 →"}</a>

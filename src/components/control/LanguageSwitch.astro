@@ -1,6 +1,6 @@
 ---
-import { SITE_LOCALE, localizedPath, stripLocalePrefix } from "@utils/site-locale";
-import { coreLocales, blogLocales, localizedReadingRoutes } from "@utils/blog-locales.mjs";
+import { blogLocales, coreLocales, localizedReadingRoutes } from "@utils/blog-locales.mjs";
+import { localizedPath, SITE_LOCALE, stripLocalePrefix } from "@utils/site-locale";
 
 const currentPath = stripLocalePrefix(Astro.url.pathname);
 const isAdmin = /^\/admin(?:\/|$)/.test(currentPath);
@@ -29,14 +29,14 @@ const { article = false } = Astro.props as { article?: boolean };
 <script>
 	import { navigate } from "astro:transitions/client";
 	function setupLanguageSwitch() {
-	const scope = window as typeof window & { __sayoriLanguageBound?: boolean };
-	if (scope.__sayoriLanguageBound) return;
-	scope.__sayoriLanguageBound = true;
+		if (Reflect.get(window, "__sayoriLanguageBound")) return;
+		Reflect.set(window, "__sayoriLanguageBound", true);
 		document.addEventListener("change", (event) => {
 			const select = event.target;
 			if (!(select instanceof HTMLSelectElement) || !select.matches("[data-language-switch]")) return;
 			const option = select.selectedOptions[0];
 			const locale = option?.dataset.locale || "en";
+			try { localStorage.setItem("sayori-blog-locale", locale); } catch { /* Navigation still works. */ }
 			if (["zh-CN", "zh-Hant", "en"].includes(locale)) {
 				try {
 					localStorage.setItem("sayori-locale", locale);

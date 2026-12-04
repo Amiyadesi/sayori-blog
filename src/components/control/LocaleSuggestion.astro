@@ -1,0 +1,40 @@
+---
+---
+
+<p class="mt-2 text-sm text-[var(--text-70)]" data-locale-suggestion hidden>
+	<a class="link font-medium text-[var(--primary)]"></a>
+</p>
+
+<script>
+	import { blogLocales } from "@utils/blog-locales.mjs";
+
+	const labels = {
+		"zh-Hant": "以繁體中文閱讀 →", en: "Read in English →", ja: "日本語で読む →",
+		fr: "Lire en français →", ko: "한국어로 읽기 →", es: "Leer en español →",
+		de: "Auf Deutsch lesen →", "pt-BR": "Ler em português →",
+	};
+
+	async function showLocaleSuggestion() {
+		const note = document.querySelector("[data-locale-suggestion]");
+		if (!(note instanceof HTMLElement) || note.dataset.loaded || location.search) return;
+		note.dataset.loaded = "true";
+		let saved = null;
+		try { saved = localStorage.getItem("sayori-blog-locale"); } catch { /* Storage is optional. */ }
+		try {
+			const candidate = saved ?? (await fetch("/api/locale-suggestion").then((response) => response.json())).locale;
+			const edition = blogLocales.find(({ id }) => id === candidate);
+			const link = note.querySelector("a");
+			if (!edition?.base || !link) return;
+			link.href = `/${edition.base}/`;
+			link.lang = edition.id;
+			link.hreflang = edition.hreflang;
+			link.textContent = labels[edition.id];
+			link.onclick = () => {
+				try { localStorage.setItem("sayori-blog-locale", edition.id); } catch { /* Navigation still works. */ }
+			};
+			note.hidden = false;
+		} catch { /* The language selector remains available. */ }
+	}
+	document.addEventListener("astro:page-load", showLocaleSuggestion);
+	void showLocaleSuggestion();
+</script>
