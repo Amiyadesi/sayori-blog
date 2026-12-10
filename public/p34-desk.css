@@ -1,0 +1,89 @@
+#p34-desk { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; color: #111; font-family: inherit; font-size: 15px; line-height: 1.45; }
+#p34-desk *, #p34-desk *::before, #p34-desk *::after { box-sizing: border-box; }
+#p34-desk button, #p34-desk input { font: inherit; }
+#p34-desk button { cursor: pointer; }
+#p34-desk button:focus-visible, #p34-desk input:focus-visible { outline: 3px solid #2de2e6; outline-offset: 2px; }
+#p34-desk .p34-window { position: fixed; pointer-events: auto; border: 2px solid #111; box-shadow: 4px 4px 0 #111; background: #fff; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); animation: p34-pop .22s cubic-bezier(.2,1.6,.5,1); }
+#p34-desk .p34-titlebar { height: 32px; padding: 2px 5px 2px 10px; background: #111; color: white; display: flex; align-items: center; justify-content: space-between; font-weight: 700; cursor: move; touch-action: none; user-select: none; }
+#p34-desk .p34-titlebar button { border: 1px solid currentColor; background: transparent; color: inherit; width: 24px; height: 24px; line-height: 19px; padding: 0; }
+#p34-chat { width: 340px; height: 480px; right: 24px; bottom: 24px; }
+#p34-chat .p34-content { display: flex; flex-direction: column; height: calc(100% - 32px); }
+#p34-desk .p34-log { padding: 12px; flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+#p34-desk .p34-bubble { width: fit-content; max-width: 93%; margin: 0 0 8px; padding: 7px 10px; background: #eee; border-left: 3px solid #111; overflow-wrap: anywhere; }
+#p34-desk .p34-player { margin-left: auto; background: #2de2e6; border-left: 0; border-right: 3px solid #111; }
+#p34-desk .p34-retracted { color: #777; font-size: .85em; background: transparent; border: 0; }
+#p34-desk .p34-glyph { padding: 0; border: 0; background: #ffb300; color: #111; font-weight: 900; cursor: grab; touch-action: none; animation: p34-wiggle 1s infinite; }
+#p34-desk .p34-tape { position: relative; z-index: 1; margin-left: -1.1em; border: 0; padding: 0 3px; color: #111; background: #ffb300; opacity: .9; cursor: grab; touch-action: none; transform: rotate(-6deg); }
+#p34-desk .p34-detached-glyph { position: fixed; z-index: 70; pointer-events: none; color: #111; background: #ffb300; font-weight: 900; animation: p34-fall .7s ease-in forwards; }
+#p34-desk .p34-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 4px 8px; }
+#p34-desk .p34-chips button, #p34-desk .p34-input button, #p34-desk .p34-action { background: white; color: #111; border: 2px solid #111; padding: 4px 8px; box-shadow: 2px 2px #111; }
+#p34-desk .p34-chips button:active, #p34-desk .p34-action:active { transform: translate(2px,2px); box-shadow: none; }
+#p34-desk .p34-input { display: flex; gap: 5px; padding: 8px; border-top: 2px solid #111; }
+#p34-desk .p34-input input { min-width: 0; flex: 1; border: 2px solid #111; padding: 5px; color: #111; background: #fff; }
+#p34-folder { width: 360px; left: 12%; top: 24%; }
+#p34-folder .p34-content { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 16px; }
+#p34-folder .p34-file { border: 0; background: transparent; padding: 9px 2px; overflow-wrap: anywhere; }
+#p34-folder .p34-file::before { content: '▣'; display: block; font-size: 30px; color: #ff2e4d; line-height: 1; }
+#p34-maint, #p34-404 { width: 310px; left: 25%; top: 29%; background: #c9c9c9; border: 3px outset #eee; }
+#p34-maint .p34-titlebar, #p34-404 .p34-titlebar { background: #313a65; }
+#p34-maint .p34-content, #p34-404 .p34-content { padding: 22px 28px; text-align: center; }
+#p34-desk .p34-screw { position: absolute; width: 24px; height: 24px; border: 2px outset white; border-radius: 50%; padding: 0; background: #999; font-weight: 900; }
+#p34-desk .p34-screw:nth-of-type(1) { left: 3px; top: 35px; } #p34-desk .p34-screw:nth-of-type(2) { right: 3px; top: 35px; } #p34-desk .p34-screw:nth-of-type(3) { left: 3px; bottom: 3px; } #p34-desk .p34-screw:nth-of-type(4) { right: 3px; bottom: 3px; }
+#p34-game { width: 540px; height: 420px; left: 8%; top: 10%; }
+#p34-game .p34-titlebar { background: #ff2e4d; }
+#p34-game .p34-content, #p34-game .p34-game-field { height: calc(100% - 32px); }
+#p34-game .p34-game-field { height: 100%; background: #111; touch-action: none; }
+#p34-play { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999; }
+#p34-play.p34-play-dim { opacity: .55; }
+#p34-desk .p34-wall-off { border-color: transparent; box-shadow: none; }
+#p34-desk .p34-wall-off .p34-game-field { background: rgba(17,17,17,.75); }
+#p34-desk .p34-toast { position: absolute; z-index: 55; left: 50%; top: 46px; transform: translateX(-50%); padding: 7px 12px; border: 2px solid #111; box-shadow: 3px 3px #111; background: #ffb300; white-space: nowrap; }
+#p34-desk .p34-wall-piece { position: fixed; z-index: 45; background: #ff2e4d; pointer-events: none; animation: p34-fall .9s ease-in forwards; }
+#p34-desk .p34-falling-glyph { position: fixed; z-index: 60; color: #111; font-weight: 900; pointer-events: none; animation: p34-glyph-fall .9s ease-in forwards; }
+#p34-desk .p34-amber-veil { position: fixed; inset: 0; z-index: 5; background: rgba(255,179,0,.25); pointer-events: none; }
+#p34-desk .p34-flash { position: fixed; inset: 0; z-index: 10001; background: #fff; pointer-events: none; }
+#p34-desk .p34-finished .p34-game-field { opacity: .55; }
+#p34-desk .p34-view-flip { animation: p34-flip .5s ease-out; }
+#p34-desk .p34-amber::after { content: ''; position: absolute; inset: 32px 0 0; background: rgba(255,179,0,.35); pointer-events: none; z-index: 45; }
+#p34-desk .p34-crack { position: absolute; z-index: 50; width: 44px; height: 44px; border: 2px solid #111; background: #ffb300; box-shadow: 3px 3px #111; font-size: 24px; }
+#p34-desk .p34-crack:nth-of-type(1) { left: 12%; top: 30%; } #p34-desk .p34-crack:nth-of-type(2) { left: 48%; top: 48%; } #p34-desk .p34-crack:nth-of-type(3) { right: 12%; top: 23%; }
+#p34-desk .p34-tab { position: fixed; right: 0; top: 38%; width: 28px; height: 56px; z-index: 9000; pointer-events: auto; color: #2de2e6; background: #111; border: 2px solid #111; padding: 0; font: bold 14px monospace; }
+#p34-tty { width: 520px; height: 300px; left: 24px; bottom: 24px; background: #111; color: #d8d8d8; z-index: 9001 !important; font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; }
+#p34-tty .p34-content { display: flex; flex-direction: column; height: calc(100% - 32px); padding: 8px; }
+#p34-desk .p34-terminal-log { overflow-y: auto; flex: 1; white-space: pre-wrap; }
+#p34-desk .p34-terminal-error { color: #ff2e4d; }
+#p34-desk .p34-terminal-form { display: flex; color: #2de2e6; }
+#p34-desk .p34-terminal-form input { flex: 1; min-width: 0; background: #111; border: 0; color: #fff; outline: none; }
+#p34-desk .p34-document { width: 350px; left: 13%; top: 18%; }
+#p34-desk .p34-document .p34-content { max-height: 55vh; overflow: auto; padding: 15px; }
+#p34-desk .p34-document table { border-collapse: collapse; width: 100%; font: 13px monospace; }
+#p34-desk .p34-document td { padding: 2px 8px; border-bottom: 1px solid #ddd; }
+#p34-desk .p34-line { display: block; width: 100%; text-align: left; background: transparent; border: 0; border-bottom: 1px solid #ddd; padding: 6px 0; }
+#p34-desk .p34-line:hover::after, #p34-desk .p34-line:focus::after { content: ' 引用'; color: #ff2e4d; }
+#p34-desk .p34-runner { position: fixed; z-index: 60; pointer-events: auto; padding: 8px; background: #fff; border: 2px solid #111; box-shadow: 3px 3px #111; touch-action: manipulation; }
+#p34-desk .p34-runner::after { content: '╱ ╲'; display: block; line-height: 8px; }
+@media (pointer: coarse) { #p34-desk .p34-runner { transition: left .6s ease-out, top .6s ease-out; } }
+#p34-desk .p34-void { position: fixed; inset: 0; background: #000; color: #fff; display: grid; place-items: center; pointer-events: auto; z-index: 10002; padding: 5vw; text-align: center; }
+#p34-desk .p34-void-text { font-weight: 900; font-size: clamp(28px,7vw,88px); }
+#p34-desk .p34-eyes { width: min(60vw, 400px); position: absolute; bottom: 10%; display: none; }
+#p34-desk .p34-shake, .p34-page-hit, .p34-wake-hop { animation: p34-shake .18s; }
+#p34-desk .p34-smashed { opacity: .15; transform: rotate(8deg) translateY(20px); }
+#p34-desk .p34-folding { transform: scale(.05); opacity: 0; transition: transform .5s, opacity .5s; }
+.p34-ending-marker { position: fixed; right: 24px; bottom: 24px; z-index: 2147483001; pointer-events: none; color: #111; background: #fff; }
+.p34-title-letter { display: inline-block; animation: p34-shake .3s; }
+@keyframes p34-pop { from { transform: scale(.75); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes p34-shake { 25% { transform: translate(-4px,2px); } 50% { transform: translate(4px,-2px); } 75% { transform: translate(-2px,-1px); } }
+@keyframes p34-wiggle { 50% { transform: rotate(8deg); } }
+@keyframes p34-fall { to { transform: translateY(100vh) rotate(24deg); opacity: 0; } }
+@keyframes p34-glyph-fall { to { transform: translateY(100px) rotate(var(--spin)); opacity: 0; } }
+@keyframes p34-flip { 50% { transform: perspective(300px) rotateX(90deg); } }
+@media (max-width: 640px) {
+  #p34-chat { left: 12px; right: 12px; bottom: 12px; width: auto; height: 40vh; }
+  #p34-desk.p34-playing #p34-chat { height: 22vh; }
+  #p34-game { left: 12px; top: 12px; width: calc(100vw - 24px); height: 50vh; }
+  #p34-desk .p34-tab { top: calc(50vh + 16px); }
+  #p34-folder, #p34-maint, #p34-404, #p34-tty, #p34-desk .p34-document { left: 12px; top: 18%; bottom: auto; width: calc(100vw - 24px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #p34-desk *, .p34-page-hit, .p34-wake-hop, .p34-title-letter { animation: none !important; transition: none !important; }
+}

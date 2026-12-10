@@ -33,14 +33,12 @@ test('the existing Astro gate awaits and cleans up asynchronous mounts', () => {
   assert.match(layout, /twikoo-runtime-host/);
 });
 
-test('superseded blog mounts stop before touching DOM; invalid article metadata fails at the boundary', async () => {
+test('superseded blog mounts stop before touching DOM or fetching content', async () => {
   const fetch = globalThis.fetch;
   globalThis.location = { search: '?paper=0617' } as Location;
   try {
-    globalThis.fetch = async () => Response.json([{ title: '试写', excerpt: '', draft: true, slug: 'one', path: '/notes/one', href: '/notes/one/?paper=0617' }]);
+    globalThis.fetch = () => { throw new Error('desk fetched article index'); };
     (await mountPaperBlog(() => false))();
-    globalThis.fetch = async () => Response.json([null]);
-    await assert.rejects(mountPaperBlog(() => false), /Invalid article index/);
   } finally {
     globalThis.fetch = fetch;
     delete (globalThis as { location?: Location }).location;
