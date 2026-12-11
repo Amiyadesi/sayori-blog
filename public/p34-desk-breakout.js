@@ -4,13 +4,13 @@ const DIGITS = {
   7: ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
 };
 
-export function createBreakout({ root, win, life, fx, reduced, emit }) {
+export function createBreakout({ root, win, life, fx, reduced, emit, pencil = () => false }) {
   const canvas = document.createElement('canvas'); canvas.id = 'p34-play'; root.append(canvas);
   const ctx = canvas.getContext('2d');
   const field = win.querySelector('.p34-game-field');
   let wave = 1, balls = [], bricks = [], particles = [], drops = [], energy = 0, combo = 0, paddleHits = 0;
   let paddle = { x: 0, vx: 0, target: 0, width: 84, nod: 0 }, last = 0, frozen = false, stopped = false;
-  let eraser = false, eraserX = 23, eraserDir = 1, openWall = false, laser = 0, wide = 0, slow = 0, hitstop = 0, trailClock = 0, finishing = false;
+  let eraser = false, eraserX = 23, eraserDir = 1, openWall = false, laser = 0, wide = 0, slow = 0, pierce = 0, polish = 0, hitstop = 0, trailClock = 0, finishing = false;
   let waveTotal = 0, destroyed = 0, launchAt = 0, launched = false, shake = 0, lostAt = 0;
   let lastTap = 0, touchDrag = null, quarter = false, comboSent = false, readySent = false;
   const keys = new Set();
@@ -41,7 +41,7 @@ export function createBreakout({ root, win, life, fx, reduced, emit }) {
   function launch() { for (const ball of balls) ball.attached = false; launched = true; }
   function useLaser() {
     if (energy < 100 || frozen) return;
-    energy = 0; laser = 1.8; readySent = false; fx.tone(180, 0.18, 'sawtooth');
+    energy = 0; laser = 1.8; readySent = false; fx.tone(180, 0.18, 'sawtooth'); emit('laser');
   }
   function destroy(brick, x, y) {
     brick.hp--; combo++;
@@ -54,7 +54,10 @@ export function createBreakout({ root, win, life, fx, reduced, emit }) {
     if (energy === 100 && !readySent) { readySent = true; emit('laserReady'); }
     hitstop = combo >= 5 ? 0.07 : 0.04; shake = Math.min(8, 2 + combo * 0.6);
     for (let i = 0; i < (reduced ? 3 : 8); i++) particles.push({ x, y, vx: (Math.random() - 0.5) * 240, vy: (Math.random() - 0.5) * 240, life: 0.45, color: ['#fff', '#2de2e6', '#ff2e4d'][brick.max - 1] });
-    if (wave === 2 && Math.random() < 0.14) drops.push({ x, y, type: ['multi', 'wide', 'slow'][Math.floor(Math.random() * 3)] });
+    if (wave === 2 && Math.random() < 0.14) {
+      const types = pencil() ? ['multi', 'wide', 'slow', 'pierce'] : ['multi', 'wide', 'slow'];
+      drops.push({ x, y, type: types[Math.floor(Math.random() * types.length)] });
+    }
     if (wave === 1 && !quarter && destroyed >= waveTotal * 0.25) { quarter = true; emit('quarter'); }
     if (wave === 2) emit('progress', destroyed / waveTotal);
     if (bricks.every(item => item.hp <= 0)) emit('waveClear', wave);
@@ -100,7 +103,7 @@ export function createBreakout({ root, win, life, fx, reduced, emit }) {
       paddle.target = clamp(paddle.target, pw / 2, r.width - pw / 2);
       const spring = 28, decay = Math.exp(-spring * dt), change = paddle.x - paddle.target, temp = (paddle.vx + spring * change) * dt;
       paddle.x = paddle.target + (change + temp) * decay; paddle.vx = (paddle.vx - spring * temp) * decay;
-      paddle.nod = Math.max(0, paddle.nod - dt); laser = Math.max(0, laser - step); wide = Math.max(0, wide - step); slow = Math.max(0, slow - step);
+      paddle.nod = Math.max(0, paddle.nod - dt); laser = Math.max(0, laser - step); wide = Math.max(0, wide - step); slow = Math.max(0, slow - step); pierce = Math.max(0, pierce - step);
       if (eraser) {
         eraserX += eraserDir * 150 * step;
         if (eraserX >= r.width - 23) { eraserX = r.width - 23; eraserDir = -1; }
@@ -123,8 +126,13 @@ export function createBreakout({ root, win, life, fx, reduced, emit }) {
           ball.y = r.height - 37; combo = 0; comboSent = false; paddle.nod = 0.14; paddleHits++; if (paddleHits >= 5) emit('flag', 'nod'); fx.tone(150, 0.06, 'triangle');
         }
         if (eraser && Math.abs(ball.y - r.height * 0.55) < 10 && Math.abs(ball.x - eraserX) < 29) ball.vy = -ball.vy;
-        for (const brick of bricks) if (brick.hp > 0 && ball.x + 6 > brick.x && ball.x - 6 < brick.x + brick.w && ball.y + 6 > brick.y && ball.y - 6 < brick.y + 16) {
-          ball.vy = ball.vy > 0 ? Math.abs(ball.vy) : -Math.abs(ball.vy); ball.vy *= -1;
+        if (!pierce) ball.pierced = null;
+        else if (ball.pierced) for (const brick of ball.pierced) {
+          if (ball.x + 6 <= brick.x || ball.x - 6 >= brick.x + brick.w || ball.y + 6 <= brick.y || ball.y - 6 >= brick.y + 16) ball.pierced.delete(brick);
+        }
+        for (const brick of bricks) if (brick.hp > 0 && !ball.pierced?.has(brick) && ball.x + 6 > brick.x && ball.x - 6 < brick.x + brick.w && ball.y + 6 > brick.y && ball.y - 6 < brick.y + 16) {
+          if (pierce) { ball.pierced ||= new Set(); ball.pierced.add(brick); }
+          else { ball.vy = ball.vy > 0 ? Math.abs(ball.vy) : -Math.abs(ball.vy); ball.vy *= -1; }
           const scale = Math.min(1, r.height / 392);
           ball.speed = Math.min(620 * scale, ball.speed + 6 * scale); const length = Math.hypot(ball.vx, ball.vy); ball.vx *= ball.speed / length; ball.vy *= ball.speed / length;
           destroy(brick, ball.x, ball.y); break;
@@ -151,6 +159,7 @@ export function createBreakout({ root, win, life, fx, reduced, emit }) {
         if (drop.y > r.height - 36 && Math.abs(drop.x - paddle.x) < pw / 2) {
           if (drop.type === 'wide') wide = 10;
           if (drop.type === 'slow') slow = 8;
+          if (drop.type === 'pierce') { pierce = 5; emit('pierce'); }
           if (drop.type === 'multi' && balls.length) {
             const ball = balls[0];
             for (const angle of [-Math.PI / 7.2, Math.PI / 7.2]) balls.push({ ...ball, vx: ball.vx * Math.cos(angle) - ball.vy * Math.sin(angle), vy: ball.vx * Math.sin(angle) + ball.vy * Math.cos(angle) });
@@ -170,7 +179,10 @@ export function createBreakout({ root, win, life, fx, reduced, emit }) {
     }
     ctx.save(); ctx.translate(r.left + (reduced ? 0 : (Math.random() - 0.5) * shake), r.top + (reduced ? 0 : (Math.random() - 0.5) * shake));
     for (const brick of bricks) if (brick.hp > 0) {
+      if (polish >= 2 && !reduced) { ctx.shadowColor = '#ffb300'; ctx.shadowBlur = 8; }
       ctx.fillStyle = ['#fff', '#2de2e6', '#ff2e4d'][brick.hp - 1]; ctx.fillRect(brick.x, brick.y, brick.w, 16);
+      ctx.shadowBlur = 0;
+      if (polish >= 1) { ctx.strokeStyle = '#ffb300'; ctx.lineWidth = 1; ctx.strokeRect(brick.x + .5, brick.y + .5, brick.w - 1, 15); }
       if (brick.hp < brick.max) { ctx.strokeStyle = '#111'; ctx.beginPath(); ctx.moveTo(brick.x + brick.w / 2, brick.y); ctx.lineTo(brick.x + brick.w / 2 - 3, brick.y + 8); ctx.lineTo(brick.x + brick.w / 2 + 2, brick.y + 16); ctx.stroke(); }
     }
     if (eraser) { ctx.fillStyle = '#ff7eaa'; ctx.fillRect(eraserX - 23, r.height * 0.55 - 7, 46, 14); }
@@ -182,7 +194,9 @@ export function createBreakout({ root, win, life, fx, reduced, emit }) {
     } ctx.globalAlpha = 1;
     if (laser > 0) { ctx.fillStyle = '#ff2e4d'; ctx.shadowColor = '#ff2e4d'; ctx.shadowBlur = 12; ctx.fillRect(paddle.x - 5, 0, 10, r.height - 28); ctx.shadowBlur = 0; }
     const pw = paddle.width * (wide > 0 ? 1.5 : 1) * (laser > 0 ? 1.12 : 1);
-    ctx.save(); ctx.translate(paddle.x, r.height - 28); ctx.rotate(clamp(paddle.vx / 1400, -1, 1) * Math.PI / 20); const nod = paddle.nod / .14; ctx.scale(1 + .15 * nod, 1 - .4 * nod); ctx.fillStyle = '#fff'; ctx.fillRect(-pw / 2, -5, pw, 10); ctx.restore();
+    ctx.save(); ctx.translate(paddle.x, r.height - 28); ctx.rotate(clamp(paddle.vx / 1400, -1, 1) * Math.PI / 20); const nod = paddle.nod / .14; ctx.scale(1 + .15 * nod, 1 - .4 * nod); ctx.fillStyle = pencil() ? '#ffcb36' : '#fff'; ctx.fillRect(-pw / 2, -5, pw, 10);
+    if (pencil()) { ctx.fillStyle = '#ff7eaa'; ctx.fillRect(-pw / 2, -5, 12, 10); ctx.fillStyle = '#333'; ctx.beginPath(); ctx.moveTo(pw / 2 - 10, -5); ctx.lineTo(pw / 2, 0); ctx.lineTo(pw / 2 - 10, 5); ctx.fill(); }
+    ctx.restore();
     ctx.fillStyle = '#555'; ctx.fillRect(paddle.x - 42, r.height - 14, 84, 4); ctx.fillStyle = energy === 100 ? '#ffb300' : '#2de2e6';
     if (energy === 100) { ctx.shadowColor = '#ffb300'; ctx.shadowBlur = 10; }
     ctx.fillRect(paddle.x - 42, r.height - 14, 84 * energy / 100, 4); ctx.shadowBlur = 0;
@@ -193,7 +207,7 @@ export function createBreakout({ root, win, life, fx, reduced, emit }) {
   startWave(1); life.raf(frame);
   return {
     startWave, shrink() { paddle.width = 50; }, eraser() { eraser = true; eraserX = 23; eraserDir = 1; }, wall() { openWall = true; win.classList.add('p34-wall-off'); },
-    freeze() { frozen = true; }, thaw() { win.classList.remove('p34-wall-off'); startWave(3); }, finish() { finishing = true; canvas.classList.add('p34-play-dim'); },
+    freeze() { frozen = true; }, polish(level) { polish = level; if (level) particles.forEach(p => { p.color = '#ffb300'; }); }, thaw() { polish = 0; win.classList.remove('p34-wall-off'); startWave(3); }, finish() { finishing = true; canvas.classList.add('p34-play-dim'); },
     respawn() { lostAt = 0; resetBall(wave === 3 ? 380 : 340); },
     stop() { stopped = true; canvas.remove(); },
     state() { const r = rect(); return { balls: balls.map(ball => ({ x: r.left + ball.x, y: r.top + ball.y })), paddle: { x: r.left + paddle.x - paddle.width / 2, y: r.top + r.height - 33, width: paddle.width, height: 10 }, bricks: bricks.filter(brick => brick.hp > 0).length, wave, frozen }; },

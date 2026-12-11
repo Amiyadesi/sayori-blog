@@ -6,9 +6,9 @@
 #p34-desk .p34-window { position: fixed; pointer-events: auto; border: 2px solid #111; box-shadow: 4px 4px 0 #111; background: #fff; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); animation: p34-pop .22s cubic-bezier(.2,1.6,.5,1); }
 #p34-desk .p34-titlebar { height: 32px; padding: 2px 5px 2px 10px; background: #111; color: white; display: flex; align-items: center; justify-content: space-between; font-weight: 700; cursor: move; touch-action: none; user-select: none; }
 #p34-desk .p34-titlebar button { border: 1px solid currentColor; background: transparent; color: inherit; width: 24px; height: 24px; line-height: 19px; padding: 0; }
-#p34-chat { width: 340px; height: 480px; right: 24px; bottom: 24px; }
+#p34-chat { width: 340px; height: 480px; right: 24px; bottom: 50px; }
 #p34-chat .p34-content { display: flex; flex-direction: column; height: calc(100% - 32px); }
-#p34-desk .p34-log { padding: 12px; flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+#p34-desk .p34-log { padding: 12px; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; user-select: none; }
 #p34-desk .p34-bubble { width: fit-content; max-width: 93%; margin: 0 0 8px; padding: 7px 10px; background: #eee; border-left: 3px solid #111; overflow-wrap: anywhere; }
 #p34-desk .p34-player { margin-left: auto; background: #2de2e6; border-left: 0; border-right: 3px solid #111; }
 #p34-desk .p34-retracted { color: #777; font-size: .85em; background: transparent; border: 0; }
@@ -16,10 +16,16 @@
 #p34-desk .p34-tape { position: relative; z-index: 1; margin-left: -1.1em; border: 0; padding: 0 3px; color: #111; background: #ffb300; opacity: .9; cursor: grab; touch-action: none; transform: rotate(-6deg); }
 #p34-desk .p34-detached-glyph { position: fixed; z-index: 70; pointer-events: none; color: #111; background: #ffb300; font-weight: 900; animation: p34-fall .7s ease-in forwards; }
 #p34-desk .p34-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 4px 8px; }
-#p34-desk .p34-chips button, #p34-desk .p34-input button, #p34-desk .p34-action { background: white; color: #111; border: 2px solid #111; padding: 4px 8px; box-shadow: 2px 2px #111; }
+#p34-desk .p34-chips button, #p34-desk .p34-action { background: white; color: #111; border: 2px solid #111; padding: 4px 8px; box-shadow: 2px 2px #111; }
 #p34-desk .p34-chips button:active, #p34-desk .p34-action:active { transform: translate(2px,2px); box-shadow: none; }
-#p34-desk .p34-input { display: flex; gap: 5px; padding: 8px; border-top: 2px solid #111; }
-#p34-desk .p34-input input { min-width: 0; flex: 1; border: 2px solid #111; padding: 5px; color: #111; background: #fff; }
+#p34-desk .p34-reply:empty { display: none; }
+#p34-desk .p34-reply { padding: 6px 8px; border-top: 2px solid #111; }
+#p34-desk .p34-reply-row { display: flex; gap: 6px; }
+#p34-desk .p34-reply-slot { flex: 1; min-width: 0; padding: 6px; border: 2px dashed #777; touch-action: none; }
+#p34-desk .p34-reply-row button:disabled { opacity: .5; pointer-events: none; }
+#p34-desk .p34-token-tray { display: flex; flex-wrap: wrap; gap: 4px; max-height: 100px; overflow: auto; margin-top: 6px; }
+#p34-desk .p34-token { background: #fff9de; border: 1px solid #111; padding: 4px; touch-action: none; }
+#p34-desk .p34-token-ghost { position: fixed; z-index: 20001; pointer-events: none; }
 #p34-folder { width: 360px; left: 12%; top: 24%; }
 #p34-folder .p34-content { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 16px; }
 #p34-folder .p34-file { border: 0; background: transparent; padding: 9px 2px; overflow-wrap: anywhere; }
@@ -47,9 +53,8 @@
 #p34-desk .p34-amber::after { content: ''; position: absolute; inset: 32px 0 0; background: rgba(255,179,0,.35); pointer-events: none; z-index: 45; }
 #p34-desk .p34-crack { position: absolute; z-index: 50; width: 44px; height: 44px; border: 2px solid #111; background: #ffb300; box-shadow: 3px 3px #111; font-size: 24px; }
 #p34-desk .p34-crack:nth-of-type(1) { left: 12%; top: 30%; } #p34-desk .p34-crack:nth-of-type(2) { left: 48%; top: 48%; } #p34-desk .p34-crack:nth-of-type(3) { right: 12%; top: 23%; }
-#p34-desk .p34-tab { position: fixed; right: 0; top: 38%; width: 28px; height: 56px; z-index: 9000; pointer-events: auto; color: #2de2e6; background: #111; border: 2px solid #111; padding: 0; font: bold 14px monospace; }
 #p34-tty { width: 520px; height: 300px; left: 24px; bottom: 24px; background: #111; color: #d8d8d8; z-index: 9001 !important; font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; }
-#p34-tty .p34-content { display: flex; flex-direction: column; height: calc(100% - 32px); padding: 8px; }
+#p34-tty .p34-content { display: flex; flex-direction: column; height: calc(100% - 32px); padding: 8px; background: #111; }
 #p34-desk .p34-terminal-log { overflow-y: auto; flex: 1; white-space: pre-wrap; }
 #p34-desk .p34-terminal-error { color: #ff2e4d; }
 #p34-desk .p34-terminal-form { display: flex; color: #2de2e6; }
@@ -59,31 +64,165 @@
 #p34-desk .p34-document table { border-collapse: collapse; width: 100%; font: 13px monospace; }
 #p34-desk .p34-document td { padding: 2px 8px; border-bottom: 1px solid #ddd; }
 #p34-desk .p34-line { display: block; width: 100%; text-align: left; background: transparent; border: 0; border-bottom: 1px solid #ddd; padding: 6px 0; }
-#p34-desk .p34-line:hover::after, #p34-desk .p34-line:focus::after { content: ' 引用'; color: #ff2e4d; }
 #p34-desk .p34-runner { position: fixed; z-index: 60; pointer-events: auto; padding: 8px; background: #fff; border: 2px solid #111; box-shadow: 3px 3px #111; touch-action: manipulation; }
 #p34-desk .p34-runner::after { content: '╱ ╲'; display: block; line-height: 8px; }
 @media (pointer: coarse) { #p34-desk .p34-runner { transition: left .6s ease-out, top .6s ease-out; } }
 #p34-desk .p34-void { position: fixed; inset: 0; background: #000; color: #fff; display: grid; place-items: center; pointer-events: auto; z-index: 10002; padding: 5vw; text-align: center; }
 #p34-desk .p34-void-text { font-weight: 900; font-size: clamp(28px,7vw,88px); }
 #p34-desk .p34-eyes { width: min(60vw, 400px); position: absolute; bottom: 10%; display: none; }
-#p34-desk .p34-shake, .p34-page-hit, .p34-wake-hop { animation: p34-shake .18s; }
+.p34-shake, .p34-page-hit, .p34-wake-hop { animation: p34-shake .18s; }
 #p34-desk .p34-smashed { opacity: .15; transform: rotate(8deg) translateY(20px); }
 #p34-desk .p34-folding { transform: scale(.05); opacity: 0; transition: transform .5s, opacity .5s; }
 .p34-ending-marker { position: fixed; right: 24px; bottom: 24px; z-index: 2147483001; pointer-events: none; color: #111; background: #fff; }
 .p34-title-letter { display: inline-block; animation: p34-shake .3s; }
+#p34-desk .p34-wallpaper { position: fixed; inset: 0; z-index: 1; pointer-events: auto; touch-action: none; background-image: linear-gradient(#1111 1px, transparent 1px), linear-gradient(90deg, #1111 1px, transparent 1px); background-size: 16px 16px; }
+#p34-desk .p34-wallpaper[hidden], #p34-desk .p34-taskbar[hidden] { display: none; }
+#p34-desk .p34-prop-proxy { position: fixed; opacity: 0; pointer-events: none; }
+#p34-desk .p34-prop-proxy:focus-visible { opacity: 1; background: transparent; outline: 3px solid #2de2e6; }
+.p34-locked { position: relative; }
+.p34-locked::before { content: ''; position: absolute; right: 7px; top: 4px; width: 6px; height: 7px; border: 2px solid #111; border-bottom: 0; border-radius: 5px 5px 0 0; }
+.p34-locked::after { content: ''; position: absolute; right: 5px; top: 9px; width: 10px; height: 8px; background: #111; border-radius: 1px; }
+.p34-note-peek { transform: translateY(-12px) rotate(-3deg); }
+.p34-note-tear { transform: translateY(30px); }
+#p34-desk .p34-ripple { position: fixed; width: 20px; height: 20px; border: 2px solid #2de2e6; border-radius: 50%; pointer-events: none; animation: p34-ripple .5s ease-out forwards; }
+#p34-desk.p34-scan::before { content: ''; position: fixed; inset: 0; z-index: 20002; pointer-events: none; background: linear-gradient(transparent 46%, #2de2e6 49%, transparent 52%); animation: p34-scan .35s linear; }
+#p34-desk .p34-taskbar { position: fixed; z-index: 20000; inset: auto 0 0; height: 38px; display: flex; align-items: center; gap: 6px; padding: 3px 6px; color: #fff; background: #111; border-top: 2px solid #2de2e6; pointer-events: auto; animation: p34-taskbar-in .25s ease-out; }
+#p34-desk .p34-taskbar button { color: #fff; background: #111; border: 1px solid #aaa; padding: 3px 6px; white-space: nowrap; }
+#p34-desk .p34-task-windows { min-width: 0; flex: 1; display: flex; gap: 4px; overflow: hidden; }
+#p34-desk .p34-task-windows button { min-width: 0; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+#p34-desk .p34-task-windows .p34-active-window { color: #111; background: #fff; }
+#p34-desk .p34-task-goal { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#p34-desk .p34-task-goal.p34-tip { color: #ffb300; }
+#p34-desk .p34-clock, #p34-desk .p34-face { white-space: nowrap; }
+#p34-desk .p34-start-menu { position: fixed; left: 6px; bottom: 38px; z-index: 20001; display: grid; min-width: 170px; padding: 5px; background: #ddd; border: 3px outset #fff; pointer-events: auto; }
+#p34-desk .p34-start-menu button { border: 0; text-align: left; background: transparent; padding: 7px; color: #111; }
+#p34-desk .p34-start-menu button:hover, #p34-desk .p34-start-menu button:focus { color: #fff; background: #313a65; }
+#p34-run { width: 360px; left: 25%; top: 25%; }
+#p34-run form { display: flex; flex-wrap: wrap; gap: 8px; }
+#p34-run label, #p34-run input { width: 100%; }
+#p34-run input { border: 2px solid #111; padding: 5px; }
+#p34-desk .p34-complaint { padding: 4px 0; border-bottom: 1px solid #ddd; }
+#p34-desk .p34-hint-glow { outline: 2px solid #2de2e6 !important; animation: p34-hint 1s ease-in-out infinite !important; }
+#p34-desk .p34-counter-flash { animation: p34-counter .5s ease-out; }
+#p34-desk .p34-curl { position: fixed; z-index: 30; bottom: 42px; right: 0; width: 56px; height: 56px; border: 0; background: linear-gradient(135deg, transparent 49%, #fff 50%); filter: drop-shadow(-3px -3px 3px #0006); pointer-events: auto; touch-action: none; animation: p34-curl 6s ease-in-out infinite; }
+#p34-desk .p34-peel { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 31; pointer-events: none; overflow: visible; filter: drop-shadow(-5px -5px 4px #0008); }
+#p34-desk .p34-peel[hidden] { display: none; }
+#p34-desk .p34-backstage { position: fixed; inset: 0; z-index: 4; pointer-events: auto; background: #1a1a1a; clip-path: polygon(100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%); transition: clip-path .6s ease-out; }
+#p34-desk .p34-backstage-open { clip-path: polygon(4.2% 8%,13.2% 4.8%,20.6% 6.1%,31% 3.5%,40.5% 5.5%,51% 3.2%,59% 5.4%,70% 3.5%,80% 5.8%,93% 4.1%,96.6% 14.5%,95% 24.4%,97% 35%,94.9% 44.4%,96.8% 55.5%,94.7% 67%,96.6% 76.7%,93.7% 93.2%,82% 95.5%,71% 94.1%,61% 96.4%,50.1% 94.4%,39% 96.4%,28% 94%,17% 95.5%,5.4% 92.9%,3.4% 82%,5.2% 72%,2.9% 60.4%,5.1% 50.5%); }
+#p34-desk .p34-backstage-close { clip-path: polygon(100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,100% 100%); transition-duration: .8s; }
+#p34-desk .p34-torn-edge { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; filter: drop-shadow(0 3px 4px #000); }
+#p34-desk .p34-torn-edge polygon { fill: none; stroke: #f6f3e9; stroke-width: 12; vector-effect: non-scaling-stroke; }
+#p34-desk .p34-backstage-stage { position: absolute; left: 6%; top: 5%; width: 88%; height: 60%; touch-action: none; }
+#p34-desk .p34-board { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#p34-desk .p34-strut { fill: #a9a9a4; stroke: #ddd; stroke-width: 3; cursor: grab; touch-action: none; }
+#p34-desk .p34-strut.p34-fixed { fill: #fff; }
+#p34-desk .p34-strut:focus-visible { outline: none; stroke: #2de2e6; stroke-width: 8; }
+#p34-desk .p34-strut-handle { fill: #fff; stroke: #111; stroke-width: 4; }
+#p34-desk .p34-tape-strip { stroke: #e8dfc3; stroke-width: 20; opacity: .8; }
+#p34-desk .p34-back-note { position: absolute; z-index: 1; min-width: 72px; padding: 8px; border: 1px solid #a49a7d; background: #fff9de; color: #28231c; box-shadow: 2px 3px #0008; font-family: "Segoe Print", "Comic Sans MS", cursive; transform: rotate(-4deg); }
+#p34-desk .p34-back-note::before { content: ''; position: absolute; width: 28px; height: 8px; top: -5px; left: calc(50% - 14px); background: #e3dbb5bb; transform: rotate(5deg); }
+#p34-desk .p34-back-note-0 { left: 22%; top: 36%; } #p34-desk .p34-back-note-1 { left: 40%; top: 53%; transform: rotate(4deg); }
+#p34-desk .p34-back-note-2 { left: 60%; top: 32%; transform: rotate(3deg); } #p34-desk .p34-back-note-3 { left: 72%; top: 65%; }
+#p34-desk .p34-note-document .p34-content { font-family: "Segoe Print", "Comic Sans MS", cursive; line-height: 1.7; }
+#p34-desk .p34-ring { position: absolute; z-index: 2; width: 80px; height: 80px; padding: 0; border: 0; background: transparent; transform: translate(-50%, -50%); touch-action: none; cursor: grab; }
+#p34-desk .p34-ring svg { width: 100%; height: 100%; filter: drop-shadow(2px 3px 2px #000a); }
+#p34-desk .p34-ring-falling { animation: p34-ring-fall 1.8s ease-in forwards; }
+#p34-desk .p34-ring-swing svg { animation: p34-ring-swing 4s ease-out; transform-origin: 50% 10%; }
+#p34-desk .p34-ring-wild svg { animation: p34-ring-wild .7s; transform-origin: 50% 10%; }
+@keyframes p34-ring-swing { 0%,100% { rotate: 0deg; } 15% { rotate: 20deg; } 30% { rotate: -15deg; } 45% { rotate: 10deg; } 60% { rotate: -6deg; } 75% { rotate: 3deg; } }
+@keyframes p34-ring-wild { 25% { rotate: 35deg; } 75% { rotate: -35deg; } }
+@keyframes p34-ring-fall { 0% { left: 50%; top: 15%; rotate: 0deg; } 55% { left: 53%; top: 80%; rotate: 70deg; } 70% { left: 54%; top: 68%; rotate: 100deg; } 100% { left: 55%; top: 79%; rotate: 180deg; } }
+#p34-desk .p34-enough { position: fixed; inset: 0; z-index: 10002; display: grid; place-items: center; background: #000; color: #fff; text-align: center; pointer-events: auto; }
+#p34-desk .p34-enough-text, #p34-desk .p34-enough-final { max-width: 90vw; font-size: clamp(28px, 6vw, 84px); font-weight: 900; line-height: 1.18; }
+#p34-desk .p34-enough[data-stage="exile"] .p34-enough-text { position: absolute; top: 36%; font-size: clamp(28px, 5vw, 64px); }
+#p34-desk .p34-enough-back { border: 1px solid #ddd; border-radius: 8px; padding: 13px 22px; color: #222; background: #fff; box-shadow: 0 4px 14px #0004; }
+#p34-desk .p34-enough-burst { background: repeating-radial-gradient(circle, #fff 0 28px, #000 29px 57px); }
+#p34-desk .p34-enough-final { position: relative; z-index: 2; color: #fff; -webkit-text-stroke: 2px #111; text-shadow: 4px 4px #111; }
+#p34-desk .p34-fake-back { position: absolute; border: 2px solid #111; padding: 8px; background: #fff; color: #111; box-shadow: 3px 3px #111; }
+#p34-desk .p34-dodge { position: fixed; inset: 0 0 38px; z-index: 10003; cursor: none; pointer-events: auto; touch-action: none; }
+#p34-desk .p34-dodge-canvas { position: fixed; inset: 0; pointer-events: none; }
+#p34-desk .p34-dodge-hit { border: 4px solid #ff2e4d; }
+#p34-desk .p34-dodge-eyes { position: absolute; top: 4%; left: 50%; width: min(60vw,400px); transform: translateX(-50%); pointer-events: none; }
+#p34-desk .p34-dodge-popups { position: absolute; inset: 0; pointer-events: none; }
+#p34-desk .p34-dodge-popup { position: absolute; left: 0; top: 0; width: 160px; height: 90px; border: 2px solid #111; background: #eee; box-shadow: 3px 3px #000; color: #111; pointer-events: auto; font-size: 11px; }
+#p34-desk .p34-dodge-popup header { height: 24px; background: #313a65; color: #fff; display: flex; align-items: center; justify-content: space-between; padding-left: 4px; cursor: grab; touch-action: none; }
+#p34-desk .p34-dodge-popup header span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#p34-desk .p34-dodge-popup header button { width: 22px; height: 20px; padding: 0; border: 1px solid #fff; background: transparent; color: #fff; }
+#p34-desk .p34-dodge-popup > div { padding: 6px; }
+#p34-desk .p34-exile-popup header { background: #b60026; }
+#p34-desk .p34-door { position: fixed; z-index: 30; width: 24px; height: 112px; padding: 0; border: 1px solid #9b6c18; background: linear-gradient(#ffb300, #fff3c4); box-shadow: 0 0 12px #ffb300; touch-action: none; }
+#p34-desk .p34-door::after { content: ''; position: absolute; right: 4px; top: 52%; width: 4px; height: 4px; border-radius: 50%; background: #70501c; }
+#p34-desk .p34-door:focus-visible { outline: 3px solid #2de2e6; outline-offset: 3px; }
+#p34-desk .p34-door-slam { transform: scaleX(0); transform-origin: left center; transition: transform .25s ease-in; }
+#p34-desk.p34-glass-active #p34-tty { z-index: 10005 !important; }
+#p34-desk.p34-glass-clear .p34-window, #p34-desk.p34-glass-clear .p34-dodge-popup { background: transparent; box-shadow: none; transition: background .6s, box-shadow .6s; }
+#p34-desk.p34-glass-clear .p34-window > *, #p34-desk.p34-glass-clear .p34-dodge-popup > * { opacity: 0; transition: opacity .6s; }
+#p34-desk .p34-water-veil { position: fixed; inset: 0 0 38px; z-index: 4; pointer-events: none; background: repeating-radial-gradient(ellipse at 30% 15%, #9bf7ed26 0 2px, transparent 4px 32px), linear-gradient(#153f48d9, #062f37ed); background-size: 220% 170%, 100% 100%; animation: p34-water-ripple 9s ease-in-out infinite alternate; }
+#p34-desk.p34-underwater-active .p34-window:not(#p34-chat) { opacity: 0; pointer-events: none; transition: opacity .6s; }
+#p34-desk .p34-bubble-hint { position: absolute; left: 0; top: 0; width: 50px; height: 50px; border-radius: 50%; pointer-events: none; }
+@keyframes p34-water-ripple { from { background-position: 0 0, 0 0; } to { background-position: 80% 55%, 0 0; } }
+#p34-lamp { left: calc(50% - 220px); top: calc(50% - 190px); width: 440px; height: 380px; }
+#p34-lamp .p34-content { height: calc(100% - 32px); overflow-y: auto; color: #3f321f; background: #f8efd8; }
+#p34-desk .p34-lamp-scene { max-width: 400px; height: 110px; margin: 0 auto; }
+#p34-desk .p34-lamp-scene svg { width: 100%; height: 100%; }
+#p34-desk .p34-lamp-cone { transform-origin: 50% 35%; filter: drop-shadow(0 0 10px #ffb300); animation: p34-lamp-glow 3s ease-in-out infinite; }
+#p34-desk .p34-lamp-dim .p34-lamp-cone { animation: none; opacity: 0; transition: opacity 1s; }
+#p34-desk .p34-sketch { display: grid; justify-items: center; gap: 4px; }
+#p34-desk .p34-sketch[hidden] { display: none; }
+#p34-desk .p34-sketch-title { font-family: "Segoe Print", "Comic Sans MS", cursive; font-weight: bold; }
+#p34-desk .p34-sketch-frame { width: min(260px, 100%); height: 160px; touch-action: none; }
+#p34-desk .p34-sketch-border { stroke-dasharray: 832; animation: p34-draw-frame .6s ease-out both; }
+#p34-desk .p34-frame-tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+#p34-desk .p34-frame-token { display: grid; justify-items: center; min-width: 42px; padding: 2px; border: 1px solid #806b4d; background: #fff9e8; color: #493724; touch-action: none; }
+#p34-desk .p34-frame-token svg { width: 26px; height: 26px; }
+#p34-desk .p34-frame-object svg { transform-origin: 50% 50%; animation: p34-frame-idle 2.8s ease-in-out infinite; }
+#p34-desk .p34-frame-star svg { animation-name: p34-frame-twinkle; }
+#p34-desk .p34-frame-boat svg { animation-name: p34-frame-bob; }
+#p34-desk .p34-frame-door svg { animation-name: p34-frame-door; }
+#p34-desk .p34-frame-lamp svg { filter: drop-shadow(0 0 3px #ffb300); animation-name: p34-lamp-glow; }
+@keyframes p34-lamp-glow { 50% { opacity: .6; } }
+@keyframes p34-draw-frame { from { stroke-dashoffset: 832; } to { stroke-dashoffset: 0; } }
+@keyframes p34-frame-idle { 50% { transform: rotate(6deg); } }
+@keyframes p34-frame-twinkle { 50% { opacity: .3; transform: scale(.8); } }
+@keyframes p34-frame-bob { 50% { transform: translateY(-4px) rotate(5deg); } }
+@keyframes p34-frame-door { 50% { transform: scaleX(.55); } }
+#p34-desk .p34-stamp { border: 4px solid #ff2e4d; transform: rotate(-6deg); color: #ff2e4d; }
+#p34-desk .p34-wiggle-more { animation-duration: .5s; }
+#p34-desk .p34-amber-thick { z-index: 9998; background: rgba(255,179,0,.55); }
+#p34-desk .p34-amber-fade { opacity: 0; transition: opacity .5s; }
+#p34-desk .p34-polish-glow #p34-game .p34-game-field { background: linear-gradient(110deg, #111, #624000, #111); background-size: 200%; animation: p34-gold 4s linear infinite; }
+#p34-desk .p34-polish-glow .p34-clock { animation: p34-clock-stutter 2s steps(2) infinite; }
+#p34-desk .p34-sealed-stage .p34-crack { pointer-events: none; opacity: .45; }
+#p34-desk .p34-torn-amber .p34-crack { width: 64px; height: 64px; }
 @keyframes p34-pop { from { transform: scale(.75); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes p34-shake { 25% { transform: translate(-4px,2px); } 50% { transform: translate(4px,-2px); } 75% { transform: translate(-2px,-1px); } }
 @keyframes p34-wiggle { 50% { transform: rotate(8deg); } }
 @keyframes p34-fall { to { transform: translateY(100vh) rotate(24deg); opacity: 0; } }
 @keyframes p34-glyph-fall { to { transform: translateY(100px) rotate(var(--spin)); opacity: 0; } }
 @keyframes p34-flip { 50% { transform: perspective(300px) rotateX(90deg); } }
+@keyframes p34-ripple { to { transform: scale(3); opacity: 0; } }
+@keyframes p34-scan { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
+@keyframes p34-taskbar-in { from { transform: translateY(100%); } }
+@keyframes p34-hint { 50% { outline-color: transparent; } }
+@keyframes p34-counter { 50% { color: #111; background: #2de2e6; } }
+@keyframes p34-curl { 96%, 100% { transform: rotate(0); } 98% { transform: rotate(-8deg); } }
+@keyframes p34-gold { to { background-position: 200% 0; } }
+@keyframes p34-clock-stutter { 49%, 52% { opacity: .6; } }
 @media (max-width: 640px) {
-  #p34-chat { left: 12px; right: 12px; bottom: 12px; width: auto; height: 40vh; }
+  #p34-lamp { left: 12px; top: 12px; width: calc(100% - 24px); height: min(380px, calc(55vh - 24px)); }
+  #p34-chat { left: 12px; right: 12px; bottom: 48px; width: auto; height: 40vh; }
   #p34-desk.p34-playing #p34-chat { height: 22vh; }
   #p34-game { left: 12px; top: 12px; width: calc(100vw - 24px); height: 50vh; }
-  #p34-desk .p34-tab { top: calc(50vh + 16px); }
-  #p34-folder, #p34-maint, #p34-404, #p34-tty, #p34-desk .p34-document { left: 12px; top: 18%; bottom: auto; width: calc(100vw - 24px); }
+  #p34-folder, #p34-maint, #p34-404, #p34-tty, #p34-run, #p34-desk .p34-document { left: 12px; top: 18%; bottom: auto; width: calc(100vw - 24px); }
+  #p34-desk .p34-taskbar { min-height: 42px; height: auto; }
+  #p34-desk .p34-task-windows, #p34-desk .p34-face, #p34-desk .p34-clock { display: none; }
+  #p34-desk .p34-task-goal { flex: 1; white-space: normal; line-height: 1.1; }
+  #p34-desk .p34-start-menu { bottom: 42px; }
+  #p34-desk .p34-backstage-stage { left: 4%; width: 92%; top: 4%; height: 39%; }
+  #p34-desk .p34-back-note { min-width: 52px; padding: 4px; font-size: 11px; }
+  #p34-desk .p34-ring { width: 56px; height: 56px; }
+  #p34-desk .p34-dodge { bottom: 42px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #p34-desk *, .p34-page-hit, .p34-wake-hop, .p34-title-letter { animation: none !important; transition: none !important; }
+  #p34-desk *, .p34-shake, .p34-page-hit, .p34-wake-hop, .p34-title-letter { animation: none !important; transition: none !important; }
 }
