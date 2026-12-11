@@ -636,11 +636,11 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
       const markerX = corner ? corner.left + corner.width / 2 : innerWidth - 24, markerY = corner ? corner.top + corner.height / 2 : innerHeight - 24;
       const marker = document.createElement('div'); marker.className = 'p34-ending-marker'; marker.textContent = `— 《${ENDINGS[key]}》 · 发现 ${shell.count()}/30${shell.count() === 30 ? ' · 找茬大王' : ''}`;
       Object.assign(marker.style, { position: 'fixed', zIndex: '2147483001', pointerEvents: 'none', color: '#111', background: '#fff',
-        maxWidth: 'calc(100vw - 16px)', left: '8px', top: '8px' });
+        width: 'max-content', maxWidth: 'calc(100vw - 16px)', left: '8px', top: '8px' });
       document.body.append(marker);
       const rect = marker.getBoundingClientRect();
-      marker.style.left = `${Math.max(8, Math.min(innerWidth - rect.width - 8, markerX))}px`;
-      marker.style.top = `${Math.max(8, Math.min(innerHeight - rect.height - 8, markerY))}px`;
+      marker.style.left = `${Math.max(8, Math.min(document.documentElement.clientWidth - rect.width - 8, markerX))}px`;
+      marker.style.top = `${Math.max(8, Math.min(document.documentElement.clientHeight - rect.height - 8, markerY))}px`;
       setTimeout(() => marker.remove(), 6000);
     }, instant || reduced ? 0 : 500 + lastDelay);
   }
