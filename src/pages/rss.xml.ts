@@ -8,6 +8,7 @@ import { parse as htmlParser } from "node-html-parser";
 import sanitizeHtml from "sanitize-html";
 
 import { siteConfig } from "@/config";
+import { readingCopy } from "@/i18n/reading-editions";
 import {
 	getSortedPosts,
 	isOrdinaryPublicPost,
@@ -15,6 +16,7 @@ import {
 } from "@/utils/content-utils";
 import { initPostIdMap } from "@/utils/permalink-utils";
 import { getPostPublicDescription } from "@/utils/post-card-content";
+import { currentLocalePath, isExtraLocale, SITE_LOCALE } from "@/utils/site-locale";
 import { getPostUrl } from "@/utils/url-utils";
 
 const markdownParser = new MarkdownIt({ breaks: process.env.SITE_VARIANT !== "sayori-diary" });
@@ -135,10 +137,10 @@ export async function GET(context: APIContext) {
 	}
 
 	return rss({
-		title: siteConfig.title,
-		description: siteConfig.subtitle || "No description",
-		site: context.site,
+		title: isExtraLocale ? readingCopy.siteTitle : siteConfig.title,
+		description: isExtraLocale ? readingCopy.siteDescription : siteConfig.subtitle || "No description",
+		site: new URL(currentLocalePath("/"), context.site),
 		items: feed,
-		customData: `<language>${siteConfig.lang}</language>`,
+		customData: `<language>${SITE_LOCALE}</language>`,
 	});
 }

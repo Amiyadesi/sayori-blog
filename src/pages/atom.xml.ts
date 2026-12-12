@@ -6,6 +6,7 @@ import { parse as htmlParser } from "node-html-parser";
 import sanitizeHtml from "sanitize-html";
 
 import { profileConfig, siteConfig } from "@/config";
+import { readingCopy } from "@/i18n/reading-editions";
 import {
 	getPostActivityDate,
 	getSortedPosts,
@@ -14,9 +15,12 @@ import {
 } from "@/utils/content-utils";
 import { initPostIdMap } from "@/utils/permalink-utils";
 import { getPostPublicDescription } from "@/utils/post-card-content";
+import { currentLocalePath, isExtraLocale, SITE_LOCALE } from "@/utils/site-locale";
 import { getPostUrl } from "@/utils/url-utils";
 
 const markdownParser = new MarkdownIt({ breaks: process.env.SITE_VARIANT !== "sayori-diary" });
+// Escape text and double-quoted attributes, including categories such as Tutorials & Guides.
+const escapeXml = markdownParser.utils.escapeHtml;
 
 // get dynamic import of images as a map collection
 const imagesGlob = import.meta.glob<{ default: ImageMetadata }>(
@@ -42,15 +46,15 @@ export async function GET(context: APIContext) {
 	initPostIdMap(posts);
 
 	// 创建Atom feed头部
+	const home = new URL(currentLocalePath("/"), context.site);
 	let atomFeed = `<?xml version="1.0" encoding="utf-8"?>
-<feed xmlns="http://www.w3.org/2005/Atom">
-  <title>${siteConfig.title}</title>
-  <subtitle>${siteConfig.subtitle || "No description"}</subtitle>
-  <link href="${context.site}" rel="alternate" type="text/html"/>
-  <link href="${new URL("atom.xml", context.site)}" rel="self" type="application/atom+xml"/>
-  <id>${context.site}</id>
-  <updated>${new Date().toISOString()}</updated>
-  <language>${siteConfig.lang}</language>`;
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="${SITE_LOCALE}">
+  <title>${escapeXml(isExtraLocale ? readingCopy.siteTitle : siteConfig.title)}</title>
+  <subtitle>${escapeXml(isExtraLocale ? readingCopy.siteDescription : siteConfig.subtitle || "No description")}</subtitle>
+  <link href="${escapeXml(home.href)}" rel="alternate" type="text/html"/>
+  <link href="${escapeXml(new URL("atom.xml", home).href)}" rel="self" type="application/atom+xml"/>
+  <id>${escapeXml(home.href)}</id>
+  <updated>${new Date().toISOString()}</updated>`;
 
 	for (const post of posts) {
 		// convert markdown to html string, ensure post.body is a string
@@ -132,28 +136,28 @@ export async function GET(context: APIContext) {
 		}
 
 		// 添加Atom条目
-		const postUrl = new URL(getPostUrl(post), context.site).href;
+		const postUrl = escapeXml(new URL(getPostUrl(post), context.site).href);
 		const content = sanitizeHtml(html.toString(), {
 			allowedTags: sanitizeHtml.defaults.allowedTags.concat(["img"]),
 		});
 
 		atomFeed += `
   <entry>
-    <title>${post.data.title}</title>
+    <title>${escapeXml(post.data.title)}</title>
     <link href="${postUrl}" rel="alternate" type="text/html"/>
     <id>${postUrl}</id>
     <published>${post.data.published.toISOString()}</published>
     <updated>${getPostActivityDate(post).toISOString()}</updated>
-    <summary>${getPostPublicDescription(post.data)}</summary>
-    <content type="html"><![CDATA[${content}]]></content>
+    <summary>${escapeXml(getPostPublicDescription(post.data))}</summary>
+    <content type="html"><![CDATA[${content.replaceAll("]]>", "]]]]><![CDATA[>")}]]></content>
     <author>
-      <name>${profileConfig.name}</name>
+      <name>${escapeXml(profileConfig.name)}</name>
     </author>`;
 
 		// 添加分类标签
 		if (post.data.category) {
 			atomFeed += `
-    <category term="${post.data.category}"></category>`;
+    <category term="${escapeXml(post.data.category)}"></category>`;
 		}
 
 		atomFeed += `
