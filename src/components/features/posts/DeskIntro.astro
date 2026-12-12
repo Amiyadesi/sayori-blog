@@ -1,4 +1,7 @@
 ---
+import { Icon } from "astro-icon/components";
+import Watchkeeper from "./Watchkeeper.astro";
+import { explore, portfolio } from "../../../i18n/desk";
 import { Image } from "astro:assets";
 import avatar from "../../../assets/images/avatar-sayori.png";
 import notebook from "../../../../public/assets/home/amiya-desk.webp";
@@ -8,14 +11,14 @@ import { getGardenUrl } from "../../../utils/garden-utils";
 import { url } from "../../../utils/url-utils";
 ---
 <section class="desk-intro">
-	<Image src={avatar} widths={[80, 112, 160, 224]} sizes="(max-width: 600px) 80px, 112px" width={112} height={112} format="webp" alt="Amiya" class="desk-avatar" loading="eager" />
+	<Image src={avatar} widths={[80, 112, 160, 224]} sizes="(max-width: 760px) 80px, 112px" width={112} height={112} format="webp" alt="Amiya" class="desk-avatar" loading="eager" />
 	<div class="desk-intro-copy">
+		<a class="desk-eyebrow" href={`https://sayori.org${url("/")}`}>Amiya_desi</a>
 		{isExtraLocale ? <>
 			<h1>{readingCopy.siteTitle}</h1>
 			<p>{readingCopy.siteDescription}</p>
 			<p>{readingCopy.coverage}</p>
 		</> : <>
-		<p class="desk-eyebrow">NOTES & LITTLE THINGS</p>
 		<h1>{isEnglishSite ? "Amiya’s Desk" : "Amiya的书桌"}</h1>
 		<p>{isEnglishSite ? "Making games, tinkering with websites and tools." : "做游戏，也折腾网站和工具。"}</p>
 		<p>{isEnglishSite ? "Notes on building, learning, and figuring things out." : "把开发、学习和踩坑过程慢慢记下来。"}</p>
@@ -23,10 +26,16 @@ import { url } from "../../../utils/url-utils";
 	</div>
 	<div class="desk-note"><Image src={notebook} width={144} height={144} widths={[144, 256]} sizes="144px" format="webp" alt="" loading="lazy" /><span>one page at a time.</span></div>
 </section>
-{!isExtraLocale && <nav class="desk-quick-links" aria-label={isEnglishSite ? "Explore" : "从这里开始"}>
-	<a href={getGardenUrl()}>{isEnglishSite ? "Garden" : "花园"} <span aria-hidden="true">↗</span></a>
-	<a href={url("/essays/")}>{isEnglishSite ? "Short notes" : "随笔"} <span aria-hidden="true">↗</span></a>
-	<a href={url("/posts/resource-index/")}>{isEnglishSite ? "Resources" : "资源索引"} <span aria-hidden="true">↗</span></a>
-	<a href="https://amiya-desi.itch.io/" target="_blank" rel="noopener noreferrer">{isEnglishSite ? "My games" : "我的游戏"} <span aria-hidden="true">↗</span></a>
-	<a href={url("/about/")}>{isEnglishSite ? "About me" : "关于我"} <span aria-hidden="true">↗</span></a>
-</nav>}
+<nav class="desk-quick-links" aria-label={explore}>
+	{!isExtraLocale && <>
+	<a href={getGardenUrl()}>{isEnglishSite ? "Garden" : "花园"}</a>
+	<a href={url("/essays/")}>{isEnglishSite ? "Short notes" : "随笔"}</a>
+	<a href={url("/posts/resource-index/")}>{isEnglishSite ? "Resources" : "资源索引"}</a>
+	<a href={url("/about/")}>{isEnglishSite ? "About me" : "关于我"}</a>
+	</>}
+	<span class="desk-work-links">
+		<a href={`https://sayori.org${url("/resume/")}`}>{portfolio} <Icon name="material-symbols:north-east" aria-hidden="true" /></a>
+		<a href="https://github.com/Amiyadesi">GitHub <Icon name="material-symbols:north-east" aria-hidden="true" /></a>
+	</span>
+</nav>
+<Watchkeeper />

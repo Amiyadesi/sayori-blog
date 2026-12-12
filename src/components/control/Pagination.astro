@@ -2,7 +2,7 @@
 import type { Page } from "astro";
 import { Icon } from "astro-icon/components";
 
-import { isEnglishSite } from "../../utils/site-locale";
+import { next, pageLabel, pagination, previous } from "../../i18n/desk";
 import { url } from "../../utils/url-utils";
 
 interface Props {
@@ -20,7 +20,6 @@ const className = Astro.props.class;
 const ADJ_DIST = 2;
 const VISIBLE = ADJ_DIST * 2 + 1;
 
-// for test
 let count = 1;
 let l = page.currentPage;
 let r = page.currentPage;
@@ -61,74 +60,57 @@ if (r < page.lastPage) {
 	pages.push(page.lastPage);
 }
 
-const getPageUrl = (p: number) => {
-	if (p === 1) {
-		return "/";
-	}
-	return `/${p}/`;
-};
+const pageName = (n: number) => pageLabel.replace("{n}", String(n));
+const pageUrl = (n: number) => url(n === 1 ? "/" : `/${n}/`);
 ---
+{page.lastPage > 1 && (
+	<nav class:list={[className, "desk-pagination"]} style={style} aria-label={pagination}>
+		<a href={page.currentPage > 1 ? pageUrl(page.currentPage - 1) : undefined}
+			aria-label={page.currentPage > 1 ? previous : undefined} aria-hidden={page.currentPage === 1 ? "true" : undefined}>
+			<Icon name="material-symbols:chevron-left-rounded" aria-hidden="true" />
+		</a>
+		<div class="page-numbers">
+			{pages.map((n) => n === HIDDEN ? (
+				<span aria-hidden="true">…</span>
+			) : n === page.currentPage ? (
+				<span aria-current="page">
+					<span class="sr-only">{pageName(n)}</span>
+					<span aria-hidden="true">{n}</span>
+				</span>
+			) : (
+				<a href={pageUrl(n)} aria-label={pageName(n)}>{n}</a>
+			))}
+		</div>
+		<a href={page.currentPage < page.lastPage ? pageUrl(page.currentPage + 1) : undefined}
+			aria-label={page.currentPage < page.lastPage ? next : undefined} aria-hidden={page.currentPage === page.lastPage ? "true" : undefined}>
+			<Icon name="material-symbols:chevron-right-rounded" aria-hidden="true" />
+		</a>
+	</nav>
+)}
 
-<div
-	class:list={[className, "flex flex-row gap-3 justify-center"]}
-	style={style}
->
-	<a
-		href={page.url.prev || ""}
-		aria-label={isEnglishSite ? "Previous page" : "上一页"}
-		class:list={[
-			"btn-card overflow-hidden rounded-lg text-[var(--primary)] w-11 h-11",
-			{ disabled: page.url.prev == undefined },
-		]}
-	>
-		<Icon
-			name="material-symbols:chevron-left-rounded"
-			class="text-[1.75rem]"
-		/>
-	</a>
-	<div
-		class="bg-[var(--card-bg)] flex flex-row rounded-lg items-center text-neutral-700 dark:text-neutral-300 font-bold"
-	>
-		{
-			pages.map((p) => {
-				if (p == HIDDEN) {
-					return (
-						<Icon name="material-symbols:more-horiz" class="mx-1" />
-					);
-				}
-				if (p == page.currentPage) {
-					return (
-						<div
-							class="h-11 w-11 rounded-lg bg-[var(--primary)] flex items-center justify-center
-                    font-bold text-white dark:text-black/70"
-						>
-							{p}
-						</div>
-					);
-				}
-				return (
-					<a
-						href={url(getPageUrl(p))}
-						aria-label={`Page ${p}`}
-						class="btn-card w-11 h-11 rounded-lg overflow-hidden active:scale-[0.85]"
-					>
-						{p}
-					</a>
-				);
-			})
-		}
-	</div>
-	<a
-		href={page.url.next || ""}
-		aria-label={isEnglishSite ? "Next page" : "下一页"}
-		class:list={[
-			"btn-card overflow-hidden rounded-lg text-[var(--primary)] w-11 h-11",
-			{ disabled: page.url.next == undefined },
-		]}
-	>
-		<Icon
-			name="material-symbols:chevron-right-rounded"
-			class="text-[1.75rem]"
-		/>
-	</a>
-</div>
+<style>
+	.desk-pagination, .page-numbers { display: flex; align-items: center; justify-content: center; }
+	.desk-pagination { gap: .75rem; }
+	.page-numbers, .desk-pagination > a { background: var(--card-bg); border-radius: .5rem; }
+	.desk-pagination a, .page-numbers > span {
+		flex: none;
+		display: grid;
+		place-items: center;
+		min-width: 44px;
+		min-height: 44px;
+		border-radius: .5rem;
+	}
+	.desk-pagination > a { font-size: 1.75rem; }
+	.desk-pagination > a:not([href]) { opacity: .4; }
+	.page-numbers [aria-current] { background: var(--primary); color: var(--card-bg); }
+	@media (max-width: 580px) {
+		.desk-pagination { gap: .25rem; }
+		.page-numbers { flex-wrap: wrap; }
+		.page-numbers a, .page-numbers > span { min-width: 32px; }
+		.page-numbers > [aria-hidden] { min-width: 16px; }
+	}
+	@media (max-width: 370px) {
+		.page-numbers a, .page-numbers > span { min-width: 26px; }
+		.page-numbers > [aria-hidden] { min-width: 12px; }
+	}
+</style>

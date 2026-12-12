@@ -1,0 +1,52 @@
+---
+import { Icon } from "astro-icon/components";
+import { Image } from "astro:assets";
+import { game, games, hook, journal, play, recap } from "../../../i18n/desk";
+import { url } from "../../../utils/url-utils";
+// Author's gameplay still from https://amiya-desi.itch.io/watchkeeper
+import observatory from "../../../assets/images/watchkeeper.webp";
+
+interface Props {
+	post?: "osgj-log-1" | "osgj-finished";
+}
+const { post } = Astro.props;
+---
+<aside class="game-note" aria-label={game} data-pagefind-ignore>
+	<Image src={observatory} alt="" width={160} height={90} widths={[160, 320]} sizes="(max-width: 600px) 96px, 160px" format="webp" />
+	<div class="game-summary">
+		<strong>{game}</strong>
+		{!post && <span>{hook}</span>}
+	</div>
+	<div class="game-links">
+		<a href="https://amiya-desi.itch.io/watchkeeper" class="play-link" target="_blank" rel="noopener noreferrer">{play} <Icon name="material-symbols:north-east" aria-hidden="true" /></a>
+		{post !== "osgj-finished" && <a href={url("/posts/osgj-finished/")}>{recap}</a>}
+		{post === "osgj-finished" && <a href={url("/posts/osgj-log-1/")}>{journal}</a>}
+		<a href="https://amiya-desi.itch.io/" target="_blank" rel="noopener noreferrer">{games} <Icon name="material-symbols:north-east" aria-hidden="true" /></a>
+	</div>
+</aside>
+
+<style>
+	.game-note {
+		display: grid;
+		grid-template-columns: 160px minmax(0, 1fr);
+		gap: 0 1.5rem;
+		align-items: center;
+		border-block: 1px solid var(--line-divider);
+		padding: 1rem 0;
+		font-size: .91rem;
+		overflow-wrap: anywhere;
+	}
+	.game-note img { grid-row: span 2; width: 100%; border-radius: .35rem; }
+	.game-summary { color: var(--text-75); }
+	.game-summary strong { display: inline-block; color: var(--text-90); margin-inline-end: .85rem; font-size: 1.12rem; }
+	.game-links { display: flex; flex-wrap: wrap; gap: 0 1.35rem; }
+	.game-links a { display: inline-flex; align-items: center; gap: .25rem; min-height: 44px; }
+	.game-links .play-link { font-weight: 650; color: var(--accent); }
+	.game-links a:hover { text-decoration-thickness: 2px; }
+	@media (max-width: 600px) {
+		.game-note { grid-template-columns: 96px minmax(0, 1fr); gap: .45rem .85rem; padding-bottom: .4rem; font-size: .85rem; }
+		.game-note img { grid-row: auto; }
+		.game-summary strong { display: block; margin-inline-end: 0; font-size: 1rem; }
+		.game-links { grid-column: 1 / -1; column-gap: 1rem; }
+	}
+</style>

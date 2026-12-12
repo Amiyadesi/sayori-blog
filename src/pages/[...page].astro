@@ -20,6 +20,7 @@ import { initPostIdMap } from "../utils/permalink-utils";
 import { getPostPublicDescription } from "../utils/post-card-content";
 import { getPostUrl, url } from "../utils/url-utils";
 import { currentLocalePath, isEnglishSite, isExtraLocale, SITE_LOCALE } from "../utils/site-locale";
+import { latest, pageLabel } from "../i18n/desk";
 import { readingCopy } from "../i18n/reading-editions";
 
 const isSayoriDiarySite = process.env.SITE_VARIANT === "sayori-diary";
@@ -63,15 +64,13 @@ const diaryCopy = isEnglishSite
 const activeCopy = isSayoriDiarySite ? diaryCopy : homeCopy;
 const pageDescription = isHomeFirstPage
 	? isExtraLocale ? readingCopy.siteDescription : activeCopy.description
-	: `${siteConfig.title} - ${siteConfig.subtitle}`;
+	: isExtraLocale ? readingCopy.siteDescription : `${siteConfig.title} - ${siteConfig.subtitle}`;
 const pageTitle = isHomeFirstPage
 	? isExtraLocale ? readingCopy.siteTitle : undefined
-	: isEnglishSite
-		? `Page ${page.currentPage}`
-		: `第 ${page.currentPage} 页`;
+	: pageLabel.replace("{n}", String(page.currentPage));
 const pageUrl = new URL(currentLocalePath(Astro.url.pathname), siteConfig.siteURL).toString();
 const siteLanguage = SITE_LOCALE;
-const siteUrl = new URL(siteConfig.siteURL).href;
+const siteUrl = new URL(currentLocalePath("/"), siteConfig.siteURL).href;
 const personId = `${siteUrl}#person`;
 const organizationId = `${siteUrl}#organization`;
 const jsonLd: Array<Record<string, unknown>> = [
@@ -79,7 +78,7 @@ const jsonLd: Array<Record<string, unknown>> = [
 		"@context": "https://schema.org",
 		"@type": "Blog",
 		"@id": `${siteUrl}#blog`,
-		name: siteConfig.title,
+		name: isExtraLocale ? readingCopy.siteTitle : siteConfig.title,
 		url: siteUrl,
 		description: pageDescription,
 		inLanguage: siteLanguage,
@@ -96,7 +95,7 @@ const jsonLd: Array<Record<string, unknown>> = [
 		"@context": "https://schema.org",
 		"@type": "ItemList",
 		"@id": `${pageUrl}#post-list`,
-		name: `${siteConfig.title} latest posts`,
+		name: latest,
 		url: pageUrl,
 		itemListElement: page.data.map((entry, index) => ({
 			"@type": "ListItem",
@@ -125,8 +124,8 @@ const jsonLd: Array<Record<string, unknown>> = [
 	{isHomeFirstPage && <DeskIntro />}
 	{isHomeFirstPage && SITE_LOCALE === "zh-CN" && <LocaleSuggestion />}
 	<div class="latest-heading">
-		<h2>{isExtraLocale ? readingCopy.archive : isEnglishSite ? "Latest posts" : "最新文章"}</h2>
-		<a href={url("/archive/")}>{isExtraLocale ? "→" : isEnglishSite ? "All posts →" : "全部归档 →"}</a>
+		<h2>{latest}</h2>
+		<a href={url("/archive/")}>{isExtraLocale ? readingCopy.archive + " →" : isEnglishSite ? "All posts →" : "全部归档 →"}</a>
 	</div>
 	<PostPage page={page} />
 	<Pagination class="mx-auto mt-8" page={page} />

@@ -211,6 +211,8 @@ const SLUG_TOPIC_MAP: Record<string, { topic: string; stage: GardenStage; core: 
 	"godot-useful-plugins": { topic: "godot-gamedev", stage: "budding", core: true },
 	"steam-dev-work-01": { topic: "godot-gamedev", stage: "evergreen", core: true },
 	"re0-game-dev-life": { topic: "godot-gamedev", stage: "budding", core: false },
+	"osgj-log-1": { topic: "godot-gamedev", stage: "budding", core: false },
+	"osgj-finished": { topic: "godot-gamedev", stage: "evergreen", core: false },
 	"after-gmtk": { topic: "godot-gamedev", stage: "budding", core: false },
 	"subarutap-and-selfthink": { topic: "godot-gamedev", stage: "budding", core: false },
 

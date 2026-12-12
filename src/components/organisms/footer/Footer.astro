@@ -1,4 +1,5 @@
 ---
+import { directories, footer } from "../../../i18n/desk";
 import { profileConfig } from "../../../config";
 import { url } from "../../../utils/url-utils";
 import { isEnglishSite, isExtraLocale } from "../../../utils/site-locale";
@@ -64,8 +65,8 @@ const blogNetworkLinks = [
 ---
 <footer class="desk-footer" data-pagefind-ignore>
 	<div class="desk-footer-row">
-		<span>© {currentYear} {profileConfig.name}</span>
-		<nav class="desk-footer-links" aria-label={isEnglishSite ? "Footer" : "页脚"}>
+		<span>© {currentYear} <a href={`https://sayori.org${url("/")}`}>{profileConfig.name}</a></span>
+		<nav class="desk-footer-links" aria-label={footer}>
 			<a href={url(isExtraLocale ? "/rss.xml" : "/rss/")}>RSS</a>
 			<a href={url(isExtraLocale ? "/atom.xml" : "/atom/")}>Atom</a>
 			{!isExtraLocale && <a href={url("/about/")}>{isEnglishSite ? "About" : "关于"}</a>}
@@ -78,7 +79,7 @@ const blogNetworkLinks = [
 		<span>Made with <a href="https://astro.build">Astro</a> · <a href="https://github.com/LyraVoid/Mizuki">Mizuki</a></span>
 	</div>
 	<details>
-		<summary>{isEnglishSite ? "Blog networks & directories" : "博客圈与目录"}</summary>
+		<summary>{directories}</summary>
 		<div class="desk-footer-links">{blogNetworkLinks.map(item => <a href={item.href} target="_blank" rel="noopener noreferrer">{item.label}</a>)}</div>
 	</details>
 </footer>
