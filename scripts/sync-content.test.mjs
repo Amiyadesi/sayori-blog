@@ -75,6 +75,7 @@ try {
 		"![[decimal.png]]",
 	].join("\n"));
 	write(path.join(fixtureArticles, "posts", "from-90-to-66.7", "decimal.png"), "decimal image");
+	write(path.join(fixtureArticles, "posts", "re0：game-dev-life", "re0：game-dev-life.md"), "---\ntitle: A fresh start\n---\nHello\n");
 	write(path.join(fixtureArticles, "posts", "current-public-plan", "current-public-plan.md"), [
 		"---",
 		"title: 最近的公开计划书",
@@ -114,6 +115,7 @@ try {
 		"See [[hello#^af4158|paragraph reference]].",
 		"See ![[hello#^Block_ID|embedded paragraph reference]].",
 		"See [[from-90-to-66.7#^decimal|decimal reference]].",
+		"See [[re0：game-dev-life|colon reference]].",
 		"Keep inline `[[keep inline link]] ==keep inline highlight== %% keep inline comment %%`.",
 		"==highlight me==",
 		"%% hide me %%",
@@ -648,6 +650,7 @@ try {
 		assert.ok(references.includes(`[paragraph reference](${base}posts/hello/#af4158)`));
 		assert.ok(references.includes(`[embedded paragraph reference](${base}posts/hello/#Block_ID)`));
 		assert.ok(references.includes(`[decimal reference](${base}posts/from-90-to-667/#decimal)`));
+		assert.ok(references.includes(`[colon reference](${base}posts/re0game-dev-life/)`));
 		assert.ok(references.includes("[block answer](#answer1)"));
 		const target = read(path.join(fixtureBlog, "src", "content", "posts", "hello", "index.md"));
 		assert.ok(target.includes(`${paragraph}<span id="af4158"></span>`));

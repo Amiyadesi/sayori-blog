@@ -2406,9 +2406,9 @@ function toPostSlug(relativePath) {
 		}
 	}
 
-	// Astro removes periods and apostrophes from content IDs. Media paths keep
+	// Astro removes colons, periods and apostrophes from content IDs. Media paths keep
 	// their existing slugify rule so published CDN keys remain unchanged.
-	return segments.map((segment) => slugify(segment.replace(/[.\u0027\u2019]/g, ""))).join("/");
+	return segments.map((segment) => slugify(segment.replace(/[.:：\u0027\u2019]/g, ""))).join("/");
 }
 
 function slugify(value) {

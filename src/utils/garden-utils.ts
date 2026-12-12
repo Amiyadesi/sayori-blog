@@ -210,7 +210,7 @@ const SLUG_TOPIC_MAP: Record<string, { topic: string; stage: GardenStage; core: 
 	"godot-development-notes": { topic: "godot-gamedev", stage: "budding", core: true },
 	"godot-useful-plugins": { topic: "godot-gamedev", stage: "budding", core: true },
 	"steam-dev-work-01": { topic: "godot-gamedev", stage: "evergreen", core: true },
-	"re0-game-dev-life": { topic: "godot-gamedev", stage: "budding", core: false },
+	"re0game-dev-life": { topic: "godot-gamedev", stage: "budding", core: false },
 	"osgj-log-1": { topic: "godot-gamedev", stage: "budding", core: false },
 	"osgj-finished": { topic: "godot-gamedev", stage: "evergreen", core: false },
 	"after-gmtk": { topic: "godot-gamedev", stage: "budding", core: false },
@@ -321,7 +321,7 @@ export function toCanonicalGardenSlug(postIdOrSlug: string): string {
 				.normalize("NFKD")
 				.toLowerCase()
 				.trim()
-				.replace(/[.\u0027\u2019]/g, "")
+				.replace(/[.:：\u0027\u2019]/g, "")
 				.replace(/[^\p{Letter}\p{Number}]+/gu, "-")
 				.replace(/^-+|-+$/g, ""),
 		)
