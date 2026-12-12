@@ -21,7 +21,7 @@ const { post } = Astro.props;
 		<a href="https://amiya-desi.itch.io/watchkeeper" class="play-link" target="_blank" rel="noopener noreferrer">{play} <Icon name="material-symbols:north-east" aria-hidden="true" /></a>
 		{post !== "osgj-finished" && <a href={url("/posts/osgj-finished/")}>{recap}</a>}
 		{post === "osgj-finished" && <a href={url("/posts/osgj-log-1/")}>{journal}</a>}
-		<a href="https://amiya-desi.itch.io/" target="_blank" rel="noopener noreferrer">{games} <Icon name="material-symbols:north-east" aria-hidden="true" /></a>
+		<a href={`https://sayori.org${url("/games/")}`}>{games} <Icon name="material-symbols:north-east" aria-hidden="true" /></a>
 	</div>
 </aside>
 

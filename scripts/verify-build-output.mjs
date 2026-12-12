@@ -555,6 +555,9 @@ function verifyDeskDiscovery({ id, base }) {
 	if (!projects.includes(`https://sayori.org/${prefix}resume/`) || !projects.includes("https://github.com/Amiyadesi")) {
 		fail(`${id} homepage must link to the localized portfolio and GitHub`);
 	}
+	if (!home.querySelector('.desk-footer-links a[href="https://amiya-desi.itch.io/"]')) {
+		fail(`${id} footer must link to the author's itch.io profile`);
+	}
 	if (home.querySelector('.desk-pagination a[href=""]') || home.querySelector(".desk-pagination") &&
 		!home.querySelector('.desk-pagination [aria-current="page"]')) {
 		fail(`${id} homepage must label the current page and avoid empty pagination links`);
@@ -565,6 +568,8 @@ function verifyDeskDiscovery({ id, base }) {
 	const seen = new Set();
 	let page = home;
 	for (let step = 0; step < 3; step++) {
+		const games = page.querySelector(`.game-links a[href="https://sayori.org/${prefix}games/"]`);
+		if (!games?.text.trim()) fail(`${id} must link to its games page at step ${step + 1}`);
 		const play = page.querySelector(".game-links .play-link");
 		if (!play || play.getAttribute("href") !== "https://amiya-desi.itch.io/watchkeeper" || !play.text.trim()) {
 			fail(`${id} is missing the playable game at step ${step + 1}`);
