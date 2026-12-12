@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { localePrefix } from "../src/utils/blog-locales.mjs";
 
 const blogRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const distDir = path.join(blogRoot, "dist");
@@ -76,7 +77,7 @@ console.log(
 
 function shouldKeepBlocking(routePath, href) {
 	// Locale prefixes must not turn article typography into deferred CSS.
-	routePath = routePath.replace(/^\/(?:zh-hant|en)(?=\/)/, "");
+	routePath = routePath.replace(localePrefix, "");
 	const fileName = path.basename(href);
 	if (ALWAYS_BLOCKING_PATTERNS.some((pattern) => fileName.includes(pattern))) {
 		return true;

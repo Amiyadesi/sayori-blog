@@ -98,3 +98,29 @@ test("article switches link only published versions and use the actual locale al
 	assert.equal(output.querySelector("option[data-hreflang=fr]"), null);
 	assert.equal(alternates(dist, pages[0].route).ja, `https://blog.sayori.org${pages[1].route}`);
 });
+
+test("article references follow a published translation and leave anchors, originals and examples intact", (t) => {
+	const pages = [
+		{ base: "", route: "/posts/devlog/", key: "dev" },
+		{ base: "ja", route: "/ja/posts/log/", key: "dev" },
+		{ base: "", route: "/posts/solo/", key: "solo" },
+		{ base: "ja", route: "/ja/posts/recap/", key: "recap" },
+	];
+	const dist = fixture(t, pages);
+	const file = path.join(dist, pages[3].route, "index.html");
+	const text = '<div class="markdown-content">' +
+		'<a href="https://blog.sayori.org/posts/devlog/" rel="nofollow noopener noreferrer" target="_blank"><em>Log</em></a>' +
+		'<a href="/posts/devlog/">Relative</a>' +
+		'<a href="/posts/devlog/#original">Anchor</a>' +
+		'<a href="/posts/devlog/" hreflang="zh-Hans">Original</a>' +
+		'<a href="https://example.org/posts/devlog/">Other</a>' +
+		'<a href="/posts/solo/">Missing</a></div>';
+	const example = '<script>const sample = \'<a href="/posts/devlog/">\';</script>';
+	fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("</article>", text + example + "</article>"));
+	linkPostTranslations(dist);
+	const output = fs.readFileSync(file, "utf8");
+	assert.ok(output.includes('<a href="/ja/posts/log/"><em>Log</em></a><a href="/ja/posts/log/">Relative</a>'));
+	assert.ok(output.includes(text.slice(text.indexOf('<a href="/posts/devlog/#original')) + example));
+	linkPostTranslations(dist);
+	assert.equal(fs.readFileSync(file, "utf8"), output);
+});

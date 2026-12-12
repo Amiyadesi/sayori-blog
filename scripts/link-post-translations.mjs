@@ -29,10 +29,19 @@ export function linkPostTranslations(distDir) {
 			assert(!document.querySelector('meta[name="robots"]')?.getAttribute("content")?.includes("noindex"), `Nonindexable translation: ${href}`);
 			const group = groups.get(key.trim() || href) || [];
 			assert(!group.some((page) => page.locale === locale), `Duplicate ${locale} translation: ${key}`);
-			group.push({ file, source, head: document.querySelector("head"), href, locale });
+			const references = article.querySelectorAll(".markdown-content a[href]");
+			group.push({ file, source, head: document.querySelector("head"), references, href, locale });
 			groups.set(key.trim() || href, group);
 		}
 	}
+	// Authored links often use the full URL of the original. Only choose a
+	// translation if the target's own sitemap entry shares its translation key.
+	const translations = new Map();
+	for (const group of groups.values()) {
+		const original = group.find((page) => page.locale === "zh-Hans");
+		if (original) translations.set(new URL(original.href).pathname, group);
+	}
+
 	let count = 0;
 	for (const group of groups.values()) {
 		const defaultUrl = group.find((page) => page.locale === "zh-Hans")?.href
@@ -44,11 +53,12 @@ export function linkPostTranslations(distDir) {
 			link.setAttribute("href", href);
 			return link.toString();
 		}).join("");
-		for (const { file, source, head } of group) {
+		for (const { file, source, head, references, locale } of group) {
 			for (const link of head.querySelectorAll('link[rel="alternate"][hreflang]')) link.remove();
 			head.insertAdjacentHTML("beforeend", links);
 			const available = new Map(group.map(({ locale, href }) => [locale, new URL(href).pathname]));
-			const output = source.replace(/<head\b[^>]*>[\s\S]*?<\/head>/i, () => head.toString())
+			const output = localizeReferences(source, references, translations, locale)
+				.replace(/<head\b[^>]*>[\s\S]*?<\/head>/i, () => head.toString())
 				.replace(/<select\b[^>]*data-language-switch[^>]*>[\s\S]*?<\/select>/gi, (selectMarkup) => {
 					const select = parse(selectMarkup).querySelector("select");
 					for (const option of select.querySelectorAll("option[data-hreflang]")) {
@@ -68,6 +78,26 @@ export function linkPostTranslations(distDir) {
 		}
 	}
 	return count;
+}
+
+function localizeReferences(source, references, translations, locale) {
+	// Preserve literal examples, explicit languages and links to translated
+	// heading IDs that might differ. Replace only the original opening tags.
+	for (const link of references.reverse()) {
+		const href = link.getAttribute("href");
+		const pathMatch = href?.match(/^(?:https:\/\/blog\.sayori\.org)?(\/posts\/[^?#]+\/)$/);
+		if (!pathMatch || link.hasAttribute("hreflang")) continue;
+		const target = translations.get(pathMatch[1])?.find((page) => page.locale === locale);
+		if (!target) continue;
+		const [start, end] = link.range;
+		const path = new URL(target.href).pathname;
+		const updated = source.slice(start, end).replace(/^<a\s[^>]*>/i, (tag) => tag
+			.replace(/\shref="[^"]*"/i, () => ` href="${path}"`)
+			.replace(' rel="nofollow noopener noreferrer"', "")
+			.replace(' target="_blank"', ""));
+		source = source.slice(0, start) + updated + source.slice(end);
+	}
+	return source;
 }
 
 function useOriginalForMissingLinks(source, distDir, base) {
