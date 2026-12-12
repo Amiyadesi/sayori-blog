@@ -13,7 +13,7 @@ let page;
 let finishOldIdentity;
 let destroyed = 0;
 function makePage() {
-	const mount = { innerHTML: "", querySelector: () => null };
+	const mount = { innerHTML: "", querySelector: () => null, replaceChildren(child) { this.child = child; } };
 	const root = new EventTarget();
 	Object.assign(root, {
 		dataset: {}, querySelectorAll: () => [],
@@ -22,6 +22,7 @@ function makePage() {
 	return root;
 }
 Object.assign(document, {
+	createElement: () => ({}),
 	readyState: "complete", body: { classList: { contains: () => true } },
 	getElementById: () => page,
 	querySelector: selector => selector === "[data-twikoo-styles]" ? {} : null,
@@ -42,6 +43,7 @@ const context = vm.createContext({
 		observe() {}
 		disconnect() { this.disconnected = true; }
 	},
+	labels: { loading: "Chargement des commentaires…" },
 	config: { path: "/old/", adminLogin: "Amiyadesi" }, ownerNick: "Amiya_desi", ownerAvatar: "/avatar.jpg", reviewOnly: false, isEnglishSite: false,
 	fetch: () => new Promise(resolve => { finishOldIdentity = resolve; }),
 });
@@ -49,6 +51,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 page = makePage();
 vm.runInContext(script, context);
 context.mountTwikoo(page, context);
+assert.equal(page.querySelector("#tcomment").child.textContent, context.labels.loading);
 await flush();
 document.dispatchEvent(new Event("astro:before-swap"));
 finishOldIdentity({ ok: false });

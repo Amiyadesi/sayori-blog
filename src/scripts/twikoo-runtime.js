@@ -1,6 +1,6 @@
 import styles from "../styles/twikoo.css?inline";
 
-export function mountTwikoo(pageContainer, { config, ownerNick, ownerAvatar, reviewOnly, isEnglishSite }) {
+export function mountTwikoo(pageContainer, { config, ownerNick, ownerAvatar, reviewOnly, isEnglishSite, labels }) {
 	if (!document.querySelector("[data-twikoo-styles]")) {
 		const style = document.createElement("style");
 		style.dataset.twikooStyles = "true";
@@ -419,46 +419,36 @@ export function mountTwikoo(pageContainer, { config, ownerNick, ownerAvatar, rev
 	}
 
 	function showUnavailableMessage(commentEl, willRetry = false) {
-		commentEl.innerHTML = [
-			'<div class="twikoo-unavailable">',
-			isEnglishSite
-				? "<strong>Comments are temporarily unavailable.</strong>"
-				: "<strong>评论区暂时没接上。</strong>",
-			"<span>" +
-				(willRetry
-					? isEnglishSite
-						? "Retrying automatically; you can also try manually."
-						: "正在自动重试，也可以手动点一下。"
-					: isEnglishSite
-						? "Please come back later or reload manually."
-						: "晚点再来看看，或手动重新加载。") +
-				"</span>",
-			'<button type="button" class="twikoo-retry-button" data-twikoo-retry>' +
-				(isEnglishSite ? "Reload" : "重新加载") +
-				"</button>",
-			"</div>",
-		].join("");
-		commentEl
-			.querySelector("[data-twikoo-retry]")
-			?.addEventListener("click", () => {
-				clearRetryTimer();
-				initRetryCount = 0;
-				initializedPath = "";
-				initTwikoo();
-			});
+		const wrapper = document.createElement("div");
+		wrapper.className = "twikoo-unavailable";
+		const heading = document.createElement("strong");
+		heading.textContent = labels.unavailable;
+		wrapper.append(heading);
+		if (willRetry) {
+			const note = document.createElement("span");
+			note.textContent = labels.retrying;
+			wrapper.append(note);
+		}
+		const retry = document.createElement("button");
+		retry.type = "button";
+		retry.className = "twikoo-retry-button";
+		retry.dataset.twikooRetry = "";
+		retry.textContent = labels.retry;
+		wrapper.append(retry);
+		commentEl.replaceChildren(wrapper);
+		retry.addEventListener("click", () => {
+			clearRetryTimer();
+			initRetryCount = 0;
+			initializedPath = "";
+			initTwikoo();
+		});
 	}
 
 	function renderLoadingMessage(commentEl) {
-		commentEl.innerHTML = [
-			'<div class="twikoo-loading">',
-			isEnglishSite
-				? "<strong>Loading comments.</strong>"
-				: "<strong>评论区加载中。</strong>",
-			isEnglishSite
-				? "<span>Just a moment.</span>"
-				: "<span>稍等一下。</span>",
-			"</div>",
-		].join("");
+		const loading = document.createElement("div");
+		loading.className = "twikoo-loading";
+		loading.textContent = labels.loading;
+		commentEl.replaceChildren(loading);
 	}
 
 	function getEnhancementTargets(root) {
@@ -917,12 +907,7 @@ export function mountTwikoo(pageContainer, { config, ownerNick, ownerAvatar, rev
 			".tk-input textarea, .el-textarea__inner",
 		);
 		if (textarea && !textarea.getAttribute("placeholder")) {
-			textarea.setAttribute(
-				"placeholder",
-				isEnglishSite
-					? "Say something… Markdown is supported"
-					: "说点什么吧… 支持 Markdown 语法",
-			);
+			textarea.setAttribute("placeholder", labels.placeholder);
 		}
 		setupReviewOnlyMode(root);
 		setupProfileMemory(root);

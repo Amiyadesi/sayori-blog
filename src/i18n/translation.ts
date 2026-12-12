@@ -4,14 +4,16 @@ import { en } from "./languages/en";
 import { ja } from "./languages/ja";
 import { zh_CN } from "./languages/zh_CN";
 import { zh_TW } from "./languages/zh_TW";
+import { postActions } from "./post-actions";
 
 export type Translation = Record<I18nKey, string>;
 
 const defaultTranslation = en;
 
-function readingTranslation(toc: string, related: string, word: string, words: string, minute: string, minutes: string): Translation {
+function readingTranslation(locale: keyof typeof postActions, toc: string, related: string, word: string, words: string, minute: string, minutes: string): Translation {
 	return {
 		...en,
+		...postActions[locale],
 		[I18nKey.tableOfContents]: toc,
 		[I18nKey.relatedPosts]: related,
 		[I18nKey.wordCount]: word,
@@ -30,11 +32,11 @@ const map: Record<string, Translation> = {
 	zh_tw: zh_TW,
 	ja: ja,
 	ja_jp: ja,
-	fr: readingTranslation("Sommaire", "Articles associés", "mot", "mots", "minute", "minutes"),
-	ko: readingTranslation("목차", "관련 글", "단어", "단어", "분", "분"),
-	es: readingTranslation("Índice", "Artículos relacionados", "palabra", "palabras", "minuto", "minutos"),
-	de: readingTranslation("Inhaltsverzeichnis", "Ähnliche Beiträge", "Wort", "Wörter", "Minute", "Minuten"),
-	"pt-br": readingTranslation("Sumário", "Artigos relacionados", "palavra", "palavras", "minuto", "minutos"),
+	fr: readingTranslation("fr", "Sommaire", "Articles associés", "mot", "mots", "minute", "minutes"),
+	ko: readingTranslation("ko", "목차", "관련 글", "단어", "단어", "분", "분"),
+	es: readingTranslation("es", "Índice", "Artículos relacionados", "palabra", "palabras", "minuto", "minutos"),
+	de: readingTranslation("de", "Inhaltsverzeichnis", "Ähnliche Beiträge", "Wort", "Wörter", "Minute", "Minuten"),
+	"pt-br": readingTranslation("pt-br", "Sumário", "Artigos relacionados", "palavra", "palavras", "minuto", "minutos"),
 };
 
 export function getTranslation(lang: string): Translation {

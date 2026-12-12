@@ -1,13 +1,21 @@
 ---
 import { commentConfig } from "@/config";
 
-import { isEnglishSite, isTraditionalSite } from "../../utils/site-locale";
+import { commentControls } from "../../i18n/comment-controls";
+import I18nKey from "../../i18n/i18nKey";
+import { i18n } from "../../i18n/translation";
+import { isEnglishSite, SITE_LOCALE } from "../../utils/site-locale";
 
 interface Props {
 	path: string;
 	reviewOnly?: boolean;
 }
 
+const labels = {
+	...commentControls(SITE_LOCALE),
+	loading: i18n(I18nKey.postCommentsLoading),
+	unavailable: i18n(I18nKey.postCommentsUnavailable),
+};
 const config = {
 	...commentConfig.twikoo,
 	el: "#tcomment",
@@ -21,9 +29,9 @@ const ownerAvatar = "/assets/profile/avatar-sayori-192.jpg";
 <div
 	id="twikoo-container"
 	class:list={["twikoo-container", reviewOnly && "is-review-only"]}
-	data-twikoo-options={JSON.stringify({ config, ownerNick, ownerAvatar, reviewOnly, isEnglishSite })}
+	data-twikoo-options={JSON.stringify({ config, ownerNick, ownerAvatar, reviewOnly, isEnglishSite, labels })}
 >
-	<div id="tcomment"><button type="button" data-comment-load>{isEnglishSite ? "Load comments" : isTraditionalSite ? "載入評論" : "加载评论"}</button></div>
+	<div id="tcomment"><button type="button" data-comment-load>{labels.load}</button></div>
 	{
 		reviewOnly && (
 			<p class="twikoo-review-hint">

@@ -12,7 +12,6 @@ function bindComments() {
 	const signal = lifecycle.signal;
 	const mount = container.querySelector<HTMLElement>("#tcomment")!;
 	const options = JSON.parse(container.dataset.twikooOptions!);
-	const traditional = document.documentElement.lang === "zh-Hant";
 	let loading = false;
 	let initialized = false;
 	let disposeRuntime: (() => void) | undefined;
@@ -20,7 +19,7 @@ function bindComments() {
 	async function start() {
 		if (!isCurrent() || loading || initialized) return;
 		loading = true;
-		mount.textContent = options.isEnglishSite ? "Loading comments…" : traditional ? "正在載入評論…" : "正在加载评论…";
+		mount.textContent = options.labels.loading;
 		try {
 			const { mountTwikoo } = await import("./twikoo-runtime.js");
 			if (!isCurrent()) return;
@@ -33,7 +32,7 @@ function bindComments() {
 			const retry = document.createElement("button");
 			retry.type = "button";
 			retry.dataset.commentLoad = "";
-			retry.textContent = options.isEnglishSite ? "Comments unavailable. Retry" : traditional ? "評論載入失敗，點此重試" : "评论加载失败，点击重试";
+			retry.textContent = options.labels.unavailable + " · " + options.labels.retry;
 			mount.replaceChildren(retry);
 		} finally { loading = false; }
 	}

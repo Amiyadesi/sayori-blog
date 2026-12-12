@@ -1,3 +1,5 @@
+export { getCopyFeedbackMessages } from "../i18n/reader-feedback";
+
 export const COPY_FEEDBACK_EVENT = "sayori:copy-feedback";
 
 export type CopyFeedbackState = "working" | "success" | "error";
@@ -9,24 +11,6 @@ export interface CopyFeedbackDetail {
 
 const MINIMUM_WORKING_TIME_MS = 260;
 let programmaticCopyDepth = 0;
-
-export function getCopyFeedbackMessages(language: string) {
-	if (language.toLowerCase().startsWith("zh")) {
-		return {
-			action: "复制代码",
-			working: "正在复制...",
-			success: "已复制",
-			error: "复制失败，请手动复制",
-		};
-	}
-
-	return {
-		action: "Copy code",
-		working: "Copying...",
-		success: "Copied",
-		error: "Copy failed. Please copy manually.",
-	};
-}
 
 export function announceCopyFeedback(
 	state: CopyFeedbackState,
