@@ -2,6 +2,7 @@
 import type { CollectionEntry } from "astro:content";
 import { render } from "astro:content";
 
+import LanguageSwitch from "../control/LanguageSwitch.astro";
 import Comment from "../comment/index.astro";
 import Image from "../atoms/Image/Image.astro";
 import Markdown from "../misc/Markdown.astro";
@@ -20,9 +21,12 @@ const homeUrl = url("/");
 
 <main class="sayori-diary-article" id="sayori-diary-main">
 	<header class="sayori-diary-article-head">
-		<a class="sayori-diary-back" href={homeUrl}>
-			{isEnglishSite ? "← Back to the notebook" : "← 回到日记本"}
-		</a>
+		<div class="sayori-diary-article-actions">
+			<a class="sayori-diary-back" href={homeUrl}>
+				{isEnglishSite ? "← Back to the notebook" : "← 回到日记本"}
+			</a>
+			<LanguageSwitch article />
+		</div>
 		<p class="sayori-diary-article-meta">
 			{date.toLocaleDateString(isEnglishSite ? "en-US" : SITE_LOCALE === "zh-Hant" ? "zh-TW" : "zh-CN", {
 				year: "numeric",

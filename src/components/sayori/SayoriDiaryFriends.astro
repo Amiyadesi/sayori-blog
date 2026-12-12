@@ -48,7 +48,7 @@ const copy = isEnglishSite
 			<p class="sayori-diary-kicker">A small circle of pages</p>
 			<h1>{copy.title}</h1>
 			<p>{copy.intro}</p>
-			<nav class="sayori-diary-links" aria-label="Diary links">
+			<nav class="sayori-diary-links" aria-label={isEnglishSite ? "Diary links" : "日记导航"}>
 				<a href={homeUrl}>{copy.latest}</a>
 				<a aria-current="page" href={friendsUrl}>{copy.friends}</a>
 				<a href={rssUrl}>RSS</a>
@@ -235,6 +235,11 @@ const copy = isEnglishSite
 	.sayori-diary-friends-copy :global(p),
 	.sayori-diary-friends-copy :global(li) {
 		color: var(--sayori-muted);
+	}
+
+	.sayori-diary-friends-copy :global(pre) {
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
 	}
 
 	.sayori-diary-friends-copy :global(code) {

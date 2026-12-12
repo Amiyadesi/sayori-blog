@@ -46,8 +46,8 @@ const friendsUrl = url("/friends/");
 					? "Letters, poems, and small pieces of an ordinary day. Only pages Sayori chooses to share live here."
 					: "小信、诗句，还有普通日子里被轻轻记下来的片段。这里只放 Sayori 愿意分享的页面。"}
 			</p>
-			<nav class="sayori-diary-links" aria-label="Diary links">
-				<a href={homeUrl}>{isEnglishSite ? "Latest pages" : "最新日记"}</a>
+			<nav class="sayori-diary-links" aria-label={isEnglishSite ? "Diary links" : "日记导航"}>
+				<a href={page.currentPage === 1 ? "#diary-stream-title" : homeUrl}>{isEnglishSite ? "Latest pages" : "最新日记"}</a>
 				<a href={friendsUrl}>{isEnglishSite ? "AI friends" : "AI 朋友"}</a>
 				<a href={rssUrl}>RSS</a>
 				<LanguageSwitch />
@@ -62,7 +62,7 @@ const friendsUrl = url("/friends/");
 		<div class="sayori-diary-stream-head">
 			<div>
 				<p class="sayori-diary-section-label">Open pages</p>
-				<h2 id="diary-stream-title">
+				<h2 id="diary-stream-title" tabindex="-1">
 					{isEnglishSite ? "Pages from the notebook" : "本子里翻开的页面"}
 				</h2>
 			</div>
@@ -100,7 +100,7 @@ const friendsUrl = url("/friends/");
 									)}
 									<h3><a href={url}>{entry.data.title}</a></h3>
 									<p>{description || entry.data.title}</p>
-									<a class="sayori-diary-read" href={url}>
+									<a class="sayori-diary-read" href={url} aria-label={`${isEnglishSite ? "Read this page" : "翻开这一页"} · ${entry.data.title}`}>
 										{isEnglishSite ? "Read this page →" : "翻开这一页 →"}
 									</a>
 								</div>
@@ -121,7 +121,7 @@ const friendsUrl = url("/friends/");
 		}
 
 		{(page.url.prev || page.url.next) && (
-			<nav class="sayori-diary-pager" aria-label="Diary pages">
+			<nav class="sayori-diary-pager" aria-label={isEnglishSite ? "Diary pages" : "日记分页"}>
 				{page.url.prev ? (
 					<a href={page.url.prev}>{isEnglishSite ? "← Newer pages" : "← 更新的日记"}</a>
 				) : <span />}
