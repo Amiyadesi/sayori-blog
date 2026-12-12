@@ -26,3 +26,29 @@ test("diary pruning retains compressed fonts referenced by all three locales", (
 		fs.rmSync(root, { recursive: true, force: true });
 	}
 });
+
+test("diary builds keep diary routes and avoid exporting the blog's Project 34, aliases and app name", () => {
+	const root = fs.mkdtempSync(path.join(os.tmpdir(), "sayori-diary-variant-"));
+	try {
+		const dist = path.join(root, "dist", "en");
+		const diaryAlias = "/en/posts/sayori-diary/old/ /en/posts/sayori-diary/new/ 301";
+		for (const dir of ["project-34", "garden", "notes", "friends", "posts/sayori-diary"]) {
+			fs.mkdirSync(path.join(dist, dir), { recursive: true });
+		}
+		fs.writeFileSync(path.join(dist, "p34-space.css"), "fixture");
+		fs.writeFileSync(path.join(dist, "_redirects"), "/en/posts/old/ /en/posts/new/ 301\n" + diaryAlias);
+		fs.writeFileSync(path.join(dist, "manifest.webmanifest"), JSON.stringify({ name: "Blog", icons: [] }));
+		execFileSync(process.execPath, [fileURLToPath(new URL("prune-sayori-diary.mjs", import.meta.url))], { cwd: root });
+		for (const file of ["p34-space.css", "project-34", "garden", "notes"]) {
+			assert.ok(!fs.existsSync(path.join(dist, file)), file);
+		}
+		assert.ok(fs.existsSync(path.join(dist, "friends")));
+		assert.ok(fs.existsSync(path.join(dist, "posts/sayori-diary")));
+		assert.equal(fs.readFileSync(path.join(dist, "_redirects"), "utf8").trim(), diaryAlias);
+		const app = JSON.parse(fs.readFileSync(path.join(dist, "manifest.webmanifest"), "utf8"));
+		assert.equal(app.name, "Sayori's Diary");
+		assert.deepEqual(app.icons, []);
+	} finally {
+		fs.rmSync(root, { recursive: true, force: true });
+	}
+});

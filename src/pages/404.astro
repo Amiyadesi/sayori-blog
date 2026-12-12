@@ -3,9 +3,23 @@ import { Icon } from "astro-icon/components";
 
 import I18nKey from "../i18n/i18nKey";
 import { i18n } from "../i18n/translation";
+import SayoriDiaryLayout from "../layouts/SayoriDiaryLayout.astro";
+import { isEnglishSite } from "../utils/site-locale";
+import { url } from "../utils/url-utils";
 import MainGridLayout from "../layouts/MainGridLayout.astro";
 ---
 
+{process.env.SITE_VARIANT === "sayori-diary" ? (
+	<SayoriDiaryLayout title="404" noindex>
+		<main class="sayori-diary-shell sayori-diary-empty">
+			<p class="sayori-diary-kicker">404</p>
+			<h1>{isEnglishSite ? "Diary page not found" : "找不到这页日记"}</h1>
+			<a class="sayori-diary-back" href={url("/")}>
+				{isEnglishSite ? "← Back to the notebook" : "← 回到日记本"}
+			</a>
+		</main>
+	</SayoriDiaryLayout>
+) : (
 <MainGridLayout
 	title={i18n(I18nKey.notFound)}
 	description={i18n(I18nKey.notFoundDescription)}
@@ -44,7 +58,7 @@ import MainGridLayout from "../layouts/MainGridLayout.astro";
 
 			<!-- 返回首页按钮 -->
 			<a
-				href="/"
+				href={url("/")}
 				class="inline-flex items-center gap-2 px-6 py-3 bg-[var(--primary)] text-white rounded-[var(--radius-large)] hover:opacity-95 transition-colors transition-transform duration-200 font-medium"
 			>
 				<Icon name="material-symbols:home" class="text-xl" />
@@ -67,6 +81,7 @@ import MainGridLayout from "../layouts/MainGridLayout.astro";
 		</div>
 	</div>
 </MainGridLayout>
+)}
 
 <style>
 	/* 添加一些动画效果 */

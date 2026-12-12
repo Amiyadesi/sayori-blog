@@ -102,7 +102,9 @@ const breadcrumbId = `${canonicalUrl}#breadcrumb`;
 const avatarUrl = profileConfig.avatar
 	? new URL(profileConfig.avatar, siteConfig.siteURL).href
 	: undefined;
-const siteLogo = siteConfig.navbarTitle?.logo || siteConfig.navbarTitle?.icon;
+const siteLogo = isSayoriDiarySite
+	? profileConfig.avatar
+	: siteConfig.navbarTitle?.logo || siteConfig.navbarTitle?.icon;
 const logoUrl = siteLogo
 	? new URL(siteLogo, siteConfig.siteURL).href
 	: undefined;
@@ -344,7 +346,7 @@ function toIsoDate(value?: Date | string) {
 {ogImageUrl && <meta name="twitter:image:alt" content={imageAlt} />}
 
 <!-- Feed and crawler discovery -->
-<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="manifest" href={isSayoriDiarySite ? url("/manifest.webmanifest") : "/manifest.webmanifest"} />
 <link rel="apple-touch-icon" href="/favicon/amiya-desk-192.png" />
 <link
 	rel="alternate"

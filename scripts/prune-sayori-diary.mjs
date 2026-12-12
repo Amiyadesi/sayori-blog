@@ -13,6 +13,12 @@ const removedRoutes = [
 	"devices",
 	"essays",
 	"guestbook",
+	"garden",
+	"notes",
+	"p34-record",
+	"project-34",
+	"settings",
+	"timetable",
 	"projects",
 	"skills",
 	"sponsor",
@@ -101,9 +107,36 @@ for (const root of [
 }
 
 for (const root of localeRoots) {
-	for (const directory of ["pio", "data"]) {
+	if (!fs.existsSync(root)) continue;
+	for (const directory of ["pio", "data", "third-party/three"]) {
 		fs.rmSync(path.join(root, directory), { recursive: true, force: true });
 	}
+	// The public redirect list currently consists of blog post aliases.
+	const redirects = path.join(root, "_redirects");
+	if (fs.existsSync(redirects)) {
+		const keep = fs.readFileSync(redirects, "utf8").split("\n")
+			.filter((line) => line.trim() && !/^\/(?:[^/]+\/)?posts\/(?!sayori-diary\/)/.test(line));
+		if (keep.length) fs.writeFileSync(redirects, keep.join("\n") + "\n");
+		else fs.unlinkSync(redirects);
+	}
+
+	// The blog's Project 34 files sit alongside index.html and depend on
+	// assets outside the diary's allowed set, including its own font.
+	for (const filename of fs.readdirSync(root)) {
+		if (/^p34-.*\.(?:css|js)$/.test(filename)) fs.unlinkSync(path.join(root, filename));
+	}
+
+	const manifest = path.join(root, "manifest.webmanifest");
+	if (!fs.existsSync(manifest)) continue;
+	const app = JSON.parse(fs.readFileSync(manifest, "utf8"));
+	app.name = "Sayori's Diary";
+	app.short_name = "Sayori's Diary";
+	app.description = root === path.join(dist, "en")
+		? "Sayori's public notes, letters, and little everyday moments"
+		: "Sayori 的" + (root === dist ? "公开日记" : "公開日記");
+	app.background_color = "#fffdf7";
+	app.theme_color = "#dceff2";
+	fs.writeFileSync(manifest, JSON.stringify(app, null, "\t") + "\n");
 }
 
 console.log("[prune-sayori-diary] kept only public Sayori diary routes");

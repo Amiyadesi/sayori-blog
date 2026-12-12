@@ -1,5 +1,9 @@
 ---
 import FeedInfo from "@components/widgets/feed/FeedInfo.astro";
+
+if (process.env.SITE_VARIANT === "sayori-diary") {
+	return Astro.redirect(`${import.meta.env.BASE_URL}rss.xml`, 301);
+}
 ---
 
 <FeedInfo type="rss" />
