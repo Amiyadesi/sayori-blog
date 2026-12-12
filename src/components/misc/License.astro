@@ -26,7 +26,7 @@ const postUrl = sourceLink || decodeURIComponent(Astro.url.toString());
 ---
 
 <div
-	class={`relative transition overflow-hidden bg-[var(--license-block-bg)] py-5 px-6 ${className}`}
+	class={`relative transition overflow-hidden [overflow-wrap:anywhere] bg-[var(--license-block-bg)] py-5 px-6 ${className}`}
 >
 	<div class="transition font-bold text-black/75 dark:text-white/75">
 		{title}
@@ -34,9 +34,9 @@ const postUrl = sourceLink || decodeURIComponent(Astro.url.toString());
 	<a href={postUrl} class="link text-[var(--primary)]">
 		{postUrl}
 	</a>
-	<div class="flex gap-6 mt-2">
+	<div class="flex flex-wrap gap-x-6 gap-y-2 mt-2">
 		<div>
-			<div class="transition text-black/30 dark:text-white/30 text-sm">
+			<div class="transition text-75 text-sm">
 				{i18n(I18nKey.author)}
 			</div>
 			<div
@@ -46,7 +46,7 @@ const postUrl = sourceLink || decodeURIComponent(Astro.url.toString());
 			</div>
 		</div>
 		<div>
-			<div class="transition text-black/30 dark:text-white/30 text-sm">
+			<div class="transition text-75 text-sm">
 				{i18n(I18nKey.publishedAt)}
 			</div>
 			<div
@@ -56,7 +56,7 @@ const postUrl = sourceLink || decodeURIComponent(Astro.url.toString());
 			</div>
 		</div>
 		<div>
-			<div class="transition text-black/30 dark:text-white/30 text-sm">
+			<div class="transition text-75 text-sm">
 				{i18n(I18nKey.license)}
 			</div>
 			<a
