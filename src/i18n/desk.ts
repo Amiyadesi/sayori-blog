@@ -18,7 +18,7 @@ export const [latest, pinned, pagination, pageLabel, previous, next, footer, dir
 	en: ["Latest posts", "Pinned", "Post pages", "Page {n}", "Previous page", "Next page", "Footer", "Blog networks & directories"],
 	ja: ["新着記事", "固定", "記事のページ", "{n} ページ", "前のページ", "次のページ", "フッター", "ブログの輪とリンク集"],
 	fr: ["Derniers articles", "Épinglé", "Pages des articles", "Page {n}", "Page précédente", "Page suivante", "Pied de page", "Réseaux et annuaires de blogs"],
-	ko: ["최신 글", "고정", "글 목록 페이지", "{n}페이지", "이전 페이지", "다음 페이지", "바닥글", "블로그 네트워크 및 디렉터리"],
+	ko: ["최신 글", "고정", "글 목록 페이지", "{n} 페이지", "이전 페이지", "다음 페이지", "바닥글", "블로그 네트워크 및 디렉터리"],
 	es: ["Últimas entradas", "Fijada", "Páginas de entradas", "Página {n}", "Página anterior", "Página siguiente", "Pie de página", "Redes y directorios de blogs"],
 	de: ["Neueste Beiträge", "Angeheftet", "Beitragsseiten", "Seite {n}", "Vorherige Seite", "Nächste Seite", "Fußzeile", "Blognetzwerke und Verzeichnisse"],
 	"pt-BR": ["Artigos recentes", "Fixado", "Páginas de artigos", "Página {n}", "Página anterior", "Próxima página", "Rodapé", "Redes e diretórios de blogs"],

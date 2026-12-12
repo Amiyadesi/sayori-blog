@@ -548,7 +548,47 @@ function verifyHomepageCriticalMedia(html, name = "index.html") {
 	else fail(name + " missing notebook illustration");
 }
 
+function verifyDeskDiscovery({ id, base }) {
+	const prefix = base ? `${base}/` : "";
+	const home = parse(readDistFile(prefix + "index.html"));
+	const projects = home.querySelectorAll(".desk-work-links a").map((link) => link.getAttribute("href"));
+	if (!projects.includes(`https://sayori.org/${prefix}resume/`) || !projects.includes("https://github.com/Amiyadesi")) {
+		fail(`${id} homepage must link to the localized portfolio and GitHub`);
+	}
+	if (home.querySelector('.desk-pagination a[href=""]') || home.querySelector(".desk-pagination") &&
+		!home.querySelector('.desk-pagination [aria-current="page"]')) {
+		fail(`${id} homepage must label the current page and avoid empty pagination links`);
+	}
+
+	// Follow the same path as a reader, from the first page to the retrospective
+	// and on to the devlog. Article slugs may differ between editions.
+	const seen = new Set();
+	let page = home;
+	for (let step = 0; step < 3; step++) {
+		const play = page.querySelector(".game-links .play-link");
+		if (!play || play.getAttribute("href") !== "https://amiya-desi.itch.io/watchkeeper" || !play.text.trim()) {
+			fail(`${id} is missing the playable game at step ${step + 1}`);
+			return;
+		}
+		const next = page.querySelector('.game-links a[href^="/"]')?.getAttribute("href");
+		if (!next?.startsWith(`/${prefix}posts/`) || (step < 2 ? seen.has(next) : next !== [...seen][0])) {
+			fail(`${id} game and devlog links must stay local and point to each other`);
+			return;
+		}
+		if (step === 2) break;
+		seen.add(next);
+		const html = readDistFile(next.slice(1) + "index.html");
+		page = parse(html);
+		const post = getJsonLdNodes(html, next).find((node) => nodeHasType(node, "BlogPosting"));
+		if (post?.inLanguage !== id || post?.author?.["@id"] !== `https://blog.sayori.org/${prefix}#person`) {
+			fail(`${next} must use the edition's language and author in article metadata`);
+		}
+	}
+	pass(`${id} links the game, retrospective and devlog`);
+}
+
 function verifyDeskLocales() {
+	for (const locale of blogLocales) verifyDeskDiscovery(locale);
 	for (const prefix of ["", "zh-hant/", "en/"]) {
 		const homeName = prefix + "index.html";
 		const home = readDistFile(homeName);
