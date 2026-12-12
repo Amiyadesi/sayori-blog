@@ -1,40 +1,66 @@
 ---
-import { isEnglishSite } from "../../utils/site-locale";
+import { navigationLabels } from "@i18n/navigation";
+import { SITE_LOCALE } from "@utils/site-locale";
+
+const labels = navigationLabels[SITE_LOCALE];
 ---
-<button type="button" class="desk-theme" data-theme-toggle aria-label={isEnglishSite ? "Dark theme" : "深色主题"} aria-pressed="false">
+<button type="button" class="desk-theme" data-theme-toggle aria-label={labels.darkTheme} aria-pressed="false">
 	<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20.5 13.5A9 9 0 0 1 10.5 3.5a9 9 0 1 0 10 10Z" /></svg>
-	<span>{isEnglishSite ? "Theme" : "主题"}</span>
+	<span>{labels.theme}</span>
 </button>
 <script>
 	function setupTheme() {
-	const scope = window as typeof window & { __sayoriThemeBound?: boolean };
-	if (scope.__sayoriThemeBound) return;
-	scope.__sayoriThemeBound = true;
-	const root = document.documentElement;
-	function syncTheme() {
-		const dark = root.classList.contains("dark");
-		document.querySelectorAll("[data-theme-toggle]").forEach(button => button.setAttribute("aria-pressed", String(dark)));
-		const select = document.querySelector<HTMLSelectElement>("[data-theme-select]");
-		if (select) select.value = dark ? "dark" : "light";
-	}
-	function applyTheme(theme: string) {
-		root.classList.toggle("dark", theme === "dark");
-		root.dataset.theme = theme === "dark" ? "github-dark" : "github-light";
-		try { localStorage.setItem("theme", theme); } catch (error) { console.warn("Theme preference could not be saved", error); }
-		syncTheme();
-	}
-	document.addEventListener("click", event => {
-		if (event.target instanceof Element && event.target.closest("[data-theme-toggle]")) applyTheme(root.classList.contains("dark") ? "light" : "dark");
-	});
-	document.addEventListener("change", event => {
-		if (event.target instanceof HTMLSelectElement && event.target.matches("[data-theme-select]")) applyTheme(event.target.value);
-	});
-	document.addEventListener("astro:after-swap", () => {
-		try { applyTheme(localStorage.getItem("theme") === "dark" ? "dark" : "light"); }
-		catch (error) { console.warn("Theme preference unavailable", error); syncTheme(); }
-	});
-	window.addEventListener("pageshow", syncTheme);
-	syncTheme();
+		if (Reflect.get(window, "__sayoriThemeBound")) { return; }
+		Reflect.set(window, "__sayoriThemeBound", true);
+		let sessionTheme = document.documentElement.classList.contains("dark") ? "dark" : "light";
+
+		function syncTheme() {
+			const dark = sessionTheme === "dark";
+			const root = document.documentElement;
+			root.classList.toggle("dark", dark);
+			root.dataset.theme = dark ? "github-dark" : "github-light";
+			document.querySelectorAll("[data-theme-toggle]").forEach(button => {
+				button.setAttribute("aria-pressed", String(dark));
+			});
+			const select = document.querySelector<HTMLSelectElement>("[data-theme-select]");
+			if (select) { select.value = sessionTheme; }
+		}
+
+		function setDarkTheme(dark = false) {
+			sessionTheme = dark ? "dark" : "light";
+			try {
+				localStorage.setItem("theme", sessionTheme);
+			} catch {
+				// Keep the choice in memory during client navigation without storage.
+			}
+			syncTheme();
+		}
+
+		function restoreTheme() {
+			try {
+				const stored = localStorage.getItem("theme");
+				if (stored === "light" || stored === "dark") { sessionTheme = stored; }
+			} catch {
+				// Use the previous selection for this page session.
+			}
+			syncTheme();
+		}
+
+		document.addEventListener("click", event => {
+			if (event.target instanceof Element && event.target.closest("[data-theme-toggle]")) {
+				setDarkTheme(sessionTheme !== "dark");
+			}
+		});
+		document.addEventListener("change", event => {
+			if (event.target instanceof HTMLSelectElement && event.target.matches("[data-theme-select]")) {
+				setDarkTheme(event.target.value === "dark");
+			}
+		});
+		document.addEventListener("astro:after-swap", restoreTheme);
+		// The head script also runs on navigation and may not have storage access.
+		document.addEventListener("astro:page-load", syncTheme);
+		window.addEventListener("pageshow", restoreTheme);
+		restoreTheme();
 	}
 	setupTheme();
 </script>

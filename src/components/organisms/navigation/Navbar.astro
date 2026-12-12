@@ -1,10 +1,11 @@
 ---
 import { navBarConfig } from "../../../config";
 import { LinkPresets } from "../../../constants/link-presets";
-import type { LinkPreset, NavBarLink } from "../../../types/config";
-import { url } from "../../../utils/url-utils";
-import { SITE_LOCALE, isEnglishSite, isExtraLocale } from "../../../utils/site-locale";
+import { navigationLabels } from "../../../i18n/navigation";
 import { readingCopy } from "../../../i18n/reading-editions";
+import type { LinkPreset, NavBarLink } from "../../../types/config";
+import { isExtraLocale, SITE_LOCALE, stripLocalePrefix } from "../../../utils/site-locale";
+import { pathsEqual, url } from "../../../utils/url-utils";
 import LanguageSwitch from "../../control/LanguageSwitch.astro";
 import ThemeToggle from "../../control/ThemeToggle.astro";
 import AnnouncementEntry from "./AnnouncementEntry.astro";
@@ -17,90 +18,128 @@ const links: NavBarLink[] = isExtraLocale ? [
 	{ name: readingCopy.archive, url: "/archive/" },
 	{ name: readingCopy.essays, url: "/essays/" },
 ] : navBarConfig.links.map(resolveLink);
+const currentPath = stripLocalePrefix(Astro.url.pathname);
+const linkAttributes = (link: NavBarLink) => ({
+	href: link.external ? link.url : url(link.url),
+	target: link.external ? "_blank" : undefined,
+	rel: link.external ? "noopener noreferrer" : undefined,
+	"aria-current": !link.external && pathsEqual(link.url, currentPath) ? "page" as const : undefined,
+});
 ---
 <header id="page-top" class="desk-header" tabindex="-1" data-pagefind-ignore>
-	<nav id="navbar" class="desk-nav" aria-label={isEnglishSite ? "Primary navigation" : "主导航"}>
+	<nav id="navbar" class="desk-nav" aria-label={navigationLabels[SITE_LOCALE].primary}>
 		<a class="desk-brand" href={url("/")}>Amiya<span aria-hidden="true">.</span></a>
+		<button type="button" class="desk-menu-toggle" aria-expanded="false" aria-controls="desk-navigation-panel">{readingCopy.menu}</button>
 		<div id="desk-navigation-panel" class="desk-navigation-panel">
-		<div class="desk-nav-links">
-			{links.map(link => link.children?.length ? (
-				<details class="desk-more">
-					<summary>{link.name}</summary>
-					<div class="desk-menu">{link.children.map(resolveLink).map(child => (
-						<a href={child.external ? child.url : url(child.url)} target={child.external ? "_blank" : undefined} rel={child.external ? "noopener noreferrer" : undefined}>{child.name}</a>
-					))}</div>
-				</details>
-			) : (
-				<a href={link.external ? link.url : url(link.url)} target={link.external ? "_blank" : undefined} rel={link.external ? "noopener noreferrer" : undefined}>{link.name}</a>
-			))}
-		</div>
-		<div class="desk-nav-actions">
-			<LanguageSwitch />
-			<ThemeToggle />
-		</div>
+			<div class="desk-nav-links">
+				{links.map(link => link.children?.length ? (
+					<details class="desk-more">
+						<summary>{link.name}</summary>
+						<div class="desk-menu">{link.children.map(resolveLink).map(child => (
+							<a {...linkAttributes(child)}>{child.name}</a>
+						))}</div>
+					</details>
+				) : (
+					<a {...linkAttributes(link)}>{link.name}</a>
+				))}
+			</div>
+			<div class="desk-nav-actions">
+				<LanguageSwitch />
+				<ThemeToggle />
+			</div>
 		</div>
 		<Search locale={SITE_LOCALE} />
 		<AnnouncementEntry />
-		<button type="button" class="desk-menu-toggle" aria-expanded="false" aria-controls="desk-navigation-panel">{readingCopy.menu}</button>
 	</nav>
 </header>
+<style>
+	.desk-nav-links a[aria-current="page"] {
+		text-decoration: underline;
+		text-decoration-thickness: 2px;
+		text-underline-offset: .35em;
+	}
+
+	@media (scripting: none) {
+		.desk-header { position: static; }
+		.desk-nav { flex-wrap: wrap; }
+		.desk-nav .desk-menu-toggle, .desk-nav-actions,
+		.desk-nav :global([data-search-open]), .desk-nav :global([data-announcement-entry]) { display: none; }
+		.desk-navigation-panel { display: flex; position: static; flex: 1 1 100%; max-height: none; }
+	}
+</style>
 <script>
 	function setupNavbar() {
-	const scope = window as typeof window & { __sayoriNavbarBound?: boolean };
-	if (scope.__sayoriNavbarBound) return;
-	scope.__sayoriNavbarBound = true;
-	let headerObserver: ResizeObserver;
-	const phone = matchMedia("(max-width: 760px)");
-	function closeNavigation(restoreFocus = false) {
-		const button = document.querySelector<HTMLButtonElement>(".desk-menu-toggle");
-		button?.setAttribute("aria-expanded", "false");
-		document.querySelector(".desk-header")?.removeAttribute("data-menu-open");
-		if (restoreFocus) button?.focus();
-	}
-	phone.addEventListener("change", () => closeNavigation());
-	function observeHeader() {
-		headerObserver?.disconnect();
-		const header = document.querySelector<HTMLElement>(".desk-header");
-		if (!header) return;
-		headerObserver = new ResizeObserver(() => {
-			document.documentElement.style.setProperty("--desk-header-height", `${header.getBoundingClientRect().height}px`);
+		if (Reflect.get(window, "__sayoriNavbarBound")) { return; }
+		Reflect.set(window, "__sayoriNavbarBound", true);
+		const headerObserver = new ResizeObserver(([entry]) => {
+			const height = entry.target.getBoundingClientRect().height;
+			document.documentElement.style.setProperty("--desk-header-height", height + "px");
 		});
-		headerObserver.observe(header);
-	}
-	document.addEventListener("astro:before-swap", () => headerObserver?.disconnect());
-	document.addEventListener("astro:page-load", observeHeader);
-	observeHeader();
-	document.addEventListener("click", event => {
-		if (!(event.target instanceof Element)) return;
-		const button = event.target.closest(".desk-menu-toggle");
-		if (button) {
-			const open = button.getAttribute("aria-expanded") !== "true";
-			button.setAttribute("aria-expanded", String(open));
-			document.querySelector(".desk-header")?.toggleAttribute("data-menu-open", open);
-			if (open) for (const rail of document.querySelectorAll<HTMLDetailsElement>("#reading-toc, #reading-node")) rail.open = false;
-		} else if (!event.target.closest("#desk-navigation-panel") || event.target.closest("a")) closeNavigation();
-		for (const menu of document.querySelectorAll<HTMLDetailsElement>(".desk-more[open]")) {
-			if (!menu.contains(event.target) || event.target.closest("a")) menu.open = false;
+		const phone = matchMedia("(max-width: 760px)");
+
+		function closeNavigation(restoreFocus = false) {
+			const header = document.querySelector(".desk-header[data-menu-open]");
+			if (!header) { return; }
+			const button = header.querySelector<HTMLButtonElement>(".desk-menu-toggle");
+			button?.setAttribute("aria-expanded", "false");
+			header.removeAttribute("data-menu-open");
+			if (restoreFocus) { button?.focus(); }
 		}
-	});
-	document.addEventListener("toggle", event => {
-		const rail = event.target;
-		if (phone.matches && rail instanceof HTMLDetailsElement && rail.open && rail.matches("#reading-toc, #reading-node")) closeNavigation();
-	}, true);
-	document.addEventListener("focusin", event => {
-		if (event.target instanceof Element && !event.target.closest(".desk-header")) closeNavigation();
-	});
-	document.addEventListener("change", event => {
-		if (event.target instanceof Element && event.target.matches("[data-language-switch]")) closeNavigation();
-	});
-	document.addEventListener("keydown", event => {
-		if (event.key === "Escape" && document.querySelector(".desk-header[data-menu-open]")) closeNavigation(true);
-		const menu = document.querySelector<HTMLDetailsElement>(".desk-more[open]");
-		if (event.key === "Escape" && menu) {
-			menu.open = false;
-			menu.querySelector("summary")?.focus();
+
+		function observeHeader() {
+			headerObserver.disconnect();
+			const header = document.querySelector<HTMLElement>(".desk-header");
+			if (!header) { return; }
+			headerObserver.observe(header);
 		}
-	});
+
+		phone.addEventListener("change", () => closeNavigation());
+		document.addEventListener("astro:before-swap", () => headerObserver.disconnect());
+		document.addEventListener("astro:page-load", observeHeader);
+		observeHeader();
+
+		document.addEventListener("click", event => {
+			if (!(event.target instanceof Element)) { return; }
+			const button = event.target.closest(".desk-menu-toggle");
+			if (button) {
+				const open = button.getAttribute("aria-expanded") !== "true";
+				button.setAttribute("aria-expanded", String(open));
+				document.querySelector(".desk-header")?.toggleAttribute("data-menu-open", open);
+				if (open) {
+					for (const rail of document.querySelectorAll<HTMLDetailsElement>("#reading-toc, #reading-node")) {
+						rail.open = false;
+					}
+				}
+			} else if (!event.target.closest("#desk-navigation-panel") || event.target.closest("a")) {
+				closeNavigation();
+			}
+			for (const menu of document.querySelectorAll<HTMLDetailsElement>(".desk-more[open]")) {
+				if (!menu.contains(event.target) || event.target.closest("a")) { menu.open = false; }
+			}
+		});
+		document.addEventListener("toggle", event => {
+			const rail = event.target;
+			if (phone.matches && rail instanceof HTMLDetailsElement && rail.open && rail.matches("#reading-toc, #reading-node")) { closeNavigation(); }
+		}, true);
+		document.addEventListener("focusin", event => {
+			if (!(event.target instanceof Element)) { return; }
+			if (!event.target.closest(".desk-menu-toggle, #desk-navigation-panel")) { closeNavigation(); }
+			const menu = document.querySelector<HTMLDetailsElement>(".desk-more[open]");
+			if (menu && !menu.contains(event.target)) { menu.open = false; }
+		});
+		document.addEventListener("change", event => {
+			if (event.target instanceof Element && event.target.matches("[data-language-switch]")) { closeNavigation(); }
+		});
+		document.addEventListener("keydown", event => {
+			if (event.key !== "Escape") { return; }
+			const menu = document.querySelector<HTMLDetailsElement>(".desk-more[open]");
+			if (menu) {
+				menu.open = false;
+				menu.querySelector("summary")?.focus();
+			} else {
+				closeNavigation(true);
+			}
+		});
 	}
 	setupNavbar();
 </script>

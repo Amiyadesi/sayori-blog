@@ -2,8 +2,8 @@
 import { Icon } from "astro-icon/components";
 
 import { announcementConfig } from "../../../config";
-import { isExtraLocale } from "../../../utils/site-locale";
 import { readingCopy } from "../../../i18n/reading-editions";
+import { currentLocalePath, isExtraLocale } from "../../../utils/site-locale";
 import { url } from "../../../utils/url-utils";
 
 const config = announcementConfig;
@@ -41,27 +41,14 @@ const links = [
 	/>
 </button>
 
-<div
+<dialog
 	id="announcement-modal"
 	class="announcement-modal"
-	hidden
-	aria-hidden="true"
+	aria-labelledby="announcement-modal-title"
+	aria-describedby="announcement-modal-content"
 	data-announcement-id={announcementId}
 >
-	<button
-		type="button"
-		class="announcement-modal-backdrop"
-		data-announcement-close
-		aria-label={closeLabel}
-	/>
-	<section
-		class="announcement-dialog"
-		role="dialog"
-		aria-modal="true"
-		aria-labelledby="announcement-modal-title"
-		aria-describedby="announcement-modal-content"
-		tabindex="-1"
-	>
+	<div class="announcement-dialog">
 		<header class="announcement-dialog-header">
 			<div>
 				<h2 id="announcement-modal-title">{announcementTitle}</h2>
@@ -69,7 +56,7 @@ const links = [
 			</div>
 			<button
 				type="button"
-				class="btn-plain rounded-lg h-9 w-9 active:scale-90"
+				class="btn-plain rounded-lg size-11 shrink-0"
 				data-announcement-close
 				aria-label={closeLabel}
 			>
@@ -92,10 +79,10 @@ const links = [
 				{
 					links.map((link) => (
 						<a
-							href={link.url}
+							href={link.url.startsWith("/") && !link.url.startsWith("//") ? currentLocalePath(link.url) : link.url}
 							target={link.external ? "_blank" : "_self"}
 							rel={link.external ? "noopener noreferrer" : undefined}
-							class="btn-regular rounded-lg h-10 px-4 text-sm font-medium active:scale-95"
+							class="btn-regular rounded-lg min-h-11 py-2 px-4 text-sm font-medium active:scale-95"
 						>
 							{link.text}
 						</a>
@@ -104,16 +91,16 @@ const links = [
 			</div>
 			<button
 				type="button"
-				class="btn-regular rounded-lg h-10 px-5 text-sm font-semibold active:scale-95"
+				class="btn-regular rounded-lg min-h-11 py-2 px-5 text-sm font-semibold"
 				data-announcement-confirm
 			>
 				{confirmLabel}
 			</button>
 		</footer>
-	</section>
-</div>
+	</div>
+</dialog>
 
-<style is:inline>
+<style>
 	#announcement-entry {
 		position: relative;
 		justify-content: center;
@@ -124,277 +111,124 @@ const links = [
 
 	.announcement-unread-dot {
 		position: absolute;
-		top: 0.55rem;
-		right: 0.55rem;
-		width: 0.55rem;
-		height: 0.55rem;
-		border-radius: 999px;
-		background: #ef4444;
-		box-shadow: 0 0 0 2px var(--float-panel-bg);
+		top: .55rem;
+		right: .55rem;
+		width: .55rem;
+		height: .55rem;
+		border-radius: 50%;
+		background: var(--accent);
+		box-shadow: 0 0 0 2px var(--page-bg);
 	}
 
 	.announcement-modal {
-		position: fixed;
-		inset: 0;
-		z-index: 9999;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: 1rem;
-	}
-
-	.announcement-modal[hidden] {
-		display: none;
-	}
-
-	.announcement-modal-backdrop {
-		position: absolute;
-		inset: 0;
-		border: 0;
-		background: rgba(0, 0, 0, 0.42);
-		backdrop-filter: blur(4px);
-		cursor: default;
-	}
-
-	.announcement-dialog {
-		position: relative;
-		width: min(100%, 34rem);
-		max-height: min(82vh, 42rem);
+		margin: auto;
+		padding: 0;
+		width: min(calc(100% - 2rem), 34rem);
+		max-height: min(85svh, 42rem);
 		overflow: auto;
-		border: 1px solid rgba(0, 0, 0, 0.08);
+		overscroll-behavior: contain;
+		border: 1px solid var(--line-divider);
 		border-radius: var(--radius-large);
-		background: var(--float-panel-bg);
-		box-shadow: 0 24px 80px rgba(0, 0, 0, 0.22);
-		color: rgba(0, 0, 0, 0.78);
+		background: var(--card-bg);
+		color: var(--text-90);
 	}
 
+	.announcement-modal::backdrop { background: #15181288; }
+
+	.announcement-dialog { padding: 1.25rem; overflow-wrap: anywhere; }
 	.announcement-dialog-header {
 		display: flex;
 		align-items: flex-start;
 		justify-content: space-between;
 		gap: 1rem;
-		padding: 1.25rem 1.25rem 0.75rem;
-		border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+		padding-bottom: .75rem;
+		border-bottom: 1px solid var(--line-divider);
 	}
-
-	.announcement-dialog-header h2 {
-		margin: 0;
-		font-size: 1.125rem;
-		font-weight: 700;
-		line-height: 1.35;
-	}
-
-	.announcement-dialog-header p {
-		margin: 0.25rem 0 0;
-		font-size: 0.8rem;
-		color: rgba(0, 0, 0, 0.5);
-	}
-
-	.announcement-dialog-content {
-		padding: 1rem 1.25rem 0.25rem;
-		font-size: 0.95rem;
-		line-height: 1.85;
-		color: rgba(0, 0, 0, 0.68);
-	}
-
-	.announcement-dialog-content p {
-		margin: 0 0 0.85rem;
-	}
-
-	.announcement-dialog-footer {
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: 0.75rem;
-		padding: 0.75rem 1.25rem 1.25rem;
-	}
-
-	.announcement-dialog-links {
-		display: flex;
-		flex: 1 1 100%;
-		flex-wrap: wrap;
-		gap: 0.6rem;
-	}
+	.announcement-dialog-header h2 { font-size: 1.125rem; font-weight: 700; line-height: 1.35; }
+	.announcement-dialog-header p { margin-top: .25rem; font-size: .8rem; color: var(--text-50); }
+	.announcement-dialog-content { margin-block: 1rem; font-size: .95rem; line-height: 1.85; color: var(--text-75); }
+	.announcement-dialog-content p + p { margin-top: .85rem; }
+	.announcement-dialog-links { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1rem; }
+	.announcement-dialog-footer [data-announcement-confirm] { background: var(--primary); color: var(--card-bg); }
 
 	@media (max-width: 480px) {
-		.announcement-dialog-links a {
-			flex: 1 1 100%;
-			justify-content: center;
-		}
-	}
-
-	.dark .announcement-unread-dot {
-		box-shadow: 0 0 0 2px var(--float-panel-bg);
-	}
-
-	.dark .announcement-dialog {
-		border-color: rgba(255, 255, 255, 0.1);
-		color: rgba(255, 255, 255, 0.82);
-	}
-
-	.dark .announcement-dialog-header {
-		border-bottom-color: rgba(255, 255, 255, 0.08);
-	}
-
-	.dark .announcement-dialog-header p {
-		color: rgba(255, 255, 255, 0.52);
-	}
-
-	.dark .announcement-dialog-content {
-		color: rgba(255, 255, 255, 0.68);
-	}
-
-	@media (max-width: 640px) {
-		.announcement-dialog {
-			width: 100%;
-			max-height: 78vh;
-		}
-
-		.announcement-dialog-header,
-		.announcement-dialog-content,
-		.announcement-dialog-footer {
-			padding-left: 1rem;
-			padding-right: 1rem;
-		}
+		.announcement-dialog-links a { flex: 1 1 100%; }
 	}
 </style>
 
-<script is:inline define:vars={{ announcementId }}>
-	(() => {
-		const STORAGE_KEY = "sayori-announcement-read-id";
-		const MODAL_ID = "announcement-modal";
-		const ENTRY_ID = "announcement-entry";
-		const DOT_ID = "announcement-unread-dot";
-		const STATE_EVENT = "sayori:announcement-state";
+<script>
+	const storageKey = "sayori-announcement-read-id";
 
-		function readStoredId() {
-			try {
-				return localStorage.getItem(STORAGE_KEY) || "";
-			} catch {
-				return window.__sayoriAnnouncementSessionReadId || "";
-			}
+	function getModal() {
+		return document.querySelector<HTMLDialogElement>("#announcement-modal");
+	}
+
+	function getUnread() {
+		const id = getModal()?.dataset.announcementId;
+		if (!id || window.__sayoriAnnouncementSessionReadId === id) { return false; }
+		try {
+			return localStorage.getItem(storageKey) !== id;
+		} catch {
+			return true;
 		}
+	}
 
-		function writeStoredId(id) {
+	function updateUnreadState() {
+		const id = getModal()?.dataset.announcementId;
+		if (!id) { return; }
+		const unread = getUnread();
+		document.getElementById("announcement-unread-dot")?.toggleAttribute("hidden", !unread);
+		document.dispatchEvent(new CustomEvent("sayori:announcement-state", { detail: { id, unread } }));
+	}
+
+	function openAnnouncement() {
+		getModal()?.showModal();
+	}
+
+	function closeAnnouncement({ markRead = false } = {}) {
+		const modal = getModal();
+		const id = modal?.dataset.announcementId;
+		if (markRead && id) {
 			window.__sayoriAnnouncementSessionReadId = id;
 			try {
-				localStorage.setItem(STORAGE_KEY, id);
+				localStorage.setItem(storageKey, id);
 			} catch {
-				// Storage may be blocked; keep the modal closed for this session.
+				// The in-memory value keeps the notice read during client navigation.
 			}
 		}
+		modal?.close();
+		updateUnreadState();
+	}
 
-		function isRead() {
-			return readStoredId() === announcementId;
-		}
+	function markRead() {
+		closeAnnouncement({ markRead: true });
+	}
 
-		function getModal() {
-			return document.getElementById(MODAL_ID);
-		}
-
-		function ensureModalRoot() {
-			const modal = getModal();
-			if (modal && modal.parentElement !== document.body) {
-				document.body.appendChild(modal);
-			}
-			return modal;
-		}
-
-		function getDialog() {
-			return getModal()?.querySelector(".announcement-dialog");
-		}
-
-		function updateUnreadState() {
-			const unread = !isRead();
-			document.getElementById(DOT_ID)?.toggleAttribute("hidden", !unread);
-			document.dispatchEvent(
-				new CustomEvent(STATE_EVENT, {
-					detail: { id: announcementId, unread },
-				}),
-			);
-		}
-
-		function openAnnouncementModal() {
-			const modal = ensureModalRoot();
-			const dialog = getDialog();
-			if (!modal || !dialog) {
-				return;
-			}
-			modal.hidden = false;
-			modal.setAttribute("aria-hidden", "false");
-			requestAnimationFrame(() => {
-				dialog.focus();
-			});
-		}
-
-		function closeAnnouncementModal({ markRead = false } = {}) {
-			const modal = ensureModalRoot();
-			if (markRead) {
-				writeStoredId(announcementId);
-			}
-			if (modal) {
-				const wasOpen = !modal.hidden;
-				modal.hidden = true;
-				modal.setAttribute("aria-hidden", "true");
-				if (wasOpen) document.getElementById(ENTRY_ID)?.focus();
-			}
-			updateUnreadState();
-		}
-
-		function bindAnnouncementControls() {
-			const entry = document.getElementById(ENTRY_ID);
-			if (entry && entry.dataset.bound !== "true") {
-				entry.dataset.bound = "true";
-				entry.addEventListener("click", openAnnouncementModal);
-			}
-
-			const modal = ensureModalRoot();
-			if (modal && modal.dataset.bound !== "true") {
-				modal.dataset.bound = "true";
-				modal.addEventListener("click", (event) => {
-					const target = event.target;
-					if (!(target instanceof Element)) {
-						return;
-					}
-					if (target.closest("[data-announcement-confirm]")) {
-						closeAnnouncementModal({ markRead: true });
-						return;
-					}
-					if (target.closest("[data-announcement-close]")) {
-						closeAnnouncementModal({ markRead: true });
-					}
-				});
-			}
-			updateUnreadState();
-		}
-
-		function maybeAutoOpen() {
-			// Keep first visits focused on the page; the unread dot still points to this notice.
-			bindAnnouncementControls();
-		}
-
-		document.addEventListener("keydown", (event) => {
-			if (event.key === "Escape" && getModal()?.hidden === false) {
-				closeAnnouncementModal({ markRead: true });
+	function bindAnnouncement() {
+		const modal = getModal();
+		const entry = document.getElementById("announcement-entry");
+		if (!entry || !modal || modal.dataset.bound) { return; }
+		modal.dataset.bound = "true";
+		entry.addEventListener("click", openAnnouncement);
+		modal.addEventListener("cancel", event => {
+			event.preventDefault();
+			markRead();
+		});
+		modal.addEventListener("click", event => {
+			// All visible content is inside the wrapper. Only backdrop clicks target the dialog itself.
+			const target = event.target;
+			if (target === modal || (target instanceof Element && target.closest("[data-announcement-close], [data-announcement-confirm]"))) {
+				markRead();
 			}
 		});
+		updateUnreadState();
+	}
 
-		document.addEventListener("mizuki:page:loaded", bindAnnouncementControls);
-		document.addEventListener("astro:after-swap", bindAnnouncementControls);
-		document.addEventListener("DOMContentLoaded", maybeAutoOpen, { once: true });
-		if (document.readyState !== "loading") {
-			maybeAutoOpen();
-		}
-
-		window.sayoriAnnouncement = {
-			open: openAnnouncementModal,
-			close: closeAnnouncementModal,
-			markRead() {
-				closeAnnouncementModal({ markRead: true });
-			},
-			getUnread() {
-				return !isRead();
-			},
-		};
-	})();
+	if (!window.sayoriAnnouncement) {
+		window.sayoriAnnouncement = { open: openAnnouncement, close: closeAnnouncement, markRead, getUnread };
+		document.addEventListener("astro:page-load", bindAnnouncement);
+		document.addEventListener("mizuki:page:loaded", bindAnnouncement);
+		document.addEventListener("astro:before-swap", () => getModal()?.close());
+		bindAnnouncement();
+	}
 </script>

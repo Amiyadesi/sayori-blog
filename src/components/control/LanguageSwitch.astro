@@ -1,4 +1,5 @@
 ---
+import { navigationLabels } from "@i18n/navigation";
 import { blogLocales, coreLocales, localizedReadingRoutes } from "@utils/blog-locales.mjs";
 import { localizedPath, SITE_LOCALE, stripLocalePrefix } from "@utils/site-locale";
 
@@ -15,7 +16,7 @@ const { article = false } = Astro.props as { article?: boolean };
 			class="transition link text-[var(--primary)] font-medium bg-transparent border-0 cursor-pointer"
 			data-language-switch
 			data-article-switch={article ? "true" : undefined}
-			aria-label="Language"
+			aria-label={navigationLabels[SITE_LOCALE].language}
 		>
 			{locales.map(({ id, name, hreflang }, index) => (
 				<option value={localizedPath(index < coreLocales.length || localizedReadingRoutes.includes(currentPath) || currentPath.startsWith("/posts/") ? currentPath : "/", id)} data-locale={id} data-hreflang={hreflang} lang={id} selected={id === SITE_LOCALE}>
@@ -29,11 +30,11 @@ const { article = false } = Astro.props as { article?: boolean };
 <script>
 	import { navigate } from "astro:transitions/client";
 	function setupLanguageSwitch() {
-		if (Reflect.get(window, "__sayoriLanguageBound")) return;
+		if (Reflect.get(window, "__sayoriLanguageBound")) { return; }
 		Reflect.set(window, "__sayoriLanguageBound", true);
 		document.addEventListener("change", (event) => {
 			const select = event.target;
-			if (!(select instanceof HTMLSelectElement) || !select.matches("[data-language-switch]")) return;
+			if (!(select instanceof HTMLSelectElement) || !select.matches("[data-language-switch]")) { return; }
 			const option = select.selectedOptions[0];
 			const locale = option?.dataset.locale || "en";
 			try { localStorage.setItem("sayori-blog-locale", locale); } catch { /* Navigation still works. */ }
