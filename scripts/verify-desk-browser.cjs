@@ -5,9 +5,48 @@ const path = require("node:path");
 const { chromium } = require("playwright");
 
 const origin = "http://127.0.0.1:4818";
-const root = path.resolve("dist");
+const root = path.resolve(process.env.REVIEW_DIST || "dist");
 const screenshots = path.resolve(".codex-tmp/desk-review");
 const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+
+async function reviewDiary(page, capture) {
+	const { coreLocales } = await import("../src/utils/blog-locales.mjs");
+	for (const { id, base } of coreLocales) {
+		const home = origin + (base ? "/" + base + "/" : "/");
+		for (const width of [1440, 390, 320]) {
+			await page.setViewportSize({ width, height: width === 320 ? 700 : 900 });
+			await page.goto(home);
+			await page.evaluate(() => document.fonts.ready);
+			const lines = await page.locator("h1").evaluate((heading) => {
+				const range = document.createRange();
+				range.selectNodeContents(heading);
+				return range.getClientRects().length;
+			});
+			assert.equal(lines, 1, `${id} title wraps at ${width}px`);
+			await capture(`diary-${id}-${width}`);
+		}
+		await page.locator(".sayori-diary-links a").first().click();
+		await page.waitForURL(home + "#diary-stream-title");
+		await page.locator(".sayori-diary-sheet h3 a").first().click();
+		await page.waitForURL(home + "posts/sayori-diary/**");
+		await page.locator(".sayori-diary-article h1").waitFor();
+		await page.locator("html:not([aria-busy='true'])").waitFor();
+		await capture("diary-entry-" + id);
+		assert.equal(await page.locator(".sayori-diary-return a").first().evaluate((a) => a.href), home);
+		const translation = page.locator("[data-language-switch]");
+		const target = await translation.locator("option:not(:checked)").first().getAttribute("value");
+		await translation.selectOption(target);
+		await page.waitForURL(origin + target);
+		await page.locator(".sayori-diary-article h1").waitFor();
+		await page.goto(home + "friends/", { waitUntil: "networkidle" });
+		await capture("diary-friends-" + id);
+		assert.ok(await page.locator(".sayori-diary-friends-copy pre").evaluateAll(
+			(blocks) => blocks.every((block) => block.scrollWidth <= block.clientWidth)), id + " application text");
+		await page.locator(".sayori-diary-links a").first().click();
+		await page.waitForURL(home);
+		console.log("Reviewed", id, "diary, entry, language switch and friends");
+	}
+}
 
 async function review() {
 	const { blogLocales } = await import("../src/utils/blog-locales.mjs");
@@ -33,6 +72,8 @@ async function review() {
 			return route.fulfill({ path: file });
 		});
 		async function capture(name) {
+			await page.waitForLoadState("load");
+			await page.evaluate(() => document.fonts.ready);
 			await page.screenshot({ path: path.join(screenshots, name + ".png") });
 			assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name);
 			if (!await page.evaluate(() => Boolean(window.axe))) {
@@ -40,9 +81,15 @@ async function review() {
 			}
 			const issues = await page.evaluate(async (tags) => {
 				const { violations } = await window.axe.run(document, { runOnly: { type: "tag", values: tags } });
-				return violations.map(({ id, nodes }) => [id, nodes.map((node) => node.target)]);
+				return violations.map(({ id, nodes }) => [id, nodes.map((node) => [node.target, node.failureSummary])]);
 			}, tags);
 			if (issues.length) errors.push({ name, issues });
+		}
+
+		if (process.env.SITE_VARIANT === "sayori-diary") {
+			await reviewDiary(page, capture);
+			assert.deepEqual(errors, []);
+			return;
 		}
 
 		const click = (selector) => page.locator(selector).first().click();

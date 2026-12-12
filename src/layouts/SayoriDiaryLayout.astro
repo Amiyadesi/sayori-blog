@@ -59,7 +59,7 @@ const resolvedOgImage = ogImageUrl.startsWith("http")
 		<div class="sayori-diary-canvas">
 			<slot />
 			<nav class="sayori-diary-return" aria-label={isEnglishSite ? "Related sites" : "相关站点"}>
-				{setOGTypeArticle && <a href={url("/")}>{isEnglishSite ? "Back to the notebook" : "回到日记本"}</a>}
+				<a href={url("/")}>{isEnglishSite ? "Diary home" : "日记首页"}</a>
 				<a href={`https://sayori.org${url("/")}`}>{isEnglishSite ? "Amiya_desi’s homepage" : "Amiya_desi 的主页"}</a>
 				<a href={`https://blog.sayori.org${url("/")}`}>{isEnglishSite ? "Amiya’s Desk" : "Amiya 的书桌"}</a>
 			</nav>

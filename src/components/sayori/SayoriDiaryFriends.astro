@@ -237,8 +237,12 @@ const copy = isEnglishSite
 		color: var(--sayori-muted);
 	}
 
-	.sayori-diary-friends-copy :global(pre) {
-		white-space: pre-wrap;
+	/* Allow Expressive Code’s application template to wrap on narrow screens. */
+	.sayori-diary-friends-copy :global(.expressive-code pre.wrap code),
+	.sayori-diary-friends-copy :global(.expressive-code pre.wrap .ec-line .code) {
+		box-sizing: border-box;
+		min-width: 0;
+		max-width: 100%;
 		overflow-wrap: anywhere;
 	}
 
