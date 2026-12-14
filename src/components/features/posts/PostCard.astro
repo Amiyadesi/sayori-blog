@@ -10,10 +10,14 @@ if (!entry && !note) throw new Error("PostCard requires an entry or a build note
 const { title, published, category, description, hideHomeContent, password, pinned } = entry ? entry.data : { ...note!, category: "", pinned: false, hideHomeContent: false, password: "" };
 const rendered = entry ? await render(entry) : undefined;
 const excerpt = getPostHomeContent({ description, hideHomeContent, password }, rendered?.remarkPluginFrontmatter.excerpt || "");
+// Each category keeps the same soft colour everywhere, picked from its name so new categories need no setup.
+// The hues are spread out (green, terracotta, blue, ochre, rose, violet, teal) so neighbouring rows stay easy to tell apart.
+const categoryHues = [150, 18, 210, 42, 330, 270, 180];
+const categoryHue = category ? categoryHues[[...category].reduce((hash, char) => (hash * 31 + char.codePointAt(0)!) % 9973, 7) % categoryHues.length] : 0;
 const date = note ? published.toLocaleDateString("sv-SE", { timeZone: "Asia/Shanghai" }) : published.toISOString().slice(0, 10);
 ---
-<article class:list={["post-row", className]} style={style}>
+<article class:list={["post-row", pinned && "post-row-pinned", className]} style={style}>
 	<h2><a href={entry ? getPostUrl(entry) : note!.href}>{title}</a>{pinned && <span class="post-pinned">{isEnglishSite ? "Pinned" : "置顶"}</span>}</h2>
 	{excerpt && <p class="post-excerpt">{excerpt}</p>}
-	<div class="post-row-meta"><time datetime={date}>{date}</time>{category && <><span aria-hidden="true">·</span><a href={url("/archive/") + "?category=" + encodeURIComponent(category)}>{category}</a></>}</div>
+	<div class="post-row-meta"><time datetime={date}>{date}</time>{category && <><span aria-hidden="true">·</span><a class="post-category" style={`--category-hue: ${categoryHue}`} href={url("/archive/") + "?category=" + encodeURIComponent(category)}>{category}</a></>}</div>
 </article>
