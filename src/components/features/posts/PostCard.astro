@@ -16,7 +16,7 @@ const categoryHues = [150, 18, 210, 42, 330, 270, 180];
 const categoryHue = category ? categoryHues[[...category].reduce((hash, char) => (hash * 31 + char.codePointAt(0)!) % 9973, 7) % categoryHues.length] : 0;
 const date = note ? published.toLocaleDateString("sv-SE", { timeZone: "Asia/Shanghai" }) : published.toISOString().slice(0, 10);
 ---
-<article class:list={["post-row", pinned && "post-row-pinned", className]} style={style}>
+<article class:list={["post-row", className]} style={style}>
 	<h2><a href={entry ? getPostUrl(entry) : note!.href}>{title}</a>{pinned && <span class="post-pinned">{isEnglishSite ? "Pinned" : "置顶"}</span>}</h2>
 	{excerpt && <p class="post-excerpt">{excerpt}</p>}
 	<div class="post-row-meta"><time datetime={date}>{date}</time>{category && <><span aria-hidden="true">·</span><a class="post-category" style={`--category-hue: ${categoryHue}`} href={url("/archive/") + "?category=" + encodeURIComponent(category)}>{category}</a></>}</div>
