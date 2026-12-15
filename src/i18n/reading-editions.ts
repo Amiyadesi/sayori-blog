@@ -58,3 +58,16 @@ export const [articleNode, randomArticle] = {
 	de: ["Gartenknoten", "Zufälliger Beitrag"],
 	"pt-BR": ["Nó do jardim", "Artigo aleatório"],
 }[SITE_LOCALE];
+
+// Label beside the article's own language picker, which lists only the editions this post has.
+export const articleEditions = {
+	"zh-CN": "本文版本",
+	"zh-Hant": "本文版本",
+	en: "This post in",
+	ja: "この記事の言語",
+	fr: "Cet article en",
+	ko: "이 글의 언어",
+	es: "Este artículo en",
+	de: "Dieser Beitrag auf",
+	"pt-BR": "Este texto em",
+}[SITE_LOCALE];

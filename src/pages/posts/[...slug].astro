@@ -28,7 +28,7 @@ import {
 	toCanonicalGardenSlug,
 } from "@utils/garden-utils";
 import "@/styles/garden.css";
-import { jumpToComments, readingCopy } from "../../i18n/reading-editions";
+import { articleEditions, jumpToComments, readingCopy } from "../../i18n/reading-editions";
 import { buildPostPaths } from "@utils/post-url";
 import {
 	getFileDirFromPath,
@@ -339,7 +339,10 @@ const jsonLd = {
 						/>
 					</div>
 				</div>
-				<LanguageSwitch article />
+				<label class="article-edition-switch">
+					<span>{articleEditions}</span>
+					<LanguageSwitch article />
+				</label>
 			</div>
 
 			<h1 id="post-title" data-pagefind-body data-pagefind-weight="10" data-pagefind-meta="title" class="mb-5">{entry.data.title}</h1>
