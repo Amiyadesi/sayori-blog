@@ -1,93 +1,79 @@
 ---
-import { Icon } from "astro-icon/components";
-
-import I18nKey from "../i18n/i18nKey";
-import { i18n } from "../i18n/translation";
+import { Image } from "astro:assets";
+import PostCard from "@components/features/posts/PostCard.astro";
+import notebook from "../../public/assets/home/amiya-desk.webp";
 import MainGridLayout from "../layouts/MainGridLayout.astro";
+import { dedupePostsByUrl, getSortedPosts, isHomeListPost } from "../utils/content-utils";
+import { getGardenUrl } from "../utils/garden-utils";
+import { isExtraLocale, SITE_LOCALE } from "../utils/site-locale";
+import { url } from "../utils/url-utils";
+
+// A few recent posts give a lost visitor somewhere to go besides "back".
+const recentPosts = dedupePostsByUrl((await getSortedPosts()).filter(isHomeListPost)).slice(0, 3);
+
+const copy = {
+	"zh-CN": { title: "这一页不在书桌上。", lead: "可能被我收进抽屉了，也可能是链接写错了。", sought: "你要找的是", home: "回到书桌", archive: "翻翻全部归档", garden: "去花园逛逛", guestbook: "链接坏了？留言告诉我", recent: "要不先看看最近写的" },
+	"zh-Hant": { title: "這一頁不在書桌上。", lead: "可能被我收進抽屜了，也可能是連結寫錯了。", sought: "你要找的是", home: "回到書桌", archive: "翻翻全部歸檔", garden: "去花園逛逛", guestbook: "連結壞了？留言告訴我", recent: "要不先看看最近寫的" },
+	en: { title: "This page isn’t on my desk.", lead: "Maybe I put it away in a drawer, or the link is wrong.", sought: "You were looking for", home: "Back to the desk", archive: "Browse the archive", garden: "Wander the garden", guestbook: "Broken link? Tell me on the guestbook", recent: "Something I wrote recently" },
+	ja: { title: "このページは机の上にありません。", lead: "引き出しにしまったのか、リンクが間違っているのかもしれません。", sought: "探していたページ", home: "机に戻る", archive: "アーカイブを見る", garden: "", guestbook: "リンク切れならゲストブックへ", recent: "最近書いたもの" },
+	ko: { title: "이 페이지는 책상 위에 없어요.", lead: "서랍에 넣어 두었거나 링크가 잘못됐을 수 있어요.", sought: "찾던 주소", home: "책상으로 돌아가기", archive: "전체 글 보기", garden: "", guestbook: "링크가 깨졌다면 방명록에 알려 주세요", recent: "최근에 쓴 글" },
+	fr: { title: "Cette page n’est pas sur mon bureau.", lead: "Je l’ai peut-être rangée dans un tiroir, ou le lien est erroné.", sought: "Vous cherchiez", home: "Retour au bureau", archive: "Parcourir les archives", garden: "", guestbook: "Lien cassé ? Dites-le-moi dans le livre d’or", recent: "Écrit récemment" },
+	es: { title: "Esta página no está en mi escritorio.", lead: "Quizá la guardé en un cajón, o el enlace está mal.", sought: "Buscabas", home: "Volver al escritorio", archive: "Ver el archivo", garden: "", guestbook: "¿Enlace roto? Avísame en el libro de visitas", recent: "Escrito hace poco" },
+	de: { title: "Diese Seite liegt nicht auf meinem Schreibtisch.", lead: "Vielleicht habe ich sie in eine Schublade gelegt, oder der Link ist falsch.", sought: "Gesucht war", home: "Zurück zum Schreibtisch", archive: "Im Archiv stöbern", garden: "", guestbook: "Link kaputt? Sag es mir im Gästebuch", recent: "Kürzlich geschrieben" },
+	"pt-BR": { title: "Esta página não está na minha mesa.", lead: "Talvez eu a tenha guardado numa gaveta, ou o link está errado.", sought: "Você procurava", home: "Voltar à mesa", archive: "Ver o arquivo", garden: "", guestbook: "Link quebrado? Me avise no livro de visitas", recent: "Escrito recentemente" },
+}[SITE_LOCALE];
+// The guestbook and the garden only exist in the three core editions.
+const guestbookUrl = isExtraLocale ? "https://blog.sayori.org/en/guestbook/" : url("/guestbook/");
 ---
 
-<MainGridLayout
-	title={i18n(I18nKey.notFound)}
-	description={i18n(I18nKey.notFoundDescription)}
->
-	<!-- 引入右侧边栏布局管理器 -->
-	<div
-		class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative min-h-96"
-	>
-		<div
-			class="card-base z-10 px-9 py-12 relative w-full flex flex-col items-center justify-center text-center"
-		>
-			<!-- 404 大号数字 -->
-			<div
-				class="text-8xl md:text-9xl font-bold text-[var(--primary)] opacity-20 mb-4"
-			>
-				{i18n(I18nKey.notFound)}
-			</div>
-
-			<!-- 404 图标 -->
-			<div class="mb-6">
-				<Icon
-					name="material-symbols:error-outline"
-					class="text-6xl text-[var(--primary)]"
-				/>
-			</div>
-
-			<!-- 标题 -->
-			<h1 class="text-3xl md:text-4xl font-bold mb-4 text-90">
-				{i18n(I18nKey.notFoundTitle)}
-			</h1>
-
-			<!-- 描述 -->
-			<p class="text-lg text-75 mb-8 max-w-md">
-				{i18n(I18nKey.notFoundDescription)}
-			</p>
-
-			<!-- 返回首页按钮 -->
-			<a
-				href="/"
-				class="inline-flex items-center gap-2 px-6 py-3 bg-[var(--primary)] text-white rounded-[var(--radius-large)] hover:opacity-95 transition-colors transition-transform duration-200 font-medium"
-			>
-				<Icon name="material-symbols:home" class="text-xl" />
-				{i18n(I18nKey.backToHome)}
-			</a>
-
-			<!-- 装饰性元素 -->
-			<div class="absolute top-4 left-4 opacity-10">
-				<Icon
-					name="material-symbols:sentiment-sad"
-					class="text-4xl text-[var(--primary)]"
-				/>
-			</div>
-			<div class="absolute bottom-4 right-4 opacity-10">
-				<Icon
-					name="material-symbols:search-off"
-					class="text-4xl text-[var(--primary)]"
-				/>
-			</div>
+<MainGridLayout title={copy.title.replace(/[。.]$/, "")} description={copy.lead}>
+	<section class="lost-desk">
+		<div class="lost-copy">
+			<p class="desk-eyebrow">404 · NOT ON THIS DESK</p>
+			<h1>{copy.title}</h1>
+			<p class="lost-lead">{copy.lead}</p>
+			<p class="lost-sought" hidden>{copy.sought} <code data-lost-path></code></p>
+			<nav class="lost-links" aria-label={copy.home}>
+				<a href={url("/")}>{copy.home} <span aria-hidden="true">→</span></a>
+				<a href={url("/archive/")}>{copy.archive} <span aria-hidden="true">→</span></a>
+				{copy.garden && <a href={getGardenUrl()}>{copy.garden} <span aria-hidden="true">↗</span></a>}
+				<a href={guestbookUrl}>{copy.guestbook} <span aria-hidden="true">→</span></a>
+			</nav>
 		</div>
-	</div>
+		<div class="desk-note lost-note"><Image src={notebook} width={144} height={144} widths={[144, 256]} sizes="144px" format="webp" alt="" loading="eager" /><span>page 404.</span></div>
+	</section>
+	{recentPosts.length > 0 && <>
+		<div class="latest-heading"><h2>{copy.recent}</h2></div>
+		<div>{recentPosts.map((entry) => <PostCard entry={entry} />)}</div>
+	</>}
+	<script is:inline>
+		(() => {
+			const code = document.querySelector("[data-lost-path]");
+			if (!code) return;
+			let path = location.pathname + location.search;
+			try { path = decodeURI(path); } catch { /* Keep the raw path. */ }
+			code.textContent = path.length > 64 ? `${path.slice(0, 61)}…` : path;
+			code.parentElement.hidden = false;
+		})();
+	</script>
 </MainGridLayout>
 
 <style>
-	/* 添加一些动画效果 */
-	.card-base {
-		animation: fadeInUp 0.6s ease-out;
-	}
-
-	@keyframes fadeInUp {
-		from {
-			opacity: 0;
-			transform: translateY(30px);
-		}
-		to {
-			opacity: 1;
-			transform: translateY(0);
-		}
-	}
-
-	/* 按钮悬停效果 */
-	a:hover {
-		transform: translateY(-2px);
-		box-shadow: 0 4px 12px rgba(var(--primary-rgb), 0.3);
+	.lost-desk { display: flex; align-items: center; gap: 2rem; padding: .8rem 0 2rem; border-bottom: 1px solid var(--line-divider); }
+	.lost-copy { min-width: 0; }
+	.lost-copy h1 { margin: .25rem 0 .7rem; font-size: clamp(1.7rem, 4vw, 2.4rem); font-weight: 650; letter-spacing: -.03em; line-height: 1.4; text-wrap: balance; }
+	.lost-lead { color: var(--text-50); font-size: .96rem; line-height: 1.9; }
+	.lost-sought { margin-top: .35rem; color: var(--text-50); font-size: .85rem; overflow-wrap: anywhere; }
+	.lost-sought code { font-family: inherit; color: var(--text-90); text-decoration: line-through wavy color-mix(in srgb, var(--accent) 70%, transparent); text-decoration-thickness: 1.5px; }
+	.lost-links { display: flex; flex-wrap: wrap; gap: .7rem 1.8rem; margin-top: 1.4rem; font-size: .9rem; }
+	.lost-links a { color: var(--text-90); }
+	.lost-links a:hover { color: var(--primary); }
+	.lost-links span { margin-left: .3rem; color: var(--accent); }
+	.lost-note { flex-shrink: 0; transform: rotate(-5deg); }
+	:global(:lang(ja)) .lost-desk { word-break: auto-phrase; }
+	@media (max-width: 640px) {
+		.lost-desk { flex-direction: column-reverse; align-items: flex-start; gap: 1rem; }
+		.lost-note { flex-basis: auto; margin: 0; }
+		.lost-note :global(img) { width: 112px; height: 112px; }
 	}
 </style>
