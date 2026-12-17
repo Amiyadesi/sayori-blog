@@ -435,8 +435,13 @@ function toIsoDate(value?: Date | string) {
 				const width = localStorage.getItem("desk-reading-width");
 				if (width === "narrow" || width === "wide") root.dataset.readingWidth = width;
 			} catch (error) { console.warn("Reading width unavailable", error); }
+			try {
+				if (localStorage.getItem("desk-music-track-collapsed") === "1") root.dataset.musicCollapsed = "true";
+			} catch (error) { console.warn("Music card layout unavailable", error); }
 			document.addEventListener("astro:before-swap", ({ newDocument }) => {
 				newDocument.documentElement.dataset.readingWidth = root.dataset.readingWidth;
+				if (root.dataset.musicCollapsed === "true") newDocument.documentElement.dataset.musicCollapsed = "true";
+				else delete newDocument.documentElement.dataset.musicCollapsed;
 			});
 			try {
 				if (performance.getEntriesByType("navigation")[0]?.type === "reload") sessionStorage.removeItem("desk-tod");

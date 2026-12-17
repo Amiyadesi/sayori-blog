@@ -1,21 +1,34 @@
 /// <reference types="mdast" />
 import { h, s } from "hastscript";
+import { getMusicTrackCopy } from "../i18n/music-track.mjs";
 import { getBuildLocale } from "../utils/blog-locales.mjs";
-
-const [play, pause, loading, mute, volume, progress] = {
-	"zh-CN": ["播放", "暂停", "加载中", "静音", "调整音量", "调整播放进度"],
-	"zh-Hant": ["播放", "暫停", "載入中", "靜音", "調整音量", "調整播放進度"],
-	en: ["Play", "Pause", "Loading", "Mute", "Volume", "Playback position"],
-	ja: ["再生", "一時停止", "読み込み中", "ミュート", "音量", "再生位置"],
-	fr: ["Lire", "Mettre en pause", "Chargement", "Couper le son", "Volume", "Position de lecture"],
-	ko: ["재생", "일시정지", "불러오는 중", "음소거", "음량", "재생 위치"],
-	es: ["Reproducir", "Pausar", "Cargando", "Silenciar", "Volumen", "Posición de reproducción"],
-	de: ["Abspielen", "Pausieren", "Lädt", "Stummschalten", "Lautstärke", "Wiedergabeposition"],
-	"pt-BR": ["Reproduzir", "Pausar", "Carregando", "Silenciar", "Volume", "Posição de reprodução"],
-}[getBuildLocale(process.env.SITE_LANG).id];
 
 function textOrEmpty(value) {
 	return typeof value === "string" ? value.trim() : "";
+}
+
+/**
+ * @param {number} size
+ * @param {import('hast').ElementContent[]} children
+ * @param {Record<string, string | number>} [extra]
+ */
+function lineIcon(size, children, extra = {}) {
+	return s(
+		"svg",
+		{
+			width: size,
+			height: size,
+			viewBox: "0 0 24 24",
+			fill: "none",
+			stroke: "currentColor",
+			strokeWidth: 1.8,
+			strokeLinecap: "round",
+			strokeLinejoin: "round",
+			"aria-hidden": "true",
+			...extra,
+		},
+		children,
+	);
 }
 
 /**
@@ -46,13 +59,19 @@ export function MusicTrackComponent(properties, children) {
 		);
 	}
 
+	const copy = getMusicTrackCopy(getBuildLocale(process.env.SITE_LANG).id);
+
 	return h(
 		"div",
 		{
-			class: "music-track-card no-styling paper-note paper-note-plain paper-tape",
+			class: "music-track-card no-styling",
+			role: "region",
+			"aria-label": `${copy.region} ${title}`,
+			tabindex: "-1",
 			"data-music-track": "",
-			"data-paper-tear": "drop",
 			"data-state": "idle",
+			"data-loop": "false",
+			"data-muted": "false",
 			"data-title": title,
 			"data-artist": artist,
 			...(cover ? { "data-cover": cover } : {}),
@@ -61,68 +80,204 @@ export function MusicTrackComponent(properties, children) {
 			...(link ? { "data-link": link } : {}),
 		},
 		[
-			cover
-				? h("img", {
-						class: "music-track-cover",
-						src: cover,
-						alt: "",
-						sizes: "44px",
-						loading: "lazy",
-						decoding: "async",
-					})
-				: h("span", { class: "music-track-cover", "aria-hidden": "true" }, "♫"),
-			h("div", { class: "music-track-meta" }, [
-				h("div", { class: "music-track-title" }, title),
-				h("div", { class: "music-track-artist" }, artist),
-				h("div", { class: "music-track-volume" }, [
-					h("button", {
-						type: "button",
-						"data-music-track-volume-toggle": "",
-						"aria-label": mute,
-						"aria-pressed": "false",
-					}, [
-						s("svg", {
-							width: 17, height: 17, viewBox: "0 0 24 24",
-							fill: "none", stroke: "currentColor", strokeWidth: 1.8,
-							strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true",
-						}, [
-							s("path", { d: "M3 9h4l5-5v16l-5-5H3Z" }),
-							s("path", { class: "sound-on", d: "M16 8q3 4 0 8m3-11q6 7 0 14" }),
-							s("path", { class: "sound-off", d: "m16 9 6 6m0-6-6 6" }),
+			h(
+				"button",
+				{
+					type: "button",
+					class: "music-track-pill",
+					"data-music-track-expand": "",
+					"aria-expanded": "false",
+					"aria-label": `${copy.expand} ${title}`,
+					title: copy.expand,
+				},
+				[
+					h("span", { class: "music-track-pill-icon", "aria-hidden": "true" }, [
+						lineIcon(
+							14,
+							[
+								s("path", { d: "M9 18V6l11-2v12" }),
+								s("circle", { cx: 6.5, cy: 18, r: 2.5 }),
+								s("circle", { cx: 17.5, cy: 16, r: 2.5 }),
+							],
+							{ class: "music-track-note" },
+						),
+						h("span", { class: "music-track-eq" }, [
+							h("i"),
+							h("i"),
+							h("i"),
 						]),
 					]),
-					h("input", {
-						type: "range",
-						max: 100,
-						value: 70,
-						"data-music-track-volume-slider": "",
-						"aria-label": volume,
-					}),
+					h("span", { class: "music-track-pill-title" }, title),
+				],
+			),
+			h("div", { class: "music-track-body" }, [
+				h(
+					"button",
+					{
+						type: "button",
+						class: cover ? "music-track-play has-cover" : "music-track-play",
+						"data-music-track-play": "",
+						"data-idle": copy.play,
+						"data-playing": copy.pause,
+						"data-loading": copy.loading,
+						"aria-label": `${copy.play} ${title}`,
+						title: copy.play,
+					},
+					[
+						...(cover
+							? [
+									h("img", {
+										class: "music-track-cover",
+										src: cover,
+										alt: "",
+										sizes: "34px",
+										loading: "lazy",
+										decoding: "async",
+									}),
+								]
+							: []),
+						lineIcon(
+							16,
+							[
+								s("path", { class: "play", d: "M7.5 5.5v13l11-6.5Z" }),
+								s("path", { class: "pause", d: "M8.5 5.5v13M15.5 5.5v13" }),
+								s("path", {
+									class: "loading",
+									d: "M6 12h.01M12 12h.01M18 12h.01",
+									strokeWidth: 2.6,
+								}),
+							],
+							{ strokeWidth: 1.9 },
+						),
+					],
+				),
+				h("div", { class: "music-track-info" }, [
+					h("div", { class: "music-track-title", title }, title),
+					h("div", { class: "music-track-artist", title: artist }, artist),
 				]),
 				h("div", { class: "music-track-seek" }, [
 					h("input", {
 						type: "range",
+						min: 0,
+						max: 100,
+						step: 1,
 						value: 0,
 						disabled: true,
 						"data-music-track-progress-slider": "",
-						"aria-label": progress,
+						"aria-label": copy.progress,
 					}),
 					h("span", { class: "music-track-time" }, "0:00 / --:--"),
 				]),
-			]),
-			h("button", {
-				type: "button",
-				class: "music-track-play",
-				"data-music-track-play": "",
-				"data-idle": play,
-				"data-playing": pause,
-				"data-loading": loading,
-				"aria-label": `${play} ${title}`,
-			}, [
-				s("svg", { width: 18, height: 18, viewBox: "0 0 24 24", fill: "currentColor", "aria-hidden": "true" }, [
-					s("path", { class: "play", d: "M6 3 21 12 6 21Z" }),
-					s("path", { class: "pause", d: "M5 4h5v16H5zm9 0h5v16h-5z" }),
-					s("path", { class: "loading", d: "M2 10h4v4H2zm8 0h4v4h-4zm8 0h4v4h-4z" }),
+				h("div", { class: "music-track-actions" }, [
+					h(
+						"button",
+						{
+							type: "button",
+							class: "music-track-btn music-track-loop",
+							"data-music-track-loop": "",
+							"aria-label": copy.loop,
+							"aria-pressed": "false",
+							title: copy.loop,
+						},
+						[
+							lineIcon(15, [
+								s("path", { d: "M17 3l3 3-3 3" }),
+								s("path", { d: "M4 11V9a3 3 0 0 1 3-3h13" }),
+								s("path", { d: "M7 21l-3-3 3-3" }),
+								s("path", { d: "M20 13v2a3 3 0 0 1-3 3H4" }),
+								s("path", { d: "M11 10.5 12.2 9.5v5" }),
+							]),
+						],
+					),
+					h("div", { class: "music-track-volume", "data-open": "false" }, [
+						h(
+							"button",
+							{
+								type: "button",
+								class: "music-track-btn music-track-volume-trigger",
+								"data-music-track-volume-trigger": "",
+								"aria-label": copy.volumeTrigger,
+								"aria-expanded": "false",
+								"aria-haspopup": "true",
+								title: copy.volumeTrigger,
+							},
+							[
+								lineIcon(15, [
+									s("path", { d: "M3 9.5h4l5-4.5v14l-5-4.5H3Z" }),
+									s("path", {
+										class: "sound-on",
+										d: "M15.8 8.8a4.8 4.8 0 0 1 0 6.4M18.6 6a8.6 8.6 0 0 1 0 12",
+									}),
+									s("path", {
+										class: "sound-off",
+										d: "m16 9.5 5 5m0-5-5 5",
+									}),
+								]),
+							],
+						),
+						h(
+							"div",
+							{
+								class: "music-track-volume-popover",
+								"data-music-track-volume-popover": "",
+								hidden: true,
+							},
+							[
+								h(
+									"button",
+									{
+										type: "button",
+										class: "music-track-btn music-track-mute",
+										"data-music-track-volume-toggle": "",
+										"data-mute": copy.mute,
+										"data-unmute": copy.unmute,
+										"aria-label": copy.mute,
+										"aria-pressed": "false",
+										title: copy.mute,
+									},
+									[
+										lineIcon(14, [
+											s("path", { d: "M3 9.5h4l5-4.5v14l-5-4.5H3Z" }),
+											s("path", {
+												class: "sound-on",
+												d: "M15.8 8.8a4.8 4.8 0 0 1 0 6.4",
+											}),
+											s("path", {
+												class: "sound-off",
+												d: "m16 9.5 5 5m0-5-5 5",
+											}),
+										]),
+									],
+								),
+								h("input", {
+									type: "range",
+									min: 0,
+									max: 100,
+									step: 1,
+									value: 70,
+									"data-music-track-volume-slider": "",
+									"aria-label": copy.volume,
+								}),
+							],
+						),
+					]),
+					h(
+						"button",
+						{
+							type: "button",
+							class: "music-track-btn music-track-collapse",
+							"data-music-track-collapse": "",
+							"aria-expanded": "true",
+							"aria-label": copy.collapse,
+							title: copy.collapse,
+						},
+						[
+							lineIcon(15, [
+								s("path", { d: "M15 9l5-5M15 9h4M15 9V5" }),
+								s("path", { d: "M9 15l-5 5M9 15H5M9 15v4" }),
+							]),
+						],
+					),
 				]),
 			]),
 		],

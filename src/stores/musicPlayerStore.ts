@@ -309,6 +309,7 @@ class MusicPlayerStore {
 
 		this.audio.volume = this.state.volume;
 		this.audio.muted = this.state.isMuted;
+		this.audio.loop = this.state.isRepeating === 1;
 
 		this.audio.addEventListener("play", () => {
 			this.claimPlayback();
@@ -437,6 +438,9 @@ class MusicPlayerStore {
 				this.audio.currentTime = 0;
 				this.audio.play().catch(() => {});
 			}
+		} else if (this.isCurrentSongTransient()) {
+			this.state.isPlaying = false;
+			this.broadcastState();
 		} else {
 			this.next(true);
 		}
@@ -707,9 +711,12 @@ class MusicPlayerStore {
 		}
 		this.state.willAutoPlay = autoPlay;
 		if (this.audio && !external.url) {
+			this.audio.pause();
+			this.state.isPlaying = false;
 			this.syncExternalFrame();
 			this.state.currentTime = 0;
 			this.state.duration = song.duration ?? 0;
+			this.audio.loop = this.state.isRepeating === 1;
 			if (audioSource) {
 				this.audio.src = audioSource;
 				this.audio.load();
@@ -925,17 +932,26 @@ class MusicPlayerStore {
 		this.resetShuffleQueue();
 		if (this.state.isShuffled) {
 			this.state.isRepeating = 0;
+			if (this.audio) {
+				this.audio.loop = false;
+			}
+		}
+		this.broadcastState();
+	}
+
+	setRepeatMode(mode: RepeatMode): void {
+		this.state.isRepeating = mode;
+		if (mode !== 0) {
+			this.state.isShuffled = false;
+		}
+		if (this.audio) {
+			this.audio.loop = mode === 1;
 		}
 		this.broadcastState();
 	}
 
 	toggleRepeat(): void {
-		this.state.isRepeating = ((this.state.isRepeating + 1) %
-			3) as RepeatMode;
-		if (this.state.isRepeating !== 0) {
-			this.state.isShuffled = false;
-		}
-		this.broadcastState();
+		this.setRepeatMode(((this.state.isRepeating + 1) % 3) as RepeatMode);
 	}
 
 	toggleMode(): void {
