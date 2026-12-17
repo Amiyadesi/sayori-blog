@@ -1,4 +1,8 @@
 .reading-shell { --reading-width: 78ch; max-width: var(--reading-width); font-size: 18px; position: relative; }
+@media (min-width: 920px) {
+	html[data-reading-width="narrow"]:not([data-p34-active]) .reading-shell { --reading-width: 60ch; }
+	html[data-reading-width="wide"]:not([data-p34-active]) .reading-shell { --reading-width: 53em; --side-card: 10rem; }
+}
 .desk-lite .desk-article { max-width: 72ch; font-size: 18px; margin-inline: auto; }
 .reading-shell main { min-width: 0; }
 .reading-shell #post-container { padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
@@ -97,9 +101,10 @@
 	#reading-toc nav a { display: block; min-height: 44px; }
 }
 @media (min-width: 1280px) {
-	.reading-shell { max-width: min(var(--reading-width), calc(100% - 32rem)); }
-	.reading-node { position: absolute; top: 0; right: calc(100% + 2.5rem); width: 12rem; height: 100%; }
-	.reading-toc { position: absolute; top: 0; left: calc(100% + 2.5rem); width: 12rem; height: 100%; }
+	.reading-shell { --side-card: 12rem; max-width: min(var(--reading-width), calc(100% - 2 * (var(--side-card) + 4rem))); }
+	.reading-node, .reading-toc { position: absolute; top: 0; width: var(--side-card); height: 100%; overflow-wrap: anywhere; }
+	.reading-node { right: calc(100% + 2.5rem); }
+	.reading-toc { left: calc(100% + 2.5rem); }
 	.reading-rail, .reading-node details { position: sticky; top: calc(var(--desk-header-height, 6rem) + 1rem); }
 	.reading-actions { position: static; display: grid; padding: .5rem 0; border: 0; border-top: 1px solid var(--line-divider); border-radius: 0; background: transparent; }
 	.reading-actions a { justify-content: flex-start; }

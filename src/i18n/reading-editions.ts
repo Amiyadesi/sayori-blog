@@ -72,6 +72,18 @@ export const articleEditions = {
 	"pt-BR": "Este texto em",
 }[SITE_LOCALE];
 
+export const [readingWidth, narrow, standard, wide] = {
+	"zh-CN": ["阅读宽度", "窄", "标准", "宽"],
+	"zh-Hant": ["閱讀寬度", "窄", "標準", "寬"],
+	en: ["Reading width", "Narrow", "Standard", "Wide"],
+	ja: ["本文の幅", "狭め", "標準", "広め"],
+	fr: ["Largeur de lecture", "Étroite", "Standard", "Large"],
+	ko: ["본문 너비", "좁게", "기본", "넓게"],
+	es: ["Ancho de lectura", "Estrecho", "Normal", "Ancho"],
+	de: ["Lesebreite", "Schmal", "Standard", "Breit"],
+	"pt-BR": ["Largura de leitura", "Estreita", "Padrão", "Larga"],
+}[SITE_LOCALE];
+
 export const [recentUpdates, changeTime, readingProgress, pencil, marginNote, returnToPlace] = {
 	"zh-CN": ["最近更新", "切换时段", "阅读进度", "铅笔", "这里后来改过。", "回到上次读到的地方"],
 	"zh-Hant": ["最近更新", "切換時段", "閱讀進度", "鉛筆", "這裡後來改過。", "回到上次讀到的地方"],

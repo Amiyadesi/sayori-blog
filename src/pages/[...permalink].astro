@@ -13,6 +13,7 @@ import LastModified from "@components/features/posts/LastModified.astro";
 import PostEngagement from "@components/features/posts/PostEngagement.astro";
 import PostTitle from "@components/features/posts/PostTitle.astro";
 import ReadingTools from "@components/features/posts/ReadingTools.astro";
+import ReadingWidth from "@components/features/posts/ReadingWidth.astro";
 import PostMeta from "@components/features/posts/PostMeta.astro";
 import PostNavigation from "@components/features/posts/PostNavigation.astro";
 import License from "@components/misc/License.astro";
@@ -257,7 +258,7 @@ const jsonLd = {
 		>
 			<!-- word count and reading time -->
 			<div
-				class="flex flex-row text-50 gap-5 mb-3 transition onload-animation"
+				class="flex flex-wrap items-center text-50 gap-5 mb-3 transition onload-animation"
 			>
 				<div class="flex flex-row items-center">
 					<div
@@ -290,6 +291,7 @@ const jsonLd = {
 						}
 					</div>
 				</div>
+				<ReadingWidth />
 			</div>
 
 			<PostTitle title={entry.data.title} />

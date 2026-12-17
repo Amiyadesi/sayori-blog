@@ -4,6 +4,7 @@ import LastModified from "@components/features/posts/LastModified.astro";
 import PostEngagement from "@components/features/posts/PostEngagement.astro";
 import PostTitle from "@components/features/posts/PostTitle.astro";
 import ReadingTools from "@components/features/posts/ReadingTools.astro";
+import ReadingWidth from "@components/features/posts/ReadingWidth.astro";
 import PostMeta from "@components/features/posts/PostMeta.astro";
 import PostNavigation from "@components/features/posts/PostNavigation.astro";
 import RandomPostJump from "@components/features/posts/RandomPostJump.astro";
@@ -345,6 +346,7 @@ const jsonLd = {
 					<span>{articleEditions}</span>
 					<LanguageSwitch article />
 				</label>
+				<ReadingWidth />
 			</div>
 
 			<PostTitle title={entry.data.title} />

@@ -28,40 +28,23 @@ const isDeskBlog = process.env.SITE_VARIANT !== "sayori-diary";
 		getCopyFeedbackMessages,
 	} from "@utils/copy-feedback";
 	function setupMarkdown() {
-	const scope = window as typeof window & { __sayoriMarkdownBound?: boolean };
+	const scope = window as typeof window & {
+		__sayoriMarkdownBound?: boolean;
+		__sayoriMusicPlayerStore?: typeof import("@/stores/musicPlayerStore").musicPlayerStore;
+	};
 	if (scope.__sayoriMarkdownBound) return;
 	scope.__sayoriMarkdownBound = true;
 
-	type TrackLike = {
-		title: string;
-		artist: string;
-		cover: string;
-		url: string;
-		netease?: string;
-		youtube?: string;
-	};
-
-	type MusicSidebarState = {
-		currentSong?: TrackLike;
-		isPlaying?: boolean;
-		isLoading?: boolean;
-		currentTime?: number;
-		duration?: number;
-		volume?: number;
-		isMuted?: boolean;
-	};
-
 	const MUSIC_CARD_SELECTOR = "[data-music-track]";
-	let musicStateBound = false;
 
-	function getCardTrack(card: HTMLElement): TrackLike {
+	function getCardTrack({ dataset }: HTMLElement) {
 		return {
-			title: card.dataset.title || "",
-			artist: card.dataset.artist || "",
-			cover: card.dataset.cover || "",
-			url: card.dataset.url || "",
-			netease: card.dataset.netease || "",
-			youtube: card.dataset.youtube || "",
+			title: dataset.title!,
+			artist: dataset.artist!,
+			cover: dataset.cover || "",
+			url: dataset.url || "",
+			netease: dataset.netease,
+			youtube: dataset.youtube,
 		};
 	}
 
@@ -75,212 +58,60 @@ const isDeskBlog = process.env.SITE_VARIANT !== "sayori-diary";
 		return `${minutes}:${String(rest).padStart(2, "0")}`;
 	}
 
-	function updateMusicCardState(
-		card: HTMLElement,
-		state: "idle" | "loading" | "playing",
-		playback?: {
-			currentTime?: number;
-			duration?: number;
-			volume?: number;
-			isMuted?: boolean;
-		},
-	) {
-		const isEnglish = document.documentElement.lang
-			.toLowerCase()
-			.startsWith("en");
+	function setPlayState(card: HTMLElement, state: "idle" | "loading" | "playing") {
 		card.dataset.state = state;
-		card.classList.toggle("is-loading", state === "loading");
-		card.classList.toggle("is-playing", state === "playing");
-		card.classList.toggle("is-muted", Boolean(playback?.isMuted));
-		const playLabel = card.querySelector<HTMLElement>(
-			".music-track-play-label",
-		);
-		const playIcon = card.querySelector<HTMLElement>(
-			".music-track-play-icon",
-		);
-		if (playLabel) {
-			playLabel.textContent =
-				state === "playing"
-					? isEnglish
-						? "Playing"
-						: "播放中"
-					: state === "loading"
-						? isEnglish
-							? "Loading"
-							: "加载"
-						: isEnglish
-							? "Play"
-							: "播放";
-		}
-		if (playIcon) {
-			playIcon.textContent = state === "playing" ? "Ⅱ" : "▶";
-		}
-
-		const currentTime = card.querySelector<HTMLElement>(
-			"[data-music-track-time]",
-		);
-		const duration = card.querySelector<HTMLElement>(
-			"[data-music-track-duration]",
-		);
-		const progress = card.querySelector<HTMLElement>(
-			"[data-music-track-progress]",
-		);
-		if (currentTime) {
-			currentTime.textContent = formatMusicTime(playback?.currentTime);
-		}
-		if (duration) {
-			duration.textContent =
-				playback?.duration && playback.duration > 0
-					? formatMusicTime(playback.duration)
-					: "--:--";
-		}
-		if (progress) {
-			const ratio =
-				playback?.duration && playback.duration > 0
-					? Math.max(
-							0,
-							Math.min(
-								1,
-								(playback.currentTime || 0) / playback.duration,
-							),
-						)
-					: state === "playing"
-						? 0.18
-						: 0;
-			progress.style.inlineSize = `${Math.round(ratio * 100)}%`;
-		}
-
-		const volumeFill = card.querySelector<HTMLElement>(
-			"[data-music-track-volume-fill]",
-		);
-		if (volumeFill) {
-			const volume = playback?.isMuted ? 0 : (playback?.volume ?? 0.7);
-			volumeFill.style.inlineSize = `${Math.round(Math.max(0, Math.min(1, volume)) * 100)}%`;
-		}
-
-		const statusElement = card.querySelector<HTMLElement>(
-			"[data-music-track-status]",
-		);
-		if (!statusElement) {
-			return;
-		}
-		statusElement.textContent =
-			state === "playing"
-				? isEnglish
-					? "Playing"
-					: "播放中"
-				: state === "loading"
-					? isEnglish
-						? "Loading"
-						: "加载中"
-					: isEnglish
-						? "Ready"
-						: "待播放";
+		const button = card.querySelector<HTMLButtonElement>("[data-music-track-play]")!;
+		button.setAttribute("aria-label", `${button.dataset[state]} ${card.dataset.title}`);
+		button.setAttribute("aria-disabled", String(state === "loading"));
 	}
 
-	async function syncMusicTrackCards() {
-		const cards = Array.from(
-			document.querySelectorAll<HTMLElement>(MUSIC_CARD_SELECTOR),
-		);
-		if (cards.length === 0) {
-			return;
-		}
-		const module = await import("@/stores/musicPlayerStore");
-		const state = module.musicPlayerStore.getState();
-		for (const card of cards) {
-			const isCurrent = module.musicPlayerStore.isCurrentTrack(
-				getCardTrack(card),
-			);
-			const nextState = isCurrent
-				? state.isLoading
-					? "loading"
-					: state.isPlaying
-						? "playing"
-						: "idle"
-				: "idle";
-			updateMusicCardState(card, nextState, {
-				currentTime: state.currentTime,
-				duration: state.duration,
-				volume: state.volume,
-				isMuted: state.isMuted,
-			});
+	function syncMusicTrackCards(state = scope.__sayoriMusicPlayerStore?.getState()) {
+		const store = scope.__sayoriMusicPlayerStore;
+		if (!store || !state) return;
+		for (const card of document.querySelectorAll<HTMLElement>(MUSIC_CARD_SELECTOR)) {
+			const current = store.isCurrentTrack(getCardTrack(card));
+			setPlayState(card, current && state.isLoading ? "loading" : current && state.isPlaying ? "playing" : "idle");
+
+			const duration = current ? state.duration : 0;
+			const elapsed = current ? state.currentTime : 0;
+			const time = `${formatMusicTime(elapsed)} / ${duration ? formatMusicTime(duration) : "--:--"}`;
+			card.querySelector<HTMLElement>(".music-track-time")!.textContent = time;
+			const progress = card.querySelector<HTMLInputElement>("[data-music-track-progress-slider]")!;
+			progress.disabled = !duration;
+			progress.max = String(duration);
+			progress.valueAsNumber = Math.floor(elapsed);
+			progress.setAttribute("aria-valuetext", time);
+			progress.style.setProperty("--fill", duration ? `${elapsed / duration * 100}%` : "0%");
+
+			card.querySelector("[data-music-track-volume-toggle]")!.setAttribute("aria-pressed", String(state.isMuted));
+			const volume = card.querySelector<HTMLInputElement>("[data-music-track-volume-slider]")!;
+			volume.valueAsNumber = state.isMuted ? 0 : Math.round(state.volume * 100);
+			volume.style.setProperty("--fill", volume.value + "%");
 		}
 	}
 
-	function bindMusicTrackState() {
-		if (musicStateBound) {
-			return;
+	// The floating player also binds Enter and Space to mute on window.
+	document.addEventListener("keydown", event => {
+		if (
+			(event.key === "Enter" || event.key === " ") &&
+			event.target instanceof Element && event.target.closest("[data-music-track] button")
+		) {
+			event.stopPropagation();
 		}
-		musicStateBound = true;
-		window.addEventListener("music-sidebar:state", (event) => {
-			const detail = (event as CustomEvent<MusicSidebarState>).detail;
-			const cards = Array.from(
-				document.querySelectorAll<HTMLElement>(MUSIC_CARD_SELECTOR),
-			);
-			for (const card of cards) {
-				const track = getCardTrack(card);
-				const isCurrent =
-					detail?.currentSong &&
-					(track.url
-						? detail.currentSong.url === track.url
-						: track.netease
-							? detail.currentSong.netease === track.netease
-							: track.youtube
-								? detail.currentSong.youtube === track.youtube
-								: detail.currentSong.title === track.title &&
-									detail.currentSong.artist === track.artist);
-				const nextState = isCurrent
-					? detail?.isLoading
-						? "loading"
-						: detail?.isPlaying
-							? "playing"
-							: "idle"
-					: "idle";
-				updateMusicCardState(card, nextState, {
-					currentTime: detail?.currentTime,
-					duration: detail?.duration,
-					volume: detail?.volume,
-					isMuted: detail?.isMuted,
-				});
-			}
-		});
-	}
+	});
 
-	async function setMusicTrackVolumeFromEvent(
-		event: MouseEvent,
-		slider: HTMLElement,
-	) {
-		const module = await import("@/stores/musicPlayerStore");
-		const rect = slider.getBoundingClientRect();
-		if (rect.width <= 0) {
-			return;
+	document.addEventListener("input", event => {
+		const slider = event.target;
+		if (!(slider instanceof HTMLInputElement)) return;
+		if (slider.hasAttribute("data-music-track-volume-slider")) {
+			const volume = slider.valueAsNumber / 100;
+			import("@/stores/musicPlayerStore")
+				.then(({ musicPlayerStore }) => musicPlayerStore.setVolume(volume))
+				.catch(error => console.error("音乐卡片音量调整失败:", error));
+		} else if (slider.hasAttribute("data-music-track-progress-slider")) {
+			scope.__sayoriMusicPlayerStore!.seek(slider.valueAsNumber);
 		}
-		const ratio = Math.max(
-			0,
-			Math.min(1, (event.clientX - rect.left) / rect.width),
-		);
-		module.musicPlayerStore.setVolume(ratio);
-	}
-
-	async function setMusicTrackProgressFromEvent(
-		event: MouseEvent,
-		slider: HTMLElement,
-	) {
-		const module = await import("@/stores/musicPlayerStore");
-		const state = module.musicPlayerStore.getState();
-		if (!state.duration || state.duration <= 0) {
-			return;
-		}
-		const rect = slider.getBoundingClientRect();
-		if (rect.width <= 0) {
-			return;
-		}
-		const ratio = Math.max(
-			0,
-			Math.min(1, (event.clientX - rect.left) / rect.width),
-		);
-		module.musicPlayerStore.setProgress(ratio);
-	}
+	});
 
 	function extractCode(target: Element): string {
 		const codeEle = target.parentElement?.querySelector("code");
@@ -343,34 +174,34 @@ const isDeskBlog = process.env.SITE_VARIANT !== "sayori-diary";
 	}
 
 	async function handleMusicTrackPlay(button: HTMLElement) {
-		const card = button.closest<HTMLElement>(MUSIC_CARD_SELECTOR);
-		if (!card) {
-			return;
+		if (button.getAttribute("aria-disabled") === "true") return;
+		const card = button.closest<HTMLElement>(MUSIC_CARD_SELECTOR)!;
+		setPlayState(card, "loading");
+		try {
+			const { musicPlayerStore } = await import("@/stores/musicPlayerStore");
+			if (document.body.classList.contains("desk-lite")) {
+				const { openMusicPlayer } = await import("../../scripts/music-entry");
+				await openMusicPlayer(false);
+			} else {
+				await musicPlayerStore.initialize();
+			}
+			const track = getCardTrack(card);
+			const audio = musicPlayerStore.getAudio();
+			if (
+				musicPlayerStore.isCurrentTrack(track) &&
+				((audio?.src && !audio.error) || musicPlayerStore.getState().externalPlayerUrl)
+			) {
+				musicPlayerStore.toggle();
+			} else {
+				musicPlayerStore.playTrack(
+					{ ...track, id: Date.now(), duration: 0 },
+					{ fallbackLink: card.dataset.link },
+				);
+			}
+		} catch (error) {
+			setPlayState(card, "idle");
+			throw error;
 		}
-		updateMusicCardState(card, "loading");
-		const module = await import("@/stores/musicPlayerStore");
-		if (document.body.classList.contains("desk-lite")) {
-			const { openMusicPlayer } = await import("../../scripts/music-entry");
-			await openMusicPlayer(false);
-		} else {
-			await module.musicPlayerStore.initialize();
-		}
-		module.musicPlayerStore.playTrack(
-			{
-				id: Date.now(),
-				title: card.dataset.title || "",
-				artist: card.dataset.artist || "",
-				cover: card.dataset.cover || "",
-				url: card.dataset.url || "",
-				duration: 0,
-				netease: card.dataset.netease || undefined,
-				youtube: card.dataset.youtube || undefined,
-			},
-			{
-				fallbackLink: card.dataset.link || "",
-			},
-		);
-		await syncMusicTrackCards();
 	}
 
 	document.addEventListener("click", function (e: MouseEvent) {
@@ -426,32 +257,14 @@ const isDeskBlog = process.env.SITE_VARIANT !== "sayori-diary";
 		if (volumeToggle) {
 			e.preventDefault();
 			import("@/stores/musicPlayerStore")
-				.then((module) => module.musicPlayerStore.toggleMute())
+				.then(({ musicPlayerStore }) => {
+					const { isMuted, volume } = musicPlayerStore.getState();
+					if (isMuted && volume === 0) musicPlayerStore.setVolume(0.7);
+					else musicPlayerStore.toggleMute();
+				})
 				.catch((error) => {
 					console.error("音乐卡片静音切换失败:", error);
 				});
-			return;
-		}
-
-		const volumeSlider = target?.closest<HTMLElement>(
-			"[data-music-track-volume-slider]",
-		);
-		if (volumeSlider) {
-			e.preventDefault();
-			setMusicTrackVolumeFromEvent(e, volumeSlider).catch((error) => {
-				console.error("音乐卡片音量调整失败:", error);
-			});
-			return;
-		}
-
-		const progressSlider = target?.closest<HTMLElement>(
-			"[data-music-track-progress-slider]",
-		);
-		if (progressSlider) {
-			e.preventDefault();
-			setMusicTrackProgressFromEvent(e, progressSlider).catch((error) => {
-				console.error("音乐卡片进度调整失败:", error);
-			});
 			return;
 		}
 
@@ -503,12 +316,14 @@ const isDeskBlog = process.env.SITE_VARIANT !== "sayori-diary";
 		}
 	});
 
-	bindMusicTrackState();
-	if (!document.body.classList.contains("desk-lite")) {
-		document.addEventListener("astro:page-load", syncMusicTrackCards);
-		document.addEventListener("swup:contentReplaced", syncMusicTrackCards);
-		void syncMusicTrackCards();
-	}
+	window.addEventListener("music-sidebar:state", event => {
+		syncMusicTrackCards((event as CustomEvent).detail);
+	});
+	const restoreCards = () => syncMusicTrackCards();
+	document.addEventListener("astro:page-load", restoreCards);
+	document.addEventListener("swup:contentReplaced", restoreCards);
+	document.addEventListener("content-decrypted", restoreCards);
+	restoreCards();
 	document.addEventListener("astro:page-load", localizeCopyButtons);
 	document.addEventListener("swup:contentReplaced", localizeCopyButtons);
 	localizeCopyButtons();

@@ -430,6 +430,14 @@ function toIsoDate(value?: Date | string) {
 			const hour = new Date().getHours();
 			const local = hour < 5 ? "late" : hour < 10 ? "morning" : hour < 16 ? "day" : hour < 19 ? "dusk" : "night";
 			root.dataset.tod = local;
+			root.dataset.readingWidth = "standard";
+			try {
+				const width = localStorage.getItem("desk-reading-width");
+				if (width === "narrow" || width === "wide") root.dataset.readingWidth = width;
+			} catch (error) { console.warn("Reading width unavailable", error); }
+			document.addEventListener("astro:before-swap", ({ newDocument }) => {
+				newDocument.documentElement.dataset.readingWidth = root.dataset.readingWidth;
+			});
 			try {
 				if (performance.getEntriesByType("navigation")[0]?.type === "reload") sessionStorage.removeItem("desk-tod");
 				const saved = sessionStorage.getItem("desk-tod");
