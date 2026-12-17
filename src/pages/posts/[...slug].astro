@@ -2,6 +2,8 @@
 import Comment from "@components/comment/index.astro";
 import LastModified from "@components/features/posts/LastModified.astro";
 import PostEngagement from "@components/features/posts/PostEngagement.astro";
+import PostTitle from "@components/features/posts/PostTitle.astro";
+import ReadingTools from "@components/features/posts/ReadingTools.astro";
 import PostMeta from "@components/features/posts/PostMeta.astro";
 import PostNavigation from "@components/features/posts/PostNavigation.astro";
 import RandomPostJump from "@components/features/posts/RandomPostJump.astro";
@@ -28,7 +30,7 @@ import {
 	toCanonicalGardenSlug,
 } from "@utils/garden-utils";
 import "@/styles/garden.css";
-import { articleEditions, jumpToComments, readingCopy } from "../../i18n/reading-editions";
+import { articleEditions, readingCopy } from "../../i18n/reading-editions";
 import { buildPostPaths } from "@utils/post-url";
 import {
 	getFileDirFromPath,
@@ -42,7 +44,7 @@ import { licenseConfig, randomPostsConfig } from "src/config";
 
 import Image from "../../components/atoms/Image/Image.astro";
 import Encryptor from "../../components/features/auth/Encryptor.astro";
-import { profileConfig, siteConfig } from "../../config";
+import { blogShareImage, profileConfig, siteConfig } from "../../config";
 import { formatDateToYYYYMMDD } from "../../utils/date-utils";
 import { blogLocales } from "../../utils/blog-locales.mjs";
 import {
@@ -232,7 +234,7 @@ const jsonLdImage = new URL(
 	ogCoverUrl ||
 		(isSayoriDiarySite
 			? "/assets/pet/sayori-neutral.webp"
-			: "/assets/desktop-banner/1.webp"),
+			: blogShareImage),
 	siteConfig.siteURL,
 ).toString();
 
@@ -323,7 +325,7 @@ const jsonLd = {
 		>
 			<!-- word count and reading time -->
 			<div
-				class="flex flex-wrap items-center justify-between text-black/30 dark:text-white/30 gap-x-5 gap-y-2 mb-3 transition onload-animation"
+				class="flex flex-wrap items-center justify-between text-50 gap-x-5 gap-y-2 mb-3 transition onload-animation"
 			>
 				<div class="flex flex-row items-center gap-5">
 					<div class="flex flex-row items-center">
@@ -345,8 +347,7 @@ const jsonLd = {
 				</label>
 			</div>
 
-			<h1 id="post-title" data-pagefind-body data-pagefind-weight="10" data-pagefind-meta="title" class="mb-5">{entry.data.title}</h1>
-			<a class="text-sm" href="#twikoo-container">{jumpToComments} ↓</a>
+			<PostTitle title={entry.data.title} />
 
 			<!-- metadata -->
 			<div class="onload-animation">
@@ -486,6 +487,7 @@ const jsonLd = {
 	/>
 
 	{randomPostsConfig.enable && <RandomPostJump current={entry} />}
+	<ReadingTools />
 	<Comment post={entry} />
 
 	</MainGridLayout>

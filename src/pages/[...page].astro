@@ -8,7 +8,7 @@ import SayoriDiaryLayout from "@layouts/SayoriDiaryLayout.astro";
 import SayoriDiaryHome from "@components/sayori/SayoriDiaryHome.astro";
 import type { GetStaticPaths } from "astro";
 
-import { siteConfig } from "../config";
+import { blogShareImage, siteConfig } from "../config";
 import { PAGE_SIZE } from "../constants/constants";
 import {
 	dedupePostsByUrl,
@@ -18,6 +18,7 @@ import {
 } from "../utils/content-utils";
 import { initPostIdMap } from "../utils/permalink-utils";
 import { getPostPublicDescription } from "../utils/post-card-content";
+import { getGardenUrl } from "../utils/garden-utils";
 import { getPostUrl, url } from "../utils/url-utils";
 import { currentLocalePath, isEnglishSite, isExtraLocale, SITE_LOCALE } from "../utils/site-locale";
 import { readingCopy } from "../i18n/reading-editions";
@@ -83,7 +84,7 @@ const jsonLd: Array<Record<string, unknown>> = [
 		url: siteUrl,
 		description: pageDescription,
 		inLanguage: siteLanguage,
-		image: new URL("/assets/desktop-banner/1.webp", siteConfig.siteURL)
+		image: new URL(blogShareImage, siteConfig.siteURL)
 			.href,
 		author: {
 			"@id": personId,
@@ -123,12 +124,21 @@ const jsonLd: Array<Record<string, unknown>> = [
 		set:html={JSON.stringify(jsonLd)}
 	/>
 	{isHomeFirstPage && <DeskIntro />}
-	{isHomeFirstPage && SITE_LOCALE === "zh-CN" && <LocaleSuggestion />}
-	<div class="latest-heading">
-		<h2>{isExtraLocale ? readingCopy.archive : isEnglishSite ? "Latest posts" : "最新文章"}</h2>
-		<a href={url("/archive/")}>{isExtraLocale ? "→" : isEnglishSite ? "All posts →" : "全部归档 →"}</a>
+	<div class="desk-index">
+		{isHomeFirstPage && !isExtraLocale && <nav class="desk-quick-links" aria-label={isEnglishSite ? "Explore" : "从这里开始"}>
+			<a href={getGardenUrl()}>{isEnglishSite ? "Garden" : "花园"} <span aria-hidden="true">↗</span></a>
+			<a href={url("/essays/")}>{isEnglishSite ? "Short notes" : "随笔"} <span aria-hidden="true">↗</span></a>
+			<a href={url("/posts/resource-index/")}>{isEnglishSite ? "Resources" : "资源索引"} <span aria-hidden="true">↗</span></a>
+			<a href="https://amiya-desi.itch.io/" target="_blank" rel="noopener noreferrer">{isEnglishSite ? "My games" : "我的游戏"} <span aria-hidden="true">↗</span></a>
+			<a href={url("/about/")}>{isEnglishSite ? "About me" : "关于我"} <span aria-hidden="true">↗</span></a>
+		</nav>}
+		{isHomeFirstPage && SITE_LOCALE === "zh-CN" && <LocaleSuggestion />}
+		<div class="latest-heading">
+			<h2>{isExtraLocale ? readingCopy.archive : isEnglishSite ? "Latest posts" : "最新文章"}</h2>
+			<a href={url("/archive/")}>{isExtraLocale ? "→" : isEnglishSite ? "All posts →" : "全部归档 →"}</a>
+		</div>
+		<PostPage page={page} />
+		<Pagination class="mx-auto mt-8" page={page} />
 	</div>
-	<PostPage page={page} />
-	<Pagination class="mx-auto mt-8" page={page} />
 	</MainGridLayout>
 )}

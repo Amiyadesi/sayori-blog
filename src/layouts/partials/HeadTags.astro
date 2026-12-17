@@ -339,7 +339,7 @@ function toIsoDate(value?: Date | string) {
 
 <!-- Feed and crawler discovery -->
 <link rel="manifest" href="/manifest.webmanifest" />
-<link rel="apple-touch-icon" href="/favicon/amiya-desk-192.png" />
+<link rel="apple-touch-icon" href={isSayoriDiarySite ? "/favicon/amiya-desk-192.png" : "/favicon/hairclip-192.png"} />
 <link
 	rel="alternate"
 	type="application/rss+xml"
@@ -417,10 +417,26 @@ function toIsoDate(value?: Date | string) {
 	))
 }
 
+{!isSayoriDiarySite && <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon/hairclip-mark.svg" />}
+
 <!-- 字体通过构建脚本压缩到 /assets/font/ 目录，此处不再预加载以避免 404 -->
 <!-- 字体在构建时通过 scripts/compress-fonts.js 处理并复制到 dist/ -->
 
 {process.env.SITE_VARIANT !== "sayori-diary" ? (
+	<>
+	<script is:inline>
+		(() => {
+			const root = document.documentElement;
+			const hour = new Date().getHours();
+			const local = hour < 5 ? "late" : hour < 10 ? "morning" : hour < 16 ? "day" : hour < 19 ? "dusk" : "night";
+			root.dataset.tod = local;
+			try {
+				if (performance.getEntriesByType("navigation")[0]?.type === "reload") sessionStorage.removeItem("desk-tod");
+				const saved = sessionStorage.getItem("desk-tod");
+				if (["morning", "day", "dusk", "night", "late"].includes(saved)) root.dataset.tod = saved;
+			} catch (error) { console.warn("Desk time unavailable", error); }
+		})();
+	</script>
 	<script is:inline data-astro-rerun>
 		(() => {
 			let theme = "light";
@@ -431,6 +447,7 @@ function toIsoDate(value?: Date | string) {
 			document.documentElement.dataset.theme = dark ? "github-dark" : "github-light";
 		})();
 	</script>
+	</>
 ) : (<>
 <!-- Set the theme before the page is rendered to avoid a flash -->
 <script

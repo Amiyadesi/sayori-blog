@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import CopyFeedback from "@components/misc/CopyFeedback.astro";
 import { ClientRouter } from "astro:transitions";
 import OptionalFeatures from "@components/features/settings/OptionalFeatures.astro";
-import { siteConfig } from "@/config";
+import { blogShareImage, siteConfig } from "@/config";
 import { isExtraLocale, SITE_LOCALE, stripLocalePrefix, type HreflangMap } from "@utils/site-locale";
 import { readingCopy, skipToContent } from "@i18n/reading-editions";
 import "../styles/variables.styl";
@@ -27,7 +27,7 @@ const pageTitle = title ? (title === blogTitle ? blogTitle : `${title} - ${blogT
 	(SITE_LOCALE === "en" ? " | Notes & Projects" : "｜笔记与项目");
 const ogImageUrl = new URL(siteConfig.generateOgImages && postSlug
 	? "/og/" + postSlug + ".png"
-	: coverImage || "/assets/desktop-banner/1.webp", Astro.site).toString();
+	: coverImage || blogShareImage, Astro.site).toString();
 ---
 <!doctype html>
 <html transition:animate="none" data-pagefind-ignore={noindex ? "all" : undefined} lang={SITE_LOCALE} data-pagefind-filter={"locale:" + SITE_LOCALE}>

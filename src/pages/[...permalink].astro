@@ -1,5 +1,4 @@
 ---
-import { jumpToComments } from "@i18n/reading-editions";
 /**
  * 处理 permalink 的文章（包括全局 permalink 和自定义 permalink）
  * 全局 permalink 启用时，所有文章链接在根目录下生成
@@ -12,6 +11,8 @@ import Comment from "@components/comment/index.astro";
 import PasswordProtection from "@components/features/auth/PasswordProtection.astro";
 import LastModified from "@components/features/posts/LastModified.astro";
 import PostEngagement from "@components/features/posts/PostEngagement.astro";
+import PostTitle from "@components/features/posts/PostTitle.astro";
+import ReadingTools from "@components/features/posts/ReadingTools.astro";
 import PostMeta from "@components/features/posts/PostMeta.astro";
 import PostNavigation from "@components/features/posts/PostNavigation.astro";
 import License from "@components/misc/License.astro";
@@ -44,7 +45,7 @@ import { licenseConfig } from "src/config";
 
 import { permalinkConfig } from "@/config";
 
-import { profileConfig, siteConfig } from "../config";
+import { blogShareImage, profileConfig, siteConfig } from "../config";
 import { formatDateToYYYYMMDD } from "../utils/date-utils";
 import { currentLocalePath } from "../utils/site-locale";
 
@@ -180,7 +181,7 @@ const coverImage =
 const interactionPath = currentLocalePath(Astro.url.pathname);
 const commentPath = `/posts/${removeFileExtension(entry.id)}`;
 const jsonLdImage = new URL(
-	ogCoverUrl || coverImage || "/assets/desktop-banner/1.webp",
+	ogCoverUrl || coverImage || blogShareImage,
 	siteConfig.siteURL,
 ).toString();
 
@@ -256,7 +257,7 @@ const jsonLd = {
 		>
 			<!-- word count and reading time -->
 			<div
-				class="flex flex-row text-black/30 dark:text-white/30 gap-5 mb-3 transition onload-animation"
+				class="flex flex-row text-50 gap-5 mb-3 transition onload-animation"
 			>
 				<div class="flex flex-row items-center">
 					<div
@@ -291,8 +292,7 @@ const jsonLd = {
 				</div>
 			</div>
 
-			<h1 id="post-title" data-pagefind-body data-pagefind-weight="10" data-pagefind-meta="title" class="mb-5">{entry.data.title}</h1>
-			<a class="text-sm" href="#twikoo-container">{jumpToComments} ↓</a>
+			<PostTitle title={entry.data.title} />
 
 			<!-- metadata -->
 			<div class="onload-animation">
@@ -409,6 +409,7 @@ const jsonLd = {
 		nextSlug={entry.data.prevSlug}
 		nextTitle={entry.data.prevTitle}
 	/>
+	<ReadingTools />
 	<Comment post={entry} />
 
 </MainGridLayout>

@@ -410,7 +410,6 @@
 	<div
 		use:portal
 		class="fixed inset-0 z-[9999] flex items-center justify-center p-4 transition-opacity"
-		style="background-color: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px);"
 		onclick={closeModal}
 		role="button"
 		tabindex="0"

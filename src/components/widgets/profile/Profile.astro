@@ -2,8 +2,6 @@
 import { Icon } from "astro-icon/components";
 import { profileConfig } from "../../../config";
 import { url } from "../../../utils/url-utils";
-import Image from "../../atoms/Image/Image.astro";
-import TypewriterText from "../../atoms/typewriter-text/TypewriterText.astro";
 import I18nKey from "../../../i18n/i18nKey";
 import { i18n } from "../../../i18n/translation";
 ---
@@ -12,28 +10,10 @@ import { i18n } from "../../../i18n/translation";
 	class="profile-card paper-note paper-note-plain paper-note-pinned paper-pin card-base p-3"
 	data-paper-tear="widget"
 >
-	<a
-		aria-label="Go to About Page"
-		href={url("/about/")}
-		class="profile-avatar group block relative mx-auto mt-1 lg:mx-0 lg:mt-0 mb-3
-       max-w-[12rem] lg:max-w-none overflow-hidden rounded-xl active:scale-95"
-	>
-		<div
-			class="absolute inset-0 z-10 pointer-events-none transition
-        group-hover:bg-black/10 group-active:bg-black/20"
-		>
-		</div>
-		<Image
-			src={profileConfig.avatar || ""}
-			alt="Profile Image of the Author"
-			class="mx-auto lg:w-full h-full lg:mt-0"
-			loading="eager"
-			fetchpriority="high"
-			srcset={`${url("/assets/profile/avatar-sayori-192.jpg")} 192w, ${url("/assets/profile/avatar-sayori-optimized.jpg")} 256w`}
-			sizes="(max-width: 1024px) 192px, 256px"
-			width={256}
-			height={221}
-		/>
+	<a href={url("/about/")} class="profile-avatar block">
+		<img src={profileConfig.avatar} alt={profileConfig.name}
+			srcset={`/assets/profile/portrait-96.webp 96w, ${profileConfig.avatar} 256w`}
+			sizes="(max-width: 1279px) 64px, 144px" width="144" height="144" loading="lazy" decoding="async" />
 	</a>
 	<div class="profile-details px-2">
 		<div
@@ -46,19 +26,7 @@ import { i18n } from "../../../i18n/translation";
 		>
 		</div>
 
-		<div class="text-center text-neutral-400 mb-2.5 transition">
-			{
-				profileConfig.typewriter?.enable ? (
-					<TypewriterText
-						text={profileConfig.bio || ""}
-						speed={profileConfig.typewriter.speed}
-						class="inline-block"
-					/>
-				) : (
-					profileConfig.bio
-				)
-			}
-		</div>
+		<div class="text-center text-50 mb-2.5">{profileConfig.bio}</div>
 
 		<div class="profile-links flex flex-wrap gap-2 justify-center mb-1">
 			{
@@ -144,7 +112,9 @@ import { i18n } from "../../../i18n/translation";
 </div>
 
 <style>
-	.profile-avatar { max-width: 9rem; margin-inline: auto; }
+	.profile-card { position: relative; box-shadow: var(--paper-shadow); }
+	.profile-avatar { max-width: 9rem; margin: .5rem auto .75rem; }
+	.profile-avatar img { width: 100%; height: auto; border-radius: 50%; }
 	@media (max-width: 1279px) {
 		.profile-card { display: flex; align-items: center; gap: 0.75rem; }
 		.profile-avatar { width: 4rem; flex: 0 0 4rem; margin: 0; }

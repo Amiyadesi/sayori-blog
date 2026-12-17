@@ -52,6 +52,12 @@ export async function GET(context: APIContext) {
   <updated>${new Date().toISOString()}</updated>
   <language>${siteConfig.lang}</language>`;
 
+	if (process.env.SITE_VARIANT !== "sayori-diary") {
+		atomFeed += `
+  <icon>${new URL("/favicon/hairclip-64.png", context.site)}</icon>
+  <logo>${new URL(profileConfig.avatar!, context.site)}</logo>`;
+	}
+
 	for (const post of posts) {
 		// convert markdown to html string, ensure post.body is a string
 		const body = markdownParser.render(String(post.body ?? ""));

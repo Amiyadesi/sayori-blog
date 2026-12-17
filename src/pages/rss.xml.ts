@@ -139,6 +139,8 @@ export async function GET(context: APIContext) {
 		description: siteConfig.subtitle || "No description",
 		site: context.site,
 		items: feed,
-		customData: `<language>${siteConfig.lang}</language>`,
+		customData: `<language>${siteConfig.lang}</language>` +
+			(process.env.SITE_VARIANT === "sayori-diary" ? "" :
+				`<image><url>${new URL("/assets/profile/portrait-96.webp", context.site)}</url><title>${siteConfig.title}</title><link>${context.site}</link><width>96</width><height>96</height></image>`),
 	});
 }

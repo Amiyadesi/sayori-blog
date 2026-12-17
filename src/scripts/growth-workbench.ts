@@ -24,7 +24,7 @@ interface SourceResult {
 }
 
 interface Overview {
-	user: { name?: string; login?: string; avatar_url?: string };
+	user: { name?: string; login?: string };
 	configuration: Record<string, boolean>;
 	actions: any[];
 	topics: any[];
@@ -203,7 +203,6 @@ function initGrowthWorkbench() {
 			let latestAnalysis: AnalysisState | null = null;
 
 			const el = {
-				avatar: value<HTMLImageElement>(root, "[data-growth-avatar]"),
 				userName: value<HTMLElement>(root, "[data-growth-user-name]"),
 				refresh: value<HTMLButtonElement>(root, "[data-growth-refresh]"),
 				overviewStatus: value<HTMLElement>(root, "[data-growth-overview-status]"),
@@ -580,7 +579,6 @@ function initGrowthWorkbench() {
 			function renderOverview() {
 				if (!overview) return;
 				el.userName.textContent = overview.user.name || overview.user.login || "Amiya";
-				if (overview.user.avatar_url) el.avatar.src = overview.user.avatar_url;
 				for (const source of Object.keys(SOURCE_LABELS)) {
 					setSourceState(source, overview.configuration[source] ? "ready" : "not_configured");
 				}

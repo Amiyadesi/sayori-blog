@@ -37,6 +37,9 @@ const IS_SAYORI_DIARY = process.env.SITE_VARIANT === "sayori-diary";
 const SITE_URL = IS_SAYORI_DIARY
 	? "https://diary.sayori.org/"
 	: process.env.SITE_URL || "https://blog.sayori.org/";
+const iconName = IS_SAYORI_DIARY ? "amiya-desk" : "hairclip";
+const siteMark = IS_SAYORI_DIARY ? "assets/home/amiya-desk.png" : "/favicon/hairclip-mark.svg";
+export const blogShareImage = "/amiya/og-amiya.jpg";
 const baseSiteConfig: SiteConfig = {
 	title: IS_SAYORI_DIARY
 		? "Sayori's Diary"
@@ -112,9 +115,9 @@ const baseSiteConfig: SiteConfig = {
 				? "Amiya's Desk"
 				: "Amiya的书桌",
 		// 顶栏标题图标路径，默认使用 public/assets/home/home.webp
-		icon: "assets/home/amiya-desk.png",
+		icon: siteMark,
 		// 网站Logo图片路径
-		logo: "assets/home/amiya-desk.png",
+		logo: siteMark,
 	},
 
 	// 页面自动缩放配置
@@ -267,15 +270,15 @@ const baseSiteConfig: SiteConfig = {
 	generateOgImages: false, // 启用生成OpenGraph图片功能,注意开启后要渲染很长时间，不建议本地调试的时候开启
 	favicon: [
 		{
-			src: "/favicon/amiya-desk-32.png",
+			src: `/favicon/${iconName}-32.png`,
 			sizes: "32x32",
 		},
 		{
-			src: "/favicon/amiya-desk-64.png",
+			src: `/favicon/${iconName}-64.png`,
 			sizes: "64x64",
 		},
 		{
-			src: "/favicon/amiya-desk-192.png",
+			src: `/favicon/${iconName}-192.png`,
 			sizes: "192x192",
 		},
 	],
@@ -378,7 +381,7 @@ export const navBarConfig: NavBarConfig = {
 };
 
 const baseProfileConfig: ProfileConfig = {
-	avatar: "assets/images/avatar-sayori.png", // 相对于 /src 目录。如果以 '/' 开头，则相对于 /public 目录
+	avatar: "/assets/profile/portrait-256.webp", // 相对于 /src 目录。如果以 '/' 开头，则相对于 /public 目录
 	name: "Amiya_desi",
 	bio: IS_ENGLISH_BUILD ? "I’m Amiya_desi, an independent developer who makes games and builds websites and tools; this blog records development, learning, mistakes, and the results that follow" : "我是 Amiya_desi，做游戏，也折腾网站和工具；在这里记录开发、学习与踩坑过程，把遇到的问题、尝试过的方法和最后的结果写清楚",
 	typewriter: {

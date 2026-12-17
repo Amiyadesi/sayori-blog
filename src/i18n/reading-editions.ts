@@ -71,3 +71,15 @@ export const articleEditions = {
 	de: "Dieser Beitrag auf",
 	"pt-BR": "Este texto em",
 }[SITE_LOCALE];
+
+export const [recentUpdates, changeTime, readingProgress, pencil, marginNote, returnToPlace] = {
+	"zh-CN": ["最近更新", "切换时段", "阅读进度", "铅笔", "这里后来改过。", "回到上次读到的地方"],
+	"zh-Hant": ["最近更新", "切換時段", "閱讀進度", "鉛筆", "這裡後來改過。", "回到上次讀到的地方"],
+	en: ["Recent updates", "Change time of day", "Reading progress", "Pencil", "I rewrote this bit.", "Return to where you left off"],
+	ja: ["最近の更新", "時間帯を切り替える", "読書の進み具合", "鉛筆", "ここ、あとで書き直したよ。", "前回読んだところに戻る"],
+	fr: ["Mises à jour récentes", "Changer de moment de la journée", "Progression de lecture", "Crayon", "J’ai retouché ce passage.", "Reprendre la lecture"],
+	ko: ["최근 업데이트", "시간대 바꾸기", "읽기 진행률", "연필", "여긴 나중에 고쳤어요.", "지난번에 읽던 곳으로 돌아가기"],
+	es: ["Cambios recientes", "Cambiar el momento del día", "Progreso de lectura", "Lápiz", "Luego cambié esta parte.", "Volver al punto de lectura"],
+	de: ["Zuletzt bearbeitet", "Tageszeit wechseln", "Lesefortschritt", "Bleistift", "Das habe ich überarbeitet.", "Zur letzten Lesestelle"],
+	"pt-BR": ["Atualizações recentes", "Mudar o período do dia", "Progresso da leitura", "Lápis", "Depois mudei este trecho.", "Voltar ao ponto onde parou"],
+}[SITE_LOCALE];

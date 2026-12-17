@@ -123,22 +123,22 @@
 	});
 </script>
 
-<div class="paper-note paper-tape px-8 py-6" style="padding-top: 1.75rem;">
+<div class="paper-note paper-tape md:px-4">
 	{#each groups as group}
 		<div>
 			<div class="flex flex-row w-full items-center h-[3.75rem]">
 				<div
-					class="w-[15%] md:w-[10%] transition text-2xl font-bold text-right text-75 hand-font"
+					class="w-16 shrink-0 md:w-[10%] transition text-2xl font-bold text-right text-75 paper-title"
 				>
 					{group.year}
 				</div>
-				<div class="w-[15%] md:w-[10%]">
+				<div class="w-8 shrink-0 md:w-[10%]">
 					<div
 						class="h-3 w-3 bg-none rounded-full outline outline-[var(--primary)] mx-auto
                   -outline-offset-[2px] z-50 outline-3"
 					></div>
 				</div>
-				<div class="w-[70%] md:w-[80%] transition text-left text-50">
+				<div class="flex-1 transition text-left text-50">
 					{group.posts.length}
 					{i18n(
 						group.posts.length === 1
@@ -159,14 +159,14 @@
 					>
 						<!-- date -->
 						<div
-							class="w-[15%] md:w-[10%] transition text-sm text-right text-50 hand-font"
+							class="w-16 shrink-0 md:w-[10%] transition text-sm text-right text-50 hand-font"
 						>
 							{formatDate(post.data.published)}
 						</div>
 
 						<!-- dot and line -->
 						<div
-							class="w-[15%] md:w-[10%] relative dash-line h-full flex items-center"
+							class="w-8 shrink-0 md:w-[10%] relative dash-line h-full flex items-center"
 						>
 							<div
 								class="transition-all mx-auto w-1 h-1 rounded group-hover:h-5
@@ -180,9 +180,9 @@
 
 						<!-- post title -->
 						<div
-							class="w-[70%] md:max-w-[65%] md:w-[65%] text-left font-bold
+							class="flex-1 min-w-0 text-left font-semibold
                      group-hover:translate-x-1 transition-all group-hover:text-[var(--primary)]
-                     text-75 pr-8 whitespace-nowrap overflow-ellipsis overflow-hidden"
+                     text-75 md:pr-6 whitespace-nowrap overflow-ellipsis overflow-hidden"
 						>
 							{post.data.title}
 						</div>

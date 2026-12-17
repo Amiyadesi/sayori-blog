@@ -993,7 +993,7 @@ function requireSameList(
 }
 
 function getExpectedDefaultImageUrl() {
-	return "https://blog.sayori.org/assets/desktop-banner/1.webp";
+	return "https://blog.sayori.org/amiya/og-amiya.jpg";
 }
 
 function findFirstPublicPostWithoutImage() {

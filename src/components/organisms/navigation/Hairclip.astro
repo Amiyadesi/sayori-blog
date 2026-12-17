@@ -1,0 +1,93 @@
+---
+import { readingCopy, recentUpdates } from "@i18n/reading-editions";
+import { getPostActivityDate, getSortedPostsList, isHomeListPost } from "@utils/content-utils";
+
+const recent = (await getSortedPostsList())
+	.filter(post => isHomeListPost(post) && !post.data.encrypted && !post.data.password)
+	.sort((a, b) => getPostActivityDate(b).getTime() - getPostActivityDate(a).getTime())
+	.slice(0, 5);
+---
+<button class="hairclip" type="button" popovertarget="desk-window" aria-label={recentUpdates}>
+	<img src="/favicon/hairclip-mark.svg" width="27" height="27" alt="" decoding="async" loading="lazy" />
+</button>
+<section id="desk-window" popover="auto" aria-labelledby="window-title">
+	<header>
+		<strong id="window-title">{recentUpdates}</strong>
+		<button type="button" popovertarget="desk-window" popovertargetaction="hide" aria-label={readingCopy.close}>×</button>
+	</header>
+	<ul>
+		{recent.map(post => <li><a href={post.url}>{post.data.title}</a></li>)}
+	</ul>
+</section>
+<style>
+	.hairclip {
+		position: relative;
+		width: 2.25rem;
+		justify-content: center;
+	}
+	.hairclip::after {
+		content: "";
+		position: absolute;
+		width: .75rem;
+		height: .65rem;
+		margin-top: .32rem;
+		background: #1b1231;
+	}
+	.hairclip:has(+ :popover-open)::after { background: transparent; }
+	.hairclip:has(+ :popover-open) { filter: drop-shadow(0 0 3px #77dde4); }
+	#desk-window {
+		position: fixed;
+		inset: calc(var(--desk-header-height, 5rem) + .6rem) auto auto max(.75rem, 50% - 32rem);
+		margin: 0;
+		width: min(19rem, 100% - 1.5rem);
+		color: var(--text-90);
+		background: var(--card-bg);
+		border: 1px solid var(--paper-edge-strong);
+		box-shadow: var(--paper-shadow);
+		border-radius: .25rem;
+	}
+	header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding-left: 1rem;
+		color: #1b1231;
+		background: #9be8d4;
+		font-family: var(--font-title);
+		user-select: none;
+		touch-action: none;
+		cursor: grab;
+	}
+	header:active { cursor: grabbing; }
+	header button { width: 2.6rem; justify-content: center; font: 1.25rem var(--font-sans); }
+	ul { max-height: min(48dvh, 20rem); overflow: auto; overscroll-behavior: contain; padding: .35rem 1rem; }
+	li + li { border-top: 1px solid var(--line-divider); }
+	a { padding: .45rem 0; overflow-wrap: anywhere; }
+</style>
+<script>
+	document.addEventListener("astro:page-load", () => {
+		const panel = document.querySelector<HTMLElement>("#desk-window");
+		if (!panel) return;
+		const bar = panel.querySelector("header")!;
+		const place = (x: number, y: number) => {
+			panel.style.left = Math.max(0, Math.min(x, document.documentElement.clientWidth - panel.offsetWidth)) + "px";
+			panel.style.top = Math.max(0, Math.min(y, innerHeight - panel.offsetHeight)) + "px";
+		};
+		const fit = () => place(panel.offsetLeft, panel.offsetTop);
+		panel.ontoggle = () => {
+			if (panel.matches(":popover-open")) {
+				fit();
+				window.addEventListener("resize", fit);
+			} else window.removeEventListener("resize", fit);
+		};
+		document.addEventListener("astro:before-swap", () => window.removeEventListener("resize", fit), { once: true });
+		bar.onpointerdown = event => {
+			if (event.button || !event.isPrimary || (event.target as Element).closest("button")) return;
+			const dx = event.clientX - panel.offsetLeft;
+			const dy = event.clientY - panel.offsetTop;
+			bar.setPointerCapture(event.pointerId);
+			bar.onpointermove = move => place(move.clientX - dx, move.clientY - dy);
+			bar.onlostpointercapture = () => { bar.onpointermove = null; };
+		};
+	});
+</script>

@@ -852,6 +852,7 @@ export function mountTwikoo(pageContainer, { config, ownerNick, ownerAvatar, rev
 			image.src = ownerAvatar;
 			image.alt = "";
 			image.loading = "lazy";
+			image.decoding = "async";
 			avatar.appendChild(image);
 		}
 	}

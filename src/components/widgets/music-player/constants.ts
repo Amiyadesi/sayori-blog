@@ -72,7 +72,7 @@ export const MUSIC_SETTINGS: MusicSettings = {
 export const DEFAULT_SONG: Song = {
 	title: "Sample Song",
 	artist: "Sample Artist",
-	cover: "/favicon/amiya-desk-192.png",
+	cover: "/favicon/hairclip-192.png",
 	url: "",
 	duration: 0,
 	id: 0,

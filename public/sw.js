@@ -1,9 +1,9 @@
-const CACHE_NAME = "sayori-blog-v3-settings-entry";
+const CACHE_NAME = "sayori-blog-v4-hairclip";
 const CORE_ASSETS = [
 	"/",
 	"/manifest.webmanifest",
-	"/favicon/amiya-desk-192.png",
-	"/favicon/amiya-desk-512.png",
+	"/favicon/hairclip-192.png",
+	"/favicon/hairclip-512.png",
 ];
 const EXCLUDED_PREFIXES = ["/api/", "/admin/", "/project-34/", "/p34-", "/paper-blog"];
 

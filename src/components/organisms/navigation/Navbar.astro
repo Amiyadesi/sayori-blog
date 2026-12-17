@@ -9,6 +9,7 @@ import LanguageSwitch from "../../control/LanguageSwitch.astro";
 import ThemeToggle from "../../control/ThemeToggle.astro";
 import AnnouncementEntry from "./AnnouncementEntry.astro";
 import Search from "./Search.astro";
+import Hairclip from "./Hairclip.astro";
 
 const resolveLink = (item: NavBarLink | LinkPreset): NavBarLink =>
 	typeof item === "number" ? LinkPresets[item] : item;
@@ -20,7 +21,10 @@ const links: NavBarLink[] = isExtraLocale ? [
 ---
 <header id="page-top" class="desk-header" tabindex="-1" data-pagefind-ignore>
 	<nav id="navbar" class="desk-nav" aria-label={isEnglishSite ? "Primary navigation" : "主导航"}>
-		<a class="desk-brand" href={url("/")}>Amiya<span aria-hidden="true">.</span></a>
+		<div class="desk-signature">
+			<Hairclip />
+			<a class="desk-brand" href={url("/")}>Amiya<span aria-hidden="true">.</span></a>
+		</div>
 		<div id="desk-navigation-panel" class="desk-navigation-panel">
 		<div class="desk-nav-links">
 			{links.map(link => link.children?.length ? (
@@ -50,7 +54,7 @@ const links: NavBarLink[] = isExtraLocale ? [
 	if (scope.__sayoriNavbarBound) return;
 	scope.__sayoriNavbarBound = true;
 	let headerObserver: ResizeObserver;
-	const phone = matchMedia("(max-width: 760px)");
+	const phone = matchMedia("(max-width: 1100px)");
 	function closeNavigation(restoreFocus = false) {
 		const button = document.querySelector<HTMLButtonElement>(".desk-menu-toggle");
 		button?.setAttribute("aria-expanded", "false");

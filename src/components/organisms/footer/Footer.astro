@@ -2,7 +2,7 @@
 import { profileConfig } from "../../../config";
 import { url } from "../../../utils/url-utils";
 import { isEnglishSite, isExtraLocale } from "../../../utils/site-locale";
-import { readingCopy } from "../../../i18n/reading-editions";
+import { changeTime, readingCopy } from "../../../i18n/reading-editions";
 const currentYear = new Date().getFullYear();
 const registrationLinks = [
 	{
@@ -65,6 +65,9 @@ const blogNetworkLinks = [
 <footer class="desk-footer" data-pagefind-ignore>
 	<div class="desk-footer-row">
 		<span>© {currentYear} {profileConfig.name}</span>
+		<button type="button" class="desk-date" aria-label={changeTime}>
+			<time></time>
+		</button>
 		<nav class="desk-footer-links" aria-label={isEnglishSite ? "Footer" : "页脚"}>
 			<a href={url(isExtraLocale ? "/rss.xml" : "/rss/")}>RSS</a>
 			<a href={url(isExtraLocale ? "/atom.xml" : "/atom/")}>Atom</a>
@@ -82,3 +85,24 @@ const blogNetworkLinks = [
 		<div class="desk-footer-links">{blogNetworkLinks.map(item => <a href={item.href} target="_blank" rel="noopener noreferrer">{item.label}</a>)}</div>
 	</details>
 </footer>
+<script>
+	const periods = ["morning", "day", "dusk", "night", "late"];
+	document.addEventListener("astro:before-swap", ({ newDocument }) => {
+		newDocument.documentElement.dataset.tod = document.documentElement.dataset.tod;
+	});
+	document.addEventListener("astro:page-load", () => {
+		const date = document.querySelector<HTMLTimeElement>(".desk-date time");
+		if (!date) return;
+		const today = new Date();
+		date.dateTime = today.toLocaleDateString("sv-SE");
+		date.textContent = today.toLocaleDateString(document.documentElement.lang, { dateStyle: "medium" });
+	});
+	document.addEventListener("click", event => {
+		if (!(event.target instanceof Element && event.target.closest(".desk-date"))) return;
+		const root = document.documentElement;
+		const next = periods[(periods.indexOf(root.dataset.tod!) + 1) % periods.length];
+		root.dataset.tod = next;
+		try { sessionStorage.setItem("desk-tod", next); }
+		catch (error) { console.warn("Desk time could not be saved", error); }
+	});
+</script>
