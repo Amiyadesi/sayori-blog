@@ -1,9 +1,12 @@
 ---
+import Key from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { desk } from "@i18n/desk";
 import { navBarConfig } from "../../../config";
 import { LinkPresets } from "../../../constants/link-presets";
 import type { LinkPreset, NavBarLink } from "../../../types/config";
 import { url } from "../../../utils/url-utils";
-import { SITE_LOCALE, isEnglishSite, isExtraLocale } from "../../../utils/site-locale";
+import { SITE_LOCALE, isEnglishSite } from "../../../utils/site-locale";
 import { readingCopy } from "../../../i18n/reading-editions";
 import LanguageSwitch from "../../control/LanguageSwitch.astro";
 import ThemeToggle from "../../control/ThemeToggle.astro";
@@ -13,14 +16,35 @@ import Hairclip from "./Hairclip.astro";
 
 const resolveLink = (item: NavBarLink | LinkPreset): NavBarLink =>
 	typeof item === "number" ? LinkPresets[item] : item;
-const links: NavBarLink[] = isExtraLocale ? [
-	{ name: readingCopy.home, url: "/" },
-	{ name: readingCopy.archive, url: "/archive/" },
-	{ name: readingCopy.essays, url: "/essays/" },
-] : navBarConfig.links.map(resolveLink);
+const labels: Record<string, string> = desk ? {
+	"/": desk.posts,
+	"/garden/": desk.garden,
+	"/archive/": readingCopy.archive,
+	"/about/": desk.about,
+	"/guestbook/": desk.guestbook,
+	"https://www.travellings.cn/go.html": desk.travel,
+	"/sponsor/": desk.support,
+	"#": i18n(Key.more),
+	"/essays/": readingCopy.essays,
+	"/posts/resource-index/": desk.resources,
+	"https://sayori.org/": desk.mainSite,
+	"/timetable/": desk.timetable,
+	"/settings/": desk.settings,
+} : {};
+const translate = (item: NavBarLink | LinkPreset) => {
+	const link = resolveLink(item);
+	const english = desk && ["/about/", "/sponsor/", "/anime/", "/timetable/"].includes(link.url);
+	return {
+		...link,
+		name: labels[link.url] ?? link.name,
+		href: link.external ? link.url : english ? "/en" + link.url : url(link.url),
+		english,
+	};
+};
+const links = navBarConfig.links.map(translate);
 ---
 <header id="page-top" class="desk-header" tabindex="-1" data-pagefind-ignore>
-	<nav id="navbar" class="desk-nav" aria-label={isEnglishSite ? "Primary navigation" : "主导航"}>
+	<nav id="navbar" class="desk-nav" aria-label={desk ? desk.navigation : isEnglishSite ? "Primary navigation" : "主导航"}>
 		<div class="desk-signature">
 			<Hairclip />
 			<a class="desk-brand" href={url("/")}>Amiya<span aria-hidden="true">.</span></a>
@@ -30,12 +54,12 @@ const links: NavBarLink[] = isExtraLocale ? [
 			{links.map(link => link.children?.length ? (
 				<details class="desk-more">
 					<summary>{link.name}</summary>
-					<div class="desk-menu">{link.children.map(resolveLink).map(child => (
-						<a href={child.external ? child.url : url(child.url)} target={child.external ? "_blank" : undefined} rel={child.external ? "noopener noreferrer" : undefined}>{child.name}</a>
+					<div class="desk-menu">{link.children.map(translate).map(child => (
+						<a href={child.href} hreflang={child.english ? "en" : undefined} target={child.external ? "_blank" : undefined} rel={child.external ? "noopener noreferrer" : undefined}>{child.name}{child.english && <small class="edition-en">EN</small>}</a>
 					))}</div>
 				</details>
 			) : (
-				<a href={link.external ? link.url : url(link.url)} target={link.external ? "_blank" : undefined} rel={link.external ? "noopener noreferrer" : undefined}>{link.name}</a>
+				<a href={link.href} hreflang={link.english ? "en" : undefined} target={link.external ? "_blank" : undefined} rel={link.external ? "noopener noreferrer" : undefined}>{link.name}{link.english && <small class="edition-en">EN</small>}</a>
 			))}
 		</div>
 		<div class="desk-nav-actions">

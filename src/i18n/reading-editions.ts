@@ -24,7 +24,7 @@ const copies = {
 		"Privacidad y traducción", "Aviso de privacidad", "El recuento de páginas vistas está activado por defecto y no hay un interruptor en el sitio. El blog solo guarda el total de todo el sitio por hora, sin registrar quién vio cada página.", "Escribo mis artículos originales en chino simplificado. Las demás versiones se traducen con ayuda de IA, por lo que algunos detalles pueden diferir del original.", "Leer el original en chino simplificado", "Estadísticas de visitas", "Inicio", "Archivo", "Ensayos", "Buscar", "Menú", "El escritorio de Amiya", "Un blog personal sobre juegos indie, experimentos con tecnología y el día a día de crear.", "Entendido", "Cerrar", "Esta edición solo muestra los artículos que ya tienen traducción.",
 	],
 	"de": [
-		"Datenschutz und Übersetzung", "Datenschutzhinweis", "Seitenaufrufe werden standardmäßig gezählt. Auf der Website gibt es dafür keinen Schalter. Der Blog speichert nur stundengenau die Gesamtzahl der Aufrufe, nicht, wer welche Seite angesehen hat.", "Ich schreibe meine Originalbeiträge auf vereinfachtem Chinesisch. Alle anderen Fassungen sind KI-gestützte Übersetzungen; einzelne Details können vom Original abweichen.", "Vereinfachtes chinesisches Original lesen", "Besuchsstatistik", "Startseite", "Archiv", "Essays", "Suchen", "Menü", "Amiyas Schreibtisch", "Ein persönlicher Blog über Indie-Spiele, technische Basteleien und kreativen Alltag.", "Verstanden", "Schließen", "Diese Ausgabe zeigt nur Beiträge, für die bereits eine Übersetzung vorliegt.",
+		"Datenschutz und Übersetzung", "Datenschutz", "Seitenaufrufe werden standardmäßig gezählt. Auf der Website gibt es dafür keinen Schalter. Der Blog speichert nur stundengenau die Gesamtzahl der Aufrufe, nicht, wer welche Seite angesehen hat.", "Ich schreibe meine Originalbeiträge auf vereinfachtem Chinesisch. Alle anderen Fassungen sind KI-gestützte Übersetzungen; einzelne Details können vom Original abweichen.", "Vereinfachtes chinesisches Original lesen", "Besuchsstatistik", "Startseite", "Archiv", "Essays", "Suchen", "Menü", "Amiyas Schreibtisch", "Ein persönlicher Blog über Indie-Spiele, technische Basteleien und kreativen Alltag.", "Verstanden", "Schließen", "Diese Ausgabe zeigt nur Beiträge, für die bereits eine Übersetzung vorliegt.",
 	],
 	"pt-BR": [
 		"Privacidade e tradução", "Aviso de privacidade", "A contagem de visualizações vem ativada por padrão e não há botão para desativá-la no site. O blog guarda apenas o total de visualizações do site por hora, sem registrar quem abriu cada página.", "Escrevo meus textos originais em chinês simplificado. As outras versões são traduzidas com ajuda de IA e podem apresentar diferenças em relação ao original.", "Ler o original em chinês simplificado", "Estatísticas de visitas", "Início", "Arquivo", "Ensaios", "Buscar", "Menu", "A mesa da Amiya", "Um blog pessoal sobre jogos indie, experiências com tecnologia e o dia a dia de quem cria.", "Entendi", "Fechar", "Esta edição mostra apenas os textos que já foram traduzidos.",
@@ -51,12 +51,12 @@ export const [articleNode, randomArticle] = {
 	"zh-CN": ["节点", "随机跳转"],
 	"zh-Hant": ["節點", "隨機跳轉"],
 	en: ["Garden node", "Random article"],
-	ja: ["ガーデンノード", "ランダムな記事へ"],
-	fr: ["Nœud du jardin", "Un article au hasard"],
+	ja: ["ガーデン", "ランダムな記事へ"],
+	fr: ["Jardin", "Un article au hasard"],
 	ko: ["정원 노드", "무작위 글로 이동"],
-	es: ["Nodo del jardín", "Un artículo al azar"],
+	es: ["Jardín", "Un artículo al azar"],
 	de: ["Gartenknoten", "Zufälliger Beitrag"],
-	"pt-BR": ["Nó do jardim", "Artigo aleatório"],
+	"pt-BR": ["Jardim", "Artigo aleatório"],
 }[SITE_LOCALE];
 
 // Label beside the article's own language picker, which lists only the editions this post has.

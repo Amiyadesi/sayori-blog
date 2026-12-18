@@ -1,4 +1,5 @@
 ---
+import { desk } from "@i18n/desk";
 import PostMeta from "@components/features/posts/PostMeta.astro";
 import Markdown from "@components/misc/Markdown.astro";
 import { PageHeader } from "@components/features/page-header";
@@ -14,7 +15,7 @@ import { isEnglishSite, isExtraLocale, isTraditionalSite } from "../utils/site-l
 import { readingCopy } from "../i18n/reading-editions";
 
 const title = readingCopy.essays;
-const description = isExtraLocale ? readingCopy.coverage : isEnglishSite
+const description = desk ? desk.essayIntro : isEnglishSite
 	? "Short records that do not need their own long-form post, arranged from newest to oldest. Open a title to read the full text."
 	: "一些暂时不必单独展开的短记录，按发布时间从新到旧放在这里。点开标题即可展开正文。";
 
@@ -141,7 +142,7 @@ const essays = await Promise.all(
 					</div>
 				) : (
 					<div class="empty-state">
-						{isEnglishSite ? "No public essays yet." : "暂时还没有公开随笔。"}
+						{desk ? desk.noEssays : isEnglishSite ? "No public essays yet." : "暂时还没有公开随笔。"}
 					</div>
 				)
 			}

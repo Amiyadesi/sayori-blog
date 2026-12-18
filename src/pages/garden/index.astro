@@ -1,4 +1,7 @@
 ---
+import { readingCopy } from "@i18n/reading-editions";
+import { garden } from "@i18n/garden";
+import { desk } from "@i18n/desk";
 import { Icon } from "astro-icon/components";
 
 import MainGridLayout from "@layouts/MainGridLayout.astro";
@@ -10,7 +13,7 @@ import {
 } from "@utils/garden-utils";
 import { getSortedPosts } from "@utils/content-utils";
 import { formatDateToYYYYMMDD } from "@utils/date-utils";
-import { isEnglishSite, isExtraLocale, isTraditionalSite } from "@utils/site-locale";
+import { isEnglishSite, isTraditionalSite } from "@utils/site-locale";
 import "@/styles/garden.css";
 import "@/styles/garden-accessibility.css";
 
@@ -27,7 +30,7 @@ const stageCounts = {
 	evergreen: catalog.allNodes.filter((node) => node.stage === "evergreen").length,
 };
 
-const copy = isEnglishSite || isExtraLocale
+const copy = desk && garden ? { ...garden, title: desk.garden, close: readingCopy.close } : isEnglishSite
 	? {
 			title: "Garden",
 			notes: "notes",
@@ -106,7 +109,7 @@ const copy = isEnglishSite || isExtraLocale
 			};
 
 const stages = [
-	{ id: "all", label: copy.all, icon: "✦", count: catalog.allNodes.length },
+	{ id: "all", name: copy.all, icon: "✦", count: catalog.allNodes.length },
 	{ id: "seedling", ...getStageLabel("seedling"), count: stageCounts.seedling },
 	{ id: "budding", ...getStageLabel("budding"), count: stageCounts.budding },
 	{ id: "evergreen", ...getStageLabel("evergreen"), count: stageCounts.evergreen },
@@ -203,7 +206,7 @@ const graphPayload = {
 				aria-label={copy.filterClose}
 			>
 				<span class="garden-filter-toggle__identity">
-					<span class="garden-filter-toggle__eyebrow">DIGITAL GARDEN</span>
+					<span class="garden-filter-toggle__eyebrow">{garden?.eyebrow ?? "DIGITAL GARDEN"}</span>
 					<span class="garden-filter-toggle__title">{copy.title}</span>
 				</span>
 				<span class="garden-filter-toggle__count">{catalog.allNodes.length} {copy.notes}</span>
@@ -214,7 +217,7 @@ const graphPayload = {
 
 			<div id="garden-filter-body" class="garden-filter__body" data-garden-filters-body>
 				<header class="garden-hud__head">
-					<p class="garden-hud__eyebrow">DIGITAL GARDEN</p>
+					<p class="garden-hud__eyebrow">{garden?.eyebrow ?? "DIGITAL GARDEN"}</p>
 					<h1 class="garden-hud__title">{copy.title}</h1>
 					<p class="garden-hud__stats">
 						<span>{catalog.allNodes.length} {copy.notes}</span>
@@ -266,7 +269,7 @@ const graphPayload = {
 								aria-pressed={stage.id === "all" ? "true" : "false"}
 							>
 								<span aria-hidden="true">{stage.icon}</span>
-								<span>{stage.label}</span>
+								<span>{stage.name}</span>
 								<span class="garden-chip__count">{stage.count}</span>
 							</button>
 						))}

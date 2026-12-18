@@ -5,4 +5,5 @@ export function mountTwikoo(container: HTMLElement | null, options: {
   ownerAvatar: string;
   reviewOnly: boolean;
   isEnglishSite: boolean;
+  comments?: typeof import("../i18n/comments").comments;
 }): () => void;

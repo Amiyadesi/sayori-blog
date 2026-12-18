@@ -1,11 +1,11 @@
 ---
 import type { SiteLocale } from "@utils/site-locale";
-import { isExtraLocale } from "@utils/site-locale";
+import { desk } from "@i18n/desk";
 import { readingCopy } from "../../../i18n/reading-editions";
 const { locale } = Astro.props as { locale: SiteLocale };
-const labels = isExtraLocale ? {
-	search: readingCopy.search, title: readingCopy.search, close: readingCopy.close, placeholder: `${readingCopy.search}…`,
-	busy: "…", retry: readingCopy.search, empty: "—",
+const labels = desk ? {
+	search: readingCopy.search, title: desk.searchTitle, close: readingCopy.close, placeholder: desk.placeholder,
+	busy: desk.busy, retry: desk.retry, empty: desk.empty,
 } : locale === "en" ? {
 	search: "Search", title: "Search the notebook", close: "Close", placeholder: "Title or keyword…",
 	busy: "Searching…", retry: "Search unavailable. Retry", empty: "No matching posts.",

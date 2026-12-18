@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parse } from "node-html-parser";
-import { blogLocales, extraLocales } from "../src/utils/blog-locales.mjs";
+import { blogLocales, extraLocales, localizedReadingRoutes } from "../src/utils/blog-locales.mjs";
 
 const distDir = path.resolve("dist");
 const sourcePostsDir = path.resolve("src/content/posts");
@@ -1582,7 +1582,22 @@ const redirectSources = new Set(readTextIfExists(path.join(distDir, "_redirects"
 	.split(/\r?\n/).map((line) => line.trim().split(/\s+/))
 	.filter(([, , status]) => /^30[1278]$/.test(status)).map(([source]) => source));
 const postTranslations = new Map();
+const searchIndexes = JSON.parse(readDistFile("pagefind/pagefind-entry.json")).languages;
 for (const { base, hreflang, id } of blogLocales) {
+	const prefix = base ? `/${base}` : "";
+	let publicArticles = 0;
+	for (const route of localizedReadingRoutes) {
+		const page = parse(readDistFile(`${prefix}${route}index.html`.slice(1)));
+		if (route === "/" && !page.querySelector('.desk-quick-links a[href="https://game.sayori.org/"]')) {
+			fail(`Missing games shortcut in ${id}`);
+		}
+		for (const locale of blogLocales) {
+			const expected = `https://blog.sayori.org${locale.base ? "/" + locale.base : ""}${route}`;
+			if (page.querySelector(`link[hreflang="${locale.hreflang}"]`)?.getAttribute("href") !== expected) {
+				fail(`Missing ${locale.hreflang} alternate on ${prefix}${route}`);
+			}
+		}
+	}
 	const sitemapName = base ? `${base}/sitemap-0.xml` : "sitemap-0.xml";
 	for (const [, location] of readDistFile(sitemapName).matchAll(/<loc>([^<]+)<\/loc>/g)) {
 		const pathname = new URL(location).pathname;
@@ -1602,6 +1617,7 @@ for (const { base, hreflang, id } of blogLocales) {
 		const article = page.querySelector("#post-container");
 		if (page.querySelector("html")?.getAttribute("lang") !== id) fail(`Incorrect document language: ${pathname}`);
 		if (article) {
+			publicArticles++;
 			if (page.querySelector("#reading-toc[open], #reading-node[open]")) {
 				fail(`Reading controls must not cover the article before viewport setup: ${pathname}`);
 			}
@@ -1611,6 +1627,10 @@ for (const { base, hreflang, id } of blogLocales) {
 			group.push({ page, location, locale: hreflang });
 			postTranslations.set(key || location, group);
 		}
+	}
+	const indexed = searchIndexes[id.toLowerCase()]?.page_count;
+	if (!(indexed >= publicArticles)) {
+		fail(`Pagefind indexed ${indexed} pages for ${id}, fewer than its ${publicArticles} public articles`);
 	}
 }
 for (const group of postTranslations.values()) {
@@ -1628,6 +1648,17 @@ for (const group of postTranslations.values()) {
 }
 
 for (const { base, hreflang } of extraLocales) {
+	const home = parse(readDistFile(`${base}/index.html`));
+	for (const link of home.querySelectorAll(".desk-nav-links a, .desk-quick-links a, .desk-footer a")) {
+		const href = link.getAttribute("href");
+		if (!href?.startsWith("/")) continue;
+		if (href.startsWith("/en/") && link.querySelector(".edition-en")?.text !== "EN") {
+			fail(`Unmarked English link in ${base}: ${href}`);
+		}
+		if (!fs.existsSync(path.join(distDir, href, href.endsWith("/") ? "index.html" : ""))) {
+			fail(`Broken navigation in ${base}: ${href}`);
+		}
+	}
 	for (const route of ["admin", "api", "project-34", "p34-record", "notes", "posts/sayori-diary"]) {
 		if (fs.existsSync(path.join(distDir, base, route))) fail(`Unexpected cloned /${base}/${route}`);
 	}
@@ -1649,6 +1680,8 @@ requireIncludes("llms.txt", llms, [
 	"# Amiya的书桌",
 	"> Amiya的书桌 is Amiya_desi's personal blog",
 	"## Core Links",
+	"- My games: https://game.sayori.org/",
+	"- itch.io: https://amiya-desi.itch.io/",
 	"https://blog.sayori.org/posts/astro-mizuki-blog-from-zero/",
 	"## Recent Posts",
 	"- Sitemap: https://blog.sayori.org/sitemap.xml",

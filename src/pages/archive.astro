@@ -1,4 +1,5 @@
 ---
+import { desk } from "@i18n/desk";
 import ArchivePanel from "@components/features/archive/ArchivePanel.svelte";
 import CategoryBar from "@components/features/posts/CategoryBar.astro";
 import SiteStats from "@components/widgets/site-stats/SiteStats.astro";
@@ -44,6 +45,7 @@ const categories = (await getCategoryList()).map((category) => category.name);
 
 <MainGridLayout title={readingCopy.archive}>
 	{showCategoryBar && <CategoryBar />}
+	{desk && <p class="mb-4 text-sm text-50">{readingCopy.coverage}</p>}
 	<!-- 引入右侧边栏布局管理器 -->
 
 	<!-- 修复：补全缺失的 tags 和 categories 属性 -->

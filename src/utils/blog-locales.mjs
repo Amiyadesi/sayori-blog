@@ -16,7 +16,7 @@ export const extraLocales = /** @type {const} */ ([
 
 export const blogLocales = [...coreLocales, ...extraLocales];
 
-export const localizedReadingRoutes = ["/", "/archive/", "/essays/", "/privacy/"];
+export const localizedReadingRoutes = ["/", "/archive/", "/essays/", "/privacy/", "/garden/", "/friends/", "/guestbook/", "/timeline/", "/settings/"];
 export const localePrefix = new RegExp(`^/(?:${blogLocales.map(({ base }) => base).filter(Boolean).join("|")})(?=/|$)`);
 
 export function getBuildLocale(value = "") {

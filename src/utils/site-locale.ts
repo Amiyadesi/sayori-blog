@@ -5,7 +5,7 @@ export type HreflangLocale = (typeof blogLocales)[number]["hreflang"];
 export type HreflangMap = Partial<Record<HreflangLocale, string>>;
 
 export const DEFAULT_SITE_LOCALE: SiteLocale = "zh-CN";
-export const SITE_LOCALE = getBuildLocale(import.meta.env.SITE_LANG).id;
+export const SITE_LOCALE = getBuildLocale(import.meta.env?.SITE_LANG ?? process.env.SITE_LANG).id;
 export const isEnglishSite = SITE_LOCALE === "en";
 export const isTraditionalSite = SITE_LOCALE === "zh-Hant";
 export const isExtraLocale = extraLocales.some(({ id }) => id === SITE_LOCALE);

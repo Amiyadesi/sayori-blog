@@ -74,6 +74,10 @@ button:disabled { cursor: wait; opacity: .6; }
 .desk-header[data-menu-open], .desk-header:has(.desk-more[open]) { z-index: 60; }
 .desk-nav { max-width: 68rem; margin: auto; padding: 1.1rem 1.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.5rem; font-size: .875rem; }
 html:lang(en) .desk-nav { max-width: 78rem; }
+@media (min-width: 1101px) {
+	html:not(:lang(zh), :lang(en)) .desk-nav { max-width: 88rem; gap: .8rem 1rem; }
+}
+.edition-en { margin-inline-start: .28em; font: 600 .68rem/1.2 var(--font-sans); color: var(--text-50); vertical-align: super; }
 .desk-brand { font-family: var(--font-title); font-size: 1.45rem; font-weight: 600; color: var(--text-90); }
 .desk-brand span { color: var(--accent); }
 .desk-nav-links, .desk-nav-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }

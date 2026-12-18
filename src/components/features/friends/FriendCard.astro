@@ -1,4 +1,5 @@
 ---
+import { pages } from "@i18n/desk-pages";
 import I18nKey from "../../../i18n/i18nKey";
 import { i18n } from "../../../i18n/translation";
 import { isEnglishSite } from "../../../utils/site-locale";
@@ -58,7 +59,7 @@ const hasScreenshot = Boolean(friend.screenshotUrl);
 		type="button"
 		class="friend-tear-trigger"
 		data-paper-tear-trigger
-		aria-label={isEnglishSite ? "Remove this card" : "撕掉这张卡片"}
+		aria-label={pages ? pages.removeCard : isEnglishSite ? "Remove this card" : "撕掉这张卡片"}
 		>×</button
 	>
 	<div class="relative z-10 p-5">

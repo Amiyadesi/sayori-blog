@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Key from "@i18n/i18nKey";
+	import { i18n } from "@i18n/translation";
 	import Icon from "@iconify/svelte";
 
 	import NextButton from "../../music-player/atoms/NextButton.svelte";
@@ -43,7 +45,7 @@
 		class="icon-btn mode-btn"
 		class:active-mode={modeActive}
 		onclick={() => onToggleMode?.()}
-		aria-label="Repeat mode"
+		aria-label={i18n(Key.musicPlayerRepeat)}
 	>
 		<Icon icon={repeatIcon} class="text-xl" />
 	</button>
@@ -53,7 +55,7 @@
 	<button
 		class="icon-btn list-btn"
 		onclick={onTogglePlaylist}
-		aria-label="Playlist"
+		aria-label={i18n(Key.musicPlayerPlaylist)}
 	>
 		<Icon icon="material-symbols:queue-music-rounded" />
 	</button>

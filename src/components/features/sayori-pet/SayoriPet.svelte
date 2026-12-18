@@ -1,6 +1,135 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { isEnglishSite } from "@/utils/site-locale";
+	const pets: Record<string, { greet: string; rest: string; wake: string; lines: string[] }> = {
+		ja: {
+			greet: "Sayori に声をかける",
+			rest: "Sayori を休ませる",
+			wake: "Sayori を起こす",
+			lines: [
+				"えへへ、ここだよ。",
+				"今日はのんびりいこう。",
+				"書けないときは、お水を一口。",
+				"ちょっとぼんやりしてただけ。",
+				"つつかれると、ちょっと目が覚めるの。",
+				"このページ、なんだか優しいね。",
+				"疲れたらひと休みしようよ。",
+				"机の番は任せてね。",
+				"今日の小さな出来事も書いておこう。",
+				"寄り道しても、戻ってきてね。",
+				"寝てないよ、省エネ中だよ。",
+				"そよ風が気持ちいいね。ゆっくり読もう。",
+				"来てくれたから、目が覚めてきたよ。",
+				"難しいことは小さく分けてみよう。"
+			]
+		},
+		ko: {
+			greet: "Sayori에게 인사하기",
+			rest: "Sayori 재우기",
+			wake: "Sayori 깨우기",
+			lines: [
+				"헤헤, 나 여기 있어.",
+				"오늘도 천천히 해도 돼.",
+				"글이 안 써지면 물 한 모금 마셔 봐.",
+				"잠깐 멍 때리고 있었어.",
+				"톡 건드리면 잠이 조금 깨.",
+				"이 페이지는 참 포근하네.",
+				"힘들면 잠깐 쉬어도 돼.",
+				"책상은 내가 지킬게.",
+				"오늘도 작은 일 하나 적어 두자.",
+				"딴짓해도 되지만 꼭 돌아와.",
+				"자는 게 아니라 절전 모드야.",
+				"바람이 살랑이네. 천천히 읽자.",
+				"네가 오니까 정신이 좀 드네.",
+				"어려운 건 조금씩 나눠 보자."
+			]
+		},
+		fr: {
+			greet: "Dire bonjour à Sayori",
+			rest: "Laisser Sayori se reposer",
+			wake: "Réveiller Sayori",
+			lines: [
+				"Hé, je suis là !",
+				"Prends ton temps, rien ne presse.",
+				"Les mots ne viennent pas ? Bois un peu d’eau.",
+				"J’étais juste dans la lune.",
+				"Chaque petit clic me réveille un peu.",
+				"Cette page a un côté tout doux.",
+				"Un coup de fatigue ? Fais une pause.",
+				"Je garde un œil sur le bureau.",
+				"Note une petite chose de ta journée.",
+				"Va faire un tour, mais reviens me voir !",
+				"Je ne dors pas, j’économise ma batterie.",
+				"Une petite brise, un peu de lecture…",
+				"Te voilà ! Ça me réveille un peu.",
+				"Essaie de faire les choses par petites étapes."
+			]
+		},
+		es: {
+			greet: "Saludar a Sayori",
+			rest: "Dejar descansar a Sayori",
+			wake: "Despertar a Sayori",
+			lines: [
+				"Je, je, aquí estoy.",
+				"Sin prisa, hoy tenemos tiempo.",
+				"¿No te salen las palabras? Bebe un poco de agua.",
+				"Estaba en las nubes.",
+				"Cada toque me despierta un poquito.",
+				"Qué acogedora es esta página.",
+				"Si te cansas, descansa un rato.",
+				"Yo cuido el escritorio.",
+				"Apunta algo pequeño de hoy.",
+				"Desconecta un rato, pero vuelve, ¿vale?",
+				"No duermo, estoy en modo ahorro.",
+				"Qué brisa tan suave, ideal para leer sin prisa.",
+				"¡Ya estás aquí! Se me pasa el sueño.",
+				"Divide lo difícil en pasos pequeños."
+			]
+		},
+		de: {
+			greet: "Sayori begrüßen",
+			rest: "Sayori ausruhen lassen",
+			wake: "Sayori wecken",
+			lines: [
+				"Hihi, hier bin ich!",
+				"Nur langsam, heute eilt nichts.",
+				"Dir fehlen die Worte? Trink erst mal einen Schluck Wasser.",
+				"Ich hab nur kurz geträumt.",
+				"Jedes Antippen macht mich etwas wacher.",
+				"Diese Seite ist richtig gemütlich.",
+				"Müde? Mach ruhig eine Pause.",
+				"Ich passe auf den Schreibtisch auf.",
+				"Schreib eine Kleinigkeit von heute auf.",
+				"Trödel ruhig ein bisschen, aber komm wieder!",
+				"Ich schlafe nicht, ich spare Strom.",
+				"Ein sanfter Luftzug. Perfekt zum Lesen.",
+				"Da bist du ja! Gleich bin ich wacher.",
+				"Was schwer ist, geht in kleinen Schritten leichter."
+			]
+		},
+		"pt-BR": {
+			greet: "Dar um oi para a Sayori",
+			rest: "Deixar a Sayori descansar",
+			wake: "Acordar a Sayori",
+			lines: [
+				"Hehe, tô aqui!",
+				"Vai com calma, hoje não tem pressa.",
+				"Travou na escrita? Toma um pouco de água.",
+				"Só estava viajando um pouquinho.",
+				"Cada toque me acorda um pouquinho.",
+				"Que página aconchegante.",
+				"Bateu o cansaço? Pode parar um pouco.",
+				"Eu fico de olho na mesa.",
+				"Anota uma coisinha de hoje.",
+				"Dá uma escapadinha, mas volta, tá?",
+				"Não tô dormindo, só economizando energia.",
+				"Que brisa boa pra ler sem pressa.",
+				"Você chegou! Até acordei um pouco.",
+				"Se tá difícil, divide em partes menores."
+			]
+		}
+	};
+	let lang = document.documentElement.lang;
+	$: pet = pets[lang];
 
 	type PetMode = "open" | "sleeping";
 
@@ -9,7 +138,7 @@
 	const layoutVersion = "8-mobile-left";
 	const spriteStatic = "/assets/pet/sayori-neutral.webp";
 	const spriteAnimated = "/assets/pet/sayori-idle.gif";
-	const lines = isEnglishSite
+	$: lines = pet ? pet.lines : lang === "en"
 		? [
 				"Hey, I am here.",
 				"Take it slowly. There is no rush today.",
@@ -65,7 +194,6 @@
 
 	$: currentSprite = isAnimating ? spriteAnimated : spriteStatic;
 
-	const currentLine = () => lines[lineIndex % lines.length];
 
 	function nextLine() {
 		if (lines.length <= 1) return;
@@ -234,11 +362,14 @@
 		localStorage.setItem(layoutVersionKey, layoutVersion);
 		ready = true;
 
+		const syncLanguage = () => { lang = document.documentElement.lang; };
+		document.addEventListener("astro:page-load", syncLanguage);
 		const onResize = () => {
 			pos = clampPosition(pos.x, pos.y);
 		};
 		window.addEventListener("resize", onResize);
 		return () => {
+			document.removeEventListener("astro:page-load", syncLanguage);
 			window.removeEventListener("resize", onResize);
 			if (reactTimer) clearTimeout(reactTimer);
 			if (bubbleTimer) clearTimeout(bubbleTimer);
@@ -264,18 +395,18 @@
 		on:keydown={handleKeydown}
 		role="button"
 		tabindex="0"
-		aria-label="blog pet Sayori"
+		aria-label={pet ? pet.greet : "blog pet Sayori"}
 	>
 		{#if bubbleVisible}
 			<div class="pet-bubble" aria-live="polite">
-				<span>{currentLine()}</span>
+				<span>{lines[lineIndex % lines.length]}</span>
 			</div>
 		{/if}
 		<div class="pet-stage">
 			<button
 				type="button"
 				class="pet-sleep-btn"
-		aria-label={isEnglishSite ? "Let Sayori rest" : "让 Sayori 休息"}
+				aria-label={pet ? pet.rest : lang === "en" ? "Let Sayori rest" : "让 Sayori 休息"}
 				on:click|stopPropagation={sleep}
 			>
 				<svg
@@ -313,7 +444,7 @@
 		type="button"
 		class="sayori-pet-tab"
 		on:click={wake}
-		aria-label={isEnglishSite ? "Wake Sayori" : "叫醒 Sayori"}
+		aria-label={pet ? pet.wake : lang === "en" ? "Wake Sayori" : "叫醒 Sayori"}
 	>
 		<span class="tab-avatar" aria-hidden="true"></span>
 		<span class="tab-zzz" aria-hidden="true">z z z</span>

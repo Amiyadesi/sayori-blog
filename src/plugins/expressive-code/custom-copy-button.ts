@@ -1,7 +1,10 @@
 import { definePlugin } from "@expressive-code/core";
 import type { Element } from "hast";
+import { getCopyFeedbackMessages } from "../../utils/copy-feedback";
+import { getBuildLocale } from "../../utils/blog-locales.mjs";
 
 export function pluginCustomCopyButton() {
+	const { action } = getCopyFeedbackMessages(getBuildLocale(process.env.SITE_LANG).id);
 	return definePlugin({
 		name: "Custom Copy Button",
 		hooks: {
@@ -13,8 +16,8 @@ export function pluginCustomCopyButton() {
 						properties: {
 							className: ["copy-btn"],
 							type: "button",
-							"aria-label": "Copy code",
-							title: "Copy code",
+							"aria-label": action,
+							title: action,
 						},
 						children: [
 							{

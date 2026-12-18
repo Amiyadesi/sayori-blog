@@ -1,4 +1,5 @@
 ---
+import { desk } from "@i18n/desk";
 import { getPostHomeContent } from "@utils/post-card-content";
 import { render } from "astro:content";
 import { getPostUrl, url } from "@/utils/url-utils";
@@ -17,7 +18,7 @@ const categoryHue = category ? categoryHues[[...category].reduce((hash, char) =>
 const date = note ? published.toLocaleDateString("sv-SE", { timeZone: "Asia/Shanghai" }) : published.toISOString().slice(0, 10);
 ---
 <article class:list={["post-row", className]} style={style}>
-	<h2><a href={entry ? getPostUrl(entry) : note!.href}>{title}</a>{pinned && <span class="post-pinned">{isEnglishSite ? "Pinned" : "置顶"}</span>}</h2>
+	<h2><a href={entry ? getPostUrl(entry) : note!.href}>{title}</a>{pinned && <span class="post-pinned">{desk ? desk.pinned : isEnglishSite ? "Pinned" : "置顶"}</span>}</h2>
 	{excerpt && <p class="post-excerpt">{excerpt}</p>}
 	<div class="post-row-meta"><time datetime={date}>{date}</time>{category && <><span aria-hidden="true">·</span><a class="post-category" style={`--category-hue: ${categoryHue}`} href={url("/archive/") + "?category=" + encodeURIComponent(category)}>{category}</a></>}</div>
 </article>

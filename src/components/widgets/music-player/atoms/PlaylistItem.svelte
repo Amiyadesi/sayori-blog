@@ -1,6 +1,7 @@
 <script lang="ts">
+	import Key from "@i18n/i18nKey";
+	import { i18n } from "@i18n/translation";
 	import Icon from "@iconify/svelte";
-	import { isEnglishSite } from "../../../../utils/site-locale";
 
 	import type { Song } from "../types";
 
@@ -46,7 +47,7 @@
 	}}
 	role="button"
 	tabindex="0"
-	aria-label={(isEnglishSite ? "Play" : "播放") +
+	aria-label={i18n(Key.musicPlayerPlay) +
 		" " +
 		song.title +
 		" - " +

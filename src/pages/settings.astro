@@ -1,7 +1,10 @@
 ---
+import { desk } from "@i18n/desk";
+import { pages } from "@i18n/desk-pages";
 import MainGridLayout from "../layouts/MainGridLayout.astro";
 import { isEnglishSite } from "../utils/site-locale";
-const copy = isEnglishSite ? {
+const proof = (pages?.proof ?? (isEnglishSite ? "Paper proof" : "纸张校样")) + " · 0617";
+const copy = desk && pages ? { ...pages, title: desk.settings, theme: desk.theme } : isEnglishSite ? {
 	title: "Settings", intro: "A quiet desk by default. Make a little room for company if you like.",
 	theme: "Theme", light: "Warm paper", dark: "Evening desk",
 	pet: "Sayori on the desk", petNote: "Load the pet after the page is ready. Keep this choice on this browser.",
@@ -15,7 +18,7 @@ const copy = isEnglishSite ? {
 ---
 <MainGridLayout title={copy.title} description={copy.intro} noindex>
 	<section class="desk-settings" data-pagefind-ignore="all">
-		<p class="desk-eyebrow">MAKE YOURSELF AT HOME</p>
+		<p class="desk-eyebrow">{pages?.welcome ?? "MAKE YOURSELF AT HOME"}</p>
 		<h1>{copy.title}</h1>
 		<p>{copy.intro}</p>
 		<div class="desk-setting">
@@ -31,8 +34,8 @@ const copy = isEnglishSite ? {
 			<input type="checkbox" id="desk-music-setting" data-music-preference aria-describedby="desk-music-description" />
 		</div>
     <div class="desk-paper-corner">
-      <label for="desk-paper-setting" title="纸张校样 · 0617"><span>0617</span>
-        <input type="checkbox" id="desk-paper-setting" data-paper-preference aria-label="纸张校样 · 0617" />
+      <label for="desk-paper-setting" title={proof}><span>0617</span>
+        <input type="checkbox" id="desk-paper-setting" data-paper-preference aria-label={proof} />
       </label>
     </div>
 	</section>

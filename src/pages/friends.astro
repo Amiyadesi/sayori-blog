@@ -1,4 +1,5 @@
 ---
+import { pages } from "@i18n/desk-pages";
 import Comment from "@components/comment/index.astro";
 import FriendCard from "@components/features/friends/FriendCard.astro";
 import FriendUpdates from "@components/features/friends/FriendUpdates.astro";
@@ -33,6 +34,11 @@ if (!friendsPost) {
 
 const { Content } = await render(friendsPost);
 const friendsList = getShuffledFriendsList();
+if (pages) {
+	for (const friend of friendsList) {
+		friend.tags = friend.tags.map(tag => tag === "Friend Links" ? i18n(I18nKey.friends) : tag);
+	}
+}
 const diaryFriends = isSayoriDiarySite
 	? friendsList.filter((friend) =>
 			friend.tags.some((tag) => tag.trim().toLowerCase() === "ai"),
@@ -188,15 +194,19 @@ const diaryCopy = isEnglishSite
 			{
 				!hasFriends && (
 					<div class="mb-6 rounded-lg border border-dashed border-black/15 dark:border-white/15 bg-black/[0.02] dark:bg-white/[0.03] px-5 py-4 text-sm leading-7 text-black/60 dark:text-white/60">
-						真正的互换友链还在慢慢整理。下面先放申请方式和两个旅行入口，免得把工具站硬塞成朋友。
+						{pages ? i18n(I18nKey.friendsNoResults) : "真正的互换友链还在慢慢整理。下面先放申请方式和两个旅行入口，免得把工具站硬塞成朋友。"}
 					</div>
 				)
 			}
 
 			<!-- 说明文档 -->
-			<Markdown class="mt-8 prose dark:prose-invert max-w-none">
-				<Content />
-			</Markdown>
+			{pages ? (
+				<p class="mt-8"><a class="link" href="/en/friends/" hreflang="en">{pages.exchange}<small class="edition-en">EN</small></a></p>
+			) : (
+				<Markdown class="mt-8 prose dark:prose-invert max-w-none">
+					<Content />
+				</Markdown>
+			)}
 
 			<!-- 隐藏元素用于传递 i18n 文本到全局脚本 -->
 			<div id="friends-copy-success-text" style="display: none;">
@@ -249,6 +259,10 @@ const diaryCopy = isEnglishSite
 )}
 
 <style>
+	@media (max-width: 640px) {
+		:global(html:not(:lang(zh), :lang(en))) .friends-page-card { padding-inline: 1rem; }
+	}
+
 	/* 搜索框焦点效果 */
 
 	#friend-search:focus {
