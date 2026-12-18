@@ -1,4 +1,7 @@
 ---
+import Key from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
+import { desk } from "@i18n/desk";
 import LocaleSuggestion from "@components/control/LocaleSuggestion.astro";
 import Pagination from "@components/control/Pagination.astro";
 import DeskIntro from "@components/features/posts/DeskIntro.astro";
@@ -63,10 +66,11 @@ const diaryCopy = isEnglishSite
 		};
 const activeCopy = isSayoriDiarySite ? diaryCopy : homeCopy;
 const pageDescription = isHomeFirstPage
-	? isExtraLocale ? readingCopy.siteDescription : activeCopy.description
+	? isExtraLocale ? siteConfig.subtitle : activeCopy.description
 	: `${siteConfig.title} - ${siteConfig.subtitle}`;
 const pageTitle = isHomeFirstPage
 	? isExtraLocale ? readingCopy.siteTitle : undefined
+	: desk ? i18n(Key.friendsPageLabel).replace("{page}", String(page.currentPage))
 	: isEnglishSite
 		? `Page ${page.currentPage}`
 		: `第 ${page.currentPage} 页`;
@@ -97,7 +101,7 @@ const jsonLd: Array<Record<string, unknown>> = [
 		"@context": "https://schema.org",
 		"@type": "ItemList",
 		"@id": `${pageUrl}#post-list`,
-		name: `${siteConfig.title} latest posts`,
+		name: `${siteConfig.title} ${desk?.latest ?? "latest posts"}`,
 		url: pageUrl,
 		itemListElement: page.data.map((entry, index) => ({
 			"@type": "ListItem",
@@ -125,17 +129,17 @@ const jsonLd: Array<Record<string, unknown>> = [
 	/>
 	{isHomeFirstPage && <DeskIntro />}
 	<div class="desk-index">
-		{isHomeFirstPage && !isExtraLocale && <nav class="desk-quick-links" aria-label={isEnglishSite ? "Explore" : "从这里开始"}>
-			<a href={getGardenUrl()}>{isEnglishSite ? "Garden" : "花园"} <span aria-hidden="true">↗</span></a>
-			<a href={url("/essays/")}>{isEnglishSite ? "Short notes" : "随笔"} <span aria-hidden="true">↗</span></a>
-			<a href={url("/posts/resource-index/")}>{isEnglishSite ? "Resources" : "资源索引"} <span aria-hidden="true">↗</span></a>
-			<a href="https://amiya-desi.itch.io/" target="_blank" rel="noopener noreferrer">{isEnglishSite ? "My games" : "我的游戏"} <span aria-hidden="true">↗</span></a>
-			<a href={url("/about/")}>{isEnglishSite ? "About me" : "关于我"} <span aria-hidden="true">↗</span></a>
+		{isHomeFirstPage && <nav class="desk-quick-links" aria-label={desk ? desk.explore : isEnglishSite ? "Explore" : "从这里开始"}>
+			<a href={getGardenUrl()}>{desk ? desk.garden : isEnglishSite ? "Garden" : "花园"} <span aria-hidden="true">↗</span></a>
+			<a href={url("/essays/")}>{isEnglishSite ? "Short notes" : readingCopy.essays} <span aria-hidden="true">↗</span></a>
+			<a href={url("/posts/resource-index/")}>{desk ? desk.resources : isEnglishSite ? "Resources" : "资源索引"} <span aria-hidden="true">↗</span></a>
+			<a href="https://game.sayori.org/" target="_blank" rel="noopener noreferrer">{desk ? desk.games : isEnglishSite ? "My games" : "我的游戏"} <span aria-hidden="true">↗</span></a>
+			<a href={desk ? "/en/about/" : url("/about/")} hreflang={desk && "en"}>{desk ? desk.me : isEnglishSite ? "About me" : "关于我"}{desk && <small class="edition-en">EN</small>} <span aria-hidden="true">↗</span></a>
 		</nav>}
 		{isHomeFirstPage && SITE_LOCALE === "zh-CN" && <LocaleSuggestion />}
 		<div class="latest-heading">
-			<h2>{isExtraLocale ? readingCopy.archive : isEnglishSite ? "Latest posts" : "最新文章"}</h2>
-			<a href={url("/archive/")}>{isExtraLocale ? "→" : isEnglishSite ? "All posts →" : "全部归档 →"}</a>
+			<h2>{desk ? desk.latest : isEnglishSite ? "Latest posts" : "最新文章"}</h2>
+			<a href={url("/archive/")}>{desk ? desk.allPosts + " →" : isEnglishSite ? "All posts →" : "全部归档 →"}</a>
 		</div>
 		<PostPage page={page} />
 		<Pagination class="mx-auto mt-8" page={page} />

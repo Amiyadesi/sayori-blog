@@ -661,7 +661,7 @@ class MusicPlayerStore {
 			this.resetShuffleQueue();
 		}
 		if (this.state.playlist.length === 0) {
-			this.showError("本地播放列表为空");
+			this.showError(i18n(Key.musicPlayerErrorEmpty));
 		} else {
 			this.selectInitialSong(this.state.playlist[this.state.currentIndex]);
 		}

@@ -1,4 +1,5 @@
 ---
+import { desk } from "@i18n/desk";
 import { profileConfig } from "../../../config";
 import { url } from "../../../utils/url-utils";
 import { isEnglishSite, isExtraLocale } from "../../../utils/site-locale";
@@ -6,33 +7,33 @@ import { changeTime, readingCopy } from "../../../i18n/reading-editions";
 const currentYear = new Date().getFullYear();
 const registrationLinks = [
 	{
-		label: isEnglishSite ? "Moe ICP filing" : "萌ICP备20260605号",
+		label: desk ? "Moe ICP 20260605" : isEnglishSite ? "Moe ICP filing" : "萌ICP备20260605号",
 		href: "https://icp.gov.moe/?keyword=20260605",
 	},
 	{
-		label: isEnglishSite ? "Tea ICP filing" : "茶ICP备2026070378号",
+		label: desk ? "Tea ICP 2026070378" : isEnglishSite ? "Tea ICP filing" : "茶ICP备2026070378号",
 		href: "https://icp.redcha.cn/beian/ICP-2026070378.html",
 	},
 ];
 const blogNetworkLinks = [
 	{
-		label: isEnglishSite ? "Travellings" : "开往 Travellings",
+		label: isEnglishSite || desk ? "Travellings" : "开往 Travellings",
 		href: "https://www.travellings.cn/go.html",
 	},
 	{
-		label: isEnglishSite ? "Moe ICP" : "萌备",
+		label: isEnglishSite || desk ? "Moe ICP" : "萌备",
 		href: "https://icp.gov.moe/",
 	},
 	{
-		label: isEnglishSite ? "Forever Blog" : "十年之约",
+		label: isEnglishSite || desk ? "Forever Blog" : "十年之约",
 		href: "https://www.foreverblog.cn/",
 	},
 	{
-		label: isEnglishSite ? "JiuChan" : "揪蝉",
+		label: isEnglishSite || desk ? "JiuChan" : "揪蝉",
 		href: "https://hi.jiuchan.org/docs",
 	},
 	{
-		label: isEnglishSite ? "Chinese Independent Blogs" : "中文独立博客列表",
+		label: desk ? desk.chineseBlogs : isEnglishSite ? "Chinese Independent Blogs" : "中文独立博客列表",
 		href: "https://github.com/timqian/chinese-independent-blogs",
 	},
 	{
@@ -40,11 +41,11 @@ const blogNetworkLinks = [
 		href: "https://bf.zzxworld.com/",
 	},
 	{
-		label: isEnglishSite ? "Blog Friends Circle" : "博友圈",
+		label: desk ? desk.circle : isEnglishSite ? "Blog Friends Circle" : "博友圈",
 		href: "https://www.boyouquan.com/",
 	},
 	{
-		label: isEnglishSite ? "Firewood" : "积薪",
+		label: isEnglishSite || desk ? "Firewood" : "积薪",
 		href: "https://firewood.news/",
 	},
 	{
@@ -52,11 +53,11 @@ const blogNetworkLinks = [
 		href: "https://www.blogsclub.org/",
 	},
 	{
-		label: isEnglishSite ? "Bimoji" : "笔墨迹",
+		label: isEnglishSite || desk ? "Bimoji" : "笔墨迹",
 		href: "https://bimoji.cn/",
 	},
 	{
-		label: isEnglishSite ? "Blog Alliance" : "博客大联盟",
+		label: desk ? desk.alliance : isEnglishSite ? "Blog Alliance" : "博客大联盟",
 		href: "https://bo.ke/",
 	},
 ];
@@ -68,20 +69,20 @@ const blogNetworkLinks = [
 		<button type="button" class="desk-date" aria-label={changeTime}>
 			<time></time>
 		</button>
-		<nav class="desk-footer-links" aria-label={isEnglishSite ? "Footer" : "页脚"}>
+		<nav class="desk-footer-links" aria-label={desk ? desk.footer : isEnglishSite ? "Footer" : "页脚"}>
 			<a href={url(isExtraLocale ? "/rss.xml" : "/rss/")}>RSS</a>
 			<a href={url(isExtraLocale ? "/atom.xml" : "/atom/")}>Atom</a>
-			{!isExtraLocale && <a href={url("/about/")}>{isEnglishSite ? "About" : "关于"}</a>}
+			<a href={desk ? "/en/about/" : url("/about/")} hreflang={desk && "en"}>{desk ? desk.about : isEnglishSite ? "About" : "关于"}{desk && <small class="edition-en">EN</small>}</a>
 			<a href={url("/privacy/")}>{readingCopy.privacy}</a>
-			{!isExtraLocale && <a href={url("/settings/")}>{isEnglishSite ? "Settings" : "设置"}</a>}
+			<a href={url("/settings/")}>{desk ? desk.settings : isEnglishSite ? "Settings" : "设置"}</a>
 		</nav>
 	</div>
 	<div class="desk-footer-links">
 		{registrationLinks.map(item => <a href={item.href} target="_blank" rel="noopener noreferrer">{item.label}</a>)}
-		<span>Made with <a href="https://astro.build">Astro</a> · <a href="https://github.com/LyraVoid/Mizuki">Mizuki</a></span>
+		<span>{desk?.made ?? "Made with"} <a href="https://astro.build">Astro</a> · <a href="https://github.com/LyraVoid/Mizuki">Mizuki</a></span>
 	</div>
 	<details>
-		<summary>{isEnglishSite ? "Blog networks & directories" : "博客圈与目录"}</summary>
+		<summary>{desk ? desk.networks : isEnglishSite ? "Blog networks & directories" : "博客圈与目录"}</summary>
 		<div class="desk-footer-links">{blogNetworkLinks.map(item => <a href={item.href} target="_blank" rel="noopener noreferrer">{item.label}</a>)}</div>
 	</details>
 </footer>

@@ -3,6 +3,7 @@
  * 管理图片灯箱的初始化和清理
  */
 
+import { imageLabels } from "../../i18n/images";
 import {
 	FANCYBOX_SELECTORS,
 	getDefaultFancyboxConfig,
@@ -63,7 +64,7 @@ export class FancyboxHandler {
 			image.tabIndex = 0;
 			image.setAttribute("role", "button");
 			image.setAttribute("aria-haspopup", "dialog");
-			image.setAttribute("aria-label", `${document.documentElement.lang === "en" ? "Enlarge image" : document.documentElement.lang === "zh-Hant" ? "放大圖片" : "放大图片"}${image.alt ? `: ${image.alt}` : ""}`);
+			image.setAttribute("aria-label", `${imageLabels()?.enlarge ?? (document.documentElement.lang === "en" ? "Enlarge image" : document.documentElement.lang === "zh-Hant" ? "放大圖片" : "放大图片")}${image.alt ? `: ${image.alt}` : ""}`);
 		}
 		if (this.listening) return;
 		this.listening = true;
@@ -108,12 +109,12 @@ export class FancyboxHandler {
 			message.setAttribute("role", "status");
 			const retry = document.createElement("button");
 			retry.type = "button";
-			retry.textContent = english ? "Image viewer failed. Retry" : traditional ? "圖片檢視器載入失敗，重試" : "图片查看器加载失败，重试";
+			retry.textContent = imageLabels()?.retry ?? (english ? "Image viewer failed. Retry" : traditional ? "圖片檢視器載入失敗，重試" : "图片查看器加载失败，重试");
 			retry.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); void this.openAfterLoad(target); });
 			const original = document.createElement("a");
 			const image = target instanceof HTMLImageElement ? target : target.querySelector("img");
 			original.href = target.dataset.src || target.getAttribute("href") || image?.dataset.src || image?.currentSrc || image?.src || "";
-			original.textContent = english ? "Open original" : traditional ? "開啟原圖" : "打开原图";
+			original.textContent = imageLabels()?.original ?? (english ? "Open original" : traditional ? "開啟原圖" : "打开原图");
 			original.target = "_blank";
 			original.rel = "noopener";
 			message.append(retry, " · ", original);
@@ -159,6 +160,8 @@ export class FancyboxHandler {
 		}
 
 		const commonConfig = getDefaultFancyboxConfig();
+		const labels = imageLabels();
+		if (labels) Object.assign(commonConfig, { l10n: { ...labels, IMAGE_ERROR: labels.retry, ERROR: labels.retry, ITERATE_ZOOM: labels.TOGGLE_1TO1 } });
 		// Astro replaces body during navigation; keep click delegation on html.
 
 		// 绑定相册/文章图片

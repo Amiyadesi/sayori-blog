@@ -1,6 +1,7 @@
 <script lang="ts">
+	import Key from "@i18n/i18nKey";
+	import { i18n } from "@i18n/translation";
 	import Icon from "@iconify/svelte";
-	import { isEnglishSite } from "../../../../utils/site-locale";
 
 	interface Props {
 		onclick: () => void;
@@ -12,7 +13,7 @@
 
 <button
 	class="btn-plain w-10 h-10 rounded-lg"
-	aria-label={isEnglishSite ? "Next track" : "下一首"}
+	aria-label={i18n(Key.musicPlayerNext)}
 	{onclick}
 	{disabled}
 >

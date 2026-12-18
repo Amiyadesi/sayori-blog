@@ -1,6 +1,7 @@
 <script lang="ts">
+	import Key from "@i18n/i18nKey";
+	import { i18n } from "@i18n/translation";
 	import Icon from "@iconify/svelte";
-	import { isEnglishSite } from "../../../../utils/site-locale";
 
 	interface Props {
 		isPlaying: boolean;
@@ -15,13 +16,7 @@
 	class="btn-regular w-12 h-12 rounded-full"
 	class:opacity-50={isLoading}
 	disabled={isLoading}
-	aria-label={isPlaying
-		? isEnglishSite
-			? "Pause"
-			: "暂停"
-		: isEnglishSite
-			? "Play"
-			: "播放"}
+	aria-label={i18n(isPlaying ? Key.musicPlayerPause : Key.musicPlayerPlay)}
 	{onclick}
 >
 	{#if isLoading}

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Key from "@i18n/i18nKey";
+	import { i18n } from "@i18n/translation";
 	import Icon from "@iconify/svelte";
 
 	import type { Song } from "../../music-player/types";
@@ -97,7 +99,7 @@
 					type="button"
 					class="volume-btn"
 					onclick={onToggleMute}
-					aria-label="Toggle volume"
+					aria-label={i18n(Key.musicPlayerVolume)}
 				>
 					<Icon
 						icon={isMuted || volume === 0
@@ -116,7 +118,7 @@
 					onkeydown={handleVolumeKeyDown}
 					role="slider"
 					tabindex="0"
-					aria-label="Volume"
+					aria-label={i18n(Key.musicPlayerVolume)}
 					aria-valuemin="0"
 					aria-valuemax="100"
 					aria-valuenow={volumePercent}

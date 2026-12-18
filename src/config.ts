@@ -28,10 +28,9 @@ import {
 } from "./generated/obsidian-config";
 import { LinkPreset } from "./types/config";
 
-// 移除i18n导入以避免循环依赖
-
-// 定义站点语言
-const SITE_LANG = (process.env.SITE_LANG || "zh_CN") as SiteConfig["lang"]; // build locale: zh_CN or en
+import { desk } from "./i18n/desk";
+import { readingCopy } from "./i18n/reading-editions";
+const SITE_LANG = (process.env.SITE_LANG || "zh_CN") as SiteConfig["lang"];
 const IS_ENGLISH_BUILD = SITE_LANG.toLowerCase().startsWith("en");
 const IS_SAYORI_DIARY = process.env.SITE_VARIANT === "sayori-diary";
 const SITE_URL = IS_SAYORI_DIARY
@@ -314,6 +313,11 @@ const baseSiteConfig: SiteConfig = {
 
 export const siteConfig: SiteConfig = {
 	...baseSiteConfig,
+	...(desk && {
+		title: readingCopy.siteTitle,
+		subtitle: `${desk.intro} ${desk.journal}`,
+		keywords: [readingCopy.siteTitle, "Amiya_desi", "Godot", "Cloudflare", "Obsidian"],
+	}),
 	banner: {
 		...baseSiteConfig.banner,
 		...bannerConfigOverride,

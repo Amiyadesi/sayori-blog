@@ -6,6 +6,7 @@
  * 提取自 Layout.astro 以实现更好的代码组织
  */
 
+import { desk } from "@i18n/desk";
 import { blogLocales, coreLocales, localizedReadingRoutes, localePrefix } from "../../utils/blog-locales.mjs";
 import { profileConfig, siteConfig } from "@/config";
 
@@ -115,7 +116,7 @@ const personSameAs = [
 	...(isSayoriDiarySite ? [] : ["https://www.wikidata.org/wiki/Q140378992"]),
 	...(sameAs ?? []),
 ];
-const brandDescription = isEnglishSite
+const brandDescription = isExtraLocale ? siteConfig.subtitle : isEnglishSite
 	? isSayoriDiarySite
 		? "Sayori's public notebook of letters, poems, and small everyday moments."
 		: "Amiya_desi's personal blog and project archive, covering game development, self-hosting, Cloudflare, Obsidian writing workflows, and AI-assisted development retrospectives."
@@ -356,7 +357,7 @@ function toIsoDate(value?: Date | string) {
 <link
 	rel="alternate"
 	type="text/plain"
-	title={`${siteConfig.title} LLM context`}
+	title={`${siteConfig.title} ${desk?.context ?? "LLM context"}`}
 	href={llmsUrl}
 />
 <script

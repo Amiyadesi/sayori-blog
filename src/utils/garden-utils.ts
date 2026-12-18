@@ -2,7 +2,8 @@ import type { CollectionEntry } from "astro:content";
 import { gardenLinkEdges } from "../generated/garden-graph";
 import { getPostActivityDate, getPostDisplayTags, isOrdinaryPublicPost } from "./content-utils";
 import { getPostPublicDescription } from "./post-card-content";
-import { isEnglishSite, isExtraLocale, isTraditionalSite } from "./site-locale";
+import { garden } from "../i18n/garden";
+import { isEnglishSite, isTraditionalSite } from "./site-locale";
 import { getPostUrl, removeFileExtension, url } from "./url-utils";
 
 export type GardenStage = "seedling" | "budding" | "evergreen";
@@ -296,14 +297,9 @@ const SLUG_TOPIC_MAP: Record<string, { topic: string; stage: GardenStage; core: 
 	"meta-note": { topic: "growth-footprints", stage: "seedling", core: false },
 };
 
-/**
- * Reading editions outside the three core locales only build `/`, `/archive/`,
- * `/essays/` and `/privacy/`, so their garden links point at the canonical
- * garden instead of a route that is pruned from their output.
- */
 export function getGardenUrl(hash = ""): string {
 	const suffix = hash ? `#${hash.replace(/^#/, "")}` : "";
-	return isExtraLocale ? `/garden/${suffix}` : url(`/garden/${suffix}`);
+	return url(`/garden/${suffix}`);
 }
 
 export function toCanonicalGardenSlug(postIdOrSlug: string): string {
@@ -327,6 +323,10 @@ export function toCanonicalGardenSlug(postIdOrSlug: string): string {
 }
 
 export function getTopicCopy(topic: GardenTopicDefinition): { title: string; subtitle: string } {
+	if (garden) {
+		const topics: Record<string, string> = garden;
+		return { title: topics[topic.id], subtitle: topic.subtitle.en };
+	}
 	if (isEnglishSite) {
 		return { title: topic.title.en, subtitle: topic.subtitle.en };
 	}
@@ -337,6 +337,10 @@ export function getTopicCopy(topic: GardenTopicDefinition): { title: string; sub
 }
 
 export function getStageLabel(stage: GardenStage): { icon: string; name: string; desc: string } {
+	if (garden) {
+		const icons = { evergreen: "🌲", budding: "🌿", seedling: "🌱" };
+		return { icon: icons[stage], name: garden[stage], desc: garden[`${stage}Desc`] };
+	}
 	if (isEnglishSite) {
 		switch (stage) {
 			case "evergreen":
@@ -408,7 +412,8 @@ function inferTopicAndStage(post: CollectionEntry<"posts">, slug: string): {
 				: (preset?.core ?? (String(post.data.category || "").includes("教程") || String(post.data.category || "").includes("Tutorial")));
 
 	const archived = Boolean(post.data.archived || explicitType === "archive" || preset?.archived);
-	const archivedReason = post.data.archivedReason || preset?.archivedReason || "";
+	const localized: Record<string, string> | undefined = garden;
+	const archivedReason = post.data.archivedReason || localized?.[slug] || preset?.archivedReason || "";
 
 	return { topicId, stage, isGardenCore, archived, archivedReason };
 }

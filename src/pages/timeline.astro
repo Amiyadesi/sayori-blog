@@ -1,4 +1,5 @@
 ---
+import { desk } from "@i18n/desk";
 import { FilterTabs } from "@components/atoms/filter-tabs";
 import { PageHeader } from "@components/features/page-header";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
@@ -15,7 +16,7 @@ import {
 import { formatDateToYYYYMMDD } from "../utils/date-utils";
 import { getPostPublicDescription } from "../utils/post-card-content";
 import { getPostUrl } from "../utils/url-utils";
-import { isEnglishSite } from "../utils/site-locale";
+import { isEnglishSite, SITE_LOCALE } from "../utils/site-locale";
 
 if (!siteConfig.featurePages.timeline) {
 	return Astro.redirect("/404/");
@@ -80,14 +81,14 @@ const filterTabs = [
 	},
 	{
 		value: "article",
-		label: isEnglishSite ? "Articles" : "文章",
+		label: desk ? desk.posts : isEnglishSite ? "Articles" : "文章",
 		icon: "material-symbols:article",
 		count: timelinePosts.length,
 	},
 ];
 
 const formatDayTitle = (date: Date) =>
-	date.toLocaleDateString(isEnglishSite ? "en-US" : "zh-CN", {
+	date.toLocaleDateString(desk ? SITE_LOCALE : isEnglishSite ? "en-US" : "zh-CN", {
 		year: "numeric",
 		month: "long",
 		day: "numeric",
@@ -97,10 +98,12 @@ const formatDayTitle = (date: Date) =>
 const getKindIcon = () => "material-symbols:article";
 
 const title = i18n(I18nKey.timeline);
-const subtitle = isEnglishSite
+const units = desk && [i18n(I18nKey.postCount), i18n(I18nKey.postsCount)];
+const subtitle = desk ? desk.timelineIntro : isEnglishSite
 	? "Articles arranged by publication date, so each day leads back to what was written then."
 	: "按发布时间整理文章，每一天都能回到当时写下的那张纸。";
 const formatCount = (count: number) => {
+	if (units) return `${count} ${units[count === 1 ? 0 : 1]}`;
 	if (isEnglishSite) {
 		return `${count} ${count === 1 ? "article" : "articles"}`;
 	}
@@ -176,7 +179,7 @@ const formatCount = (count: number) => {
 											<div class="min-w-0 flex-1">
 												<div class="timeline-post-meta timeline-post-meta-top">
 													<span class="timeline-kind-badge">
-														{isEnglishSite
+														{desk ? desk.article : isEnglishSite
 															? "Article"
 															: "文章"}
 													</span>
@@ -228,13 +231,13 @@ const formatCount = (count: number) => {
 					class="text-6xl text-black/15 dark:text-white/15 mb-4"
 				/>
 				<p class="text-black/40 dark:text-white/40 text-lg">
-					No matching items
+					{desk?.empty ?? (isEnglishSite ? "No matching items" : "没有匹配的内容")}
 				</p>
 			</div>
 		</div>
 	</section>
 
-	<script is:inline define:vars={{ isEnglishSite }}>
+	<script is:inline define:vars={{ isEnglishSite, units }}>
 		function initPostTimelineFilter() {
 			const root = document.querySelector("[data-post-timeline]");
 			if (!root || root.dataset.timelineFilterInitialized === "true") {
@@ -260,7 +263,7 @@ const formatCount = (count: number) => {
 
 					const dayCount = day.querySelector("[data-day-count]");
 					if (dayCount) {
-						dayCount.textContent = isEnglishSite
+						dayCount.textContent = units ? `${visibleRows} ${units[visibleRows === 1 ? 0 : 1]}` : isEnglishSite
 							? `${visibleRows} ${visibleRows === 1 ? "article" : "articles"}`
 							: `${visibleRows} 篇文章`;
 					}

@@ -3,7 +3,7 @@ import { i18n } from "@i18n/translation";
 import { initPostIdMap } from "@utils/permalink-utils";
 import { getCategoryUrl, getPostUrl } from "@utils/url-utils";
 import { type CollectionEntry, getCollection } from "astro:content";
-import { isEnglishSite, SITE_LOCALE } from "@utils/site-locale";
+import { isEnglishSite, isExtraLocale, SITE_LOCALE } from "@utils/site-locale";
 import { getPostLocale } from "@utils/post-translations";
 
 type PostVisibilityLike = {
@@ -380,7 +380,7 @@ export function isOrdinaryPublicPost(post: PostVisibilityLike): boolean {
 
 function normalizeDisplayTag(tag: string): string {
 	const trimmed = tag.trim();
-	if (isEnglishSite) return trimmed;
+	if (isEnglishSite || isExtraLocale) return trimmed;
 	if (CANONICAL_PUBLIC_TAGS.has(trimmed)) {
 		return trimmed;
 	}

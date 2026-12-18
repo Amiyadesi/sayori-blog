@@ -1,5 +1,6 @@
 ---
-import { isEnglishSite } from "../../../utils/site-locale";
+import { pages } from "@i18n/desk-pages";
+import { isEnglishSite, SITE_LOCALE } from "../../../utils/site-locale";
 
 interface FriendUpdate {
 	title: string;
@@ -19,6 +20,9 @@ interface Props {
 
 const { updates, hasLiveSources = false } = Astro.props;
 
+const updatesCopy = pages && {
+	refresh: pages.refresh, updating: pages.updating, updated: pages.updated, none: pages.none, local: pages.local,
+};
 const formatDate = (date: string) => {
 	if (!date) {
 		return "";
@@ -27,7 +31,7 @@ const formatDate = (date: string) => {
 	if (Number.isNaN(parsed.getTime())) {
 		return date;
 	}
-	return new Intl.DateTimeFormat(isEnglishSite ? "en-US" : "zh-CN", {
+	return new Intl.DateTimeFormat(SITE_LOCALE, {
 		month: "2-digit",
 		day: "2-digit",
 	}).format(parsed);
@@ -43,7 +47,7 @@ const formatDate = (date: string) => {
 			data-has-static-updates={updates.length > 0 ? "true" : "false"}
 			hidden={updates.length === 0}
 		>
-			<div class="mb-5 flex items-end justify-between gap-4">
+			<div class="mb-5 flex flex-wrap items-end justify-between gap-4">
 				<div>
 					<div class="flex items-center gap-2">
 						<svg
@@ -58,12 +62,11 @@ const formatDate = (date: string) => {
 							id="friend-updates-title"
 							class="text-2xl font-bold text-black/85 dark:text-white/85"
 						>
-							{isEnglishSite ? "Friends' updates" : "朋友动态"}
+							{pages ? pages.updates : isEnglishSite ? "Friends' updates" : "朋友动态"}
 						</h2>
 					</div>
 					<p class="mt-2 text-sm text-black/55 dark:text-white/55">
-						{isEnglishSite
-							? "See what your friends have been writing"
+						{pages ? pages.updatesIntro : isEnglishSite ? "See what your friends have been writing"
 							: "去朋友们的文章看看吗"}
 					</p>
 				</div>
@@ -72,19 +75,18 @@ const formatDate = (date: string) => {
 						class="friend-updates-status"
 						data-friend-updates-status
 					>
-						{isEnglishSite ? "Updating" : "正在更新"}
+						{updatesCopy ? updatesCopy.updating : isEnglishSite ? "Updating" : "正在更新"}
 					</span>
 					<button
 						type="button"
 						class="friend-updates-refresh"
 						data-friend-updates-refresh
 						aria-label={
-							isEnglishSite
-								? "Refresh friends' updates"
+							pages ? pages.refresh : isEnglishSite ? "Refresh friends' updates"
 								: "刷新朋友动态"
 						}
 					>
-						{isEnglishSite ? "Refresh" : "刷新"}
+						{updatesCopy ? updatesCopy.refresh : isEnglishSite ? "Refresh" : "刷新"}
 					</button>
 				</div>
 			</div>
@@ -138,7 +140,7 @@ const formatDate = (date: string) => {
 	)
 }
 
-<script is:inline define:vars={{ isEnglishSite }}>
+<script is:inline define:vars={{ isEnglishSite, SITE_LOCALE, updatesCopy }}>
 	(() => {
 		const section = document.querySelector("[data-friend-updates]");
 		const grid = section?.querySelector("[data-friend-updates-grid]");
@@ -164,7 +166,7 @@ const formatDate = (date: string) => {
 			if (Number.isNaN(parsed.getTime())) {
 				return String(value);
 			}
-			return new Intl.DateTimeFormat(isEnglishSite ? "en-US" : "zh-CN", {
+			return new Intl.DateTimeFormat(SITE_LOCALE, {
 				month: "2-digit",
 				day: "2-digit",
 			}).format(parsed);
@@ -244,17 +246,15 @@ const formatDate = (date: string) => {
 			if (refreshButton instanceof HTMLButtonElement) {
 				refreshButton.disabled = refreshing;
 				refreshButton.textContent = refreshing
-					? isEnglishSite
-						? "Updating"
+					? updatesCopy ? updatesCopy.updating : isEnglishSite ? "Updating"
 						: "更新中"
-					: isEnglishSite
-						? "Refresh"
+					: updatesCopy ? updatesCopy.refresh : isEnglishSite ? "Refresh"
 						: "刷新";
 			}
 		};
 
 		const loadLiveUpdates = () => {
-			setStatus(isEnglishSite ? "Updating" : "正在更新");
+			setStatus(updatesCopy ? updatesCopy.updating : isEnglishSite ? "Updating" : "正在更新");
 			setRefreshing(true);
 			fetch("/api/friend-updates?limit=6&fresh=1", {
 				cache: "no-store",
@@ -279,7 +279,7 @@ const formatDate = (date: string) => {
 							section.hidden = true;
 						} else {
 							setStatus(
-								isEnglishSite ? "No new updates" : "暂无新内容",
+								updatesCopy ? updatesCopy.none : isEnglishSite ? "No new updates" : "暂无新内容",
 							);
 						}
 						return;
@@ -287,7 +287,7 @@ const formatDate = (date: string) => {
 					grid.replaceChildren(...updates.map(renderUpdate));
 					section.hidden = false;
 					setStatus(
-						`${isEnglishSite ? "Updated " : "更新于 "}${formatDate(String(data?.updatedAt || "").slice(0, 10))}`,
+						`${updatesCopy ? updatesCopy.updated + " " : isEnglishSite ? "Updated " : "更新于 "}${formatDate(String(data?.updatedAt || "").slice(0, 10))}`,
 					);
 				})
 				.catch(() => {
@@ -295,8 +295,7 @@ const formatDate = (date: string) => {
 						section.hidden = true;
 					} else {
 						setStatus(
-							isEnglishSite
-								? "Showing local records"
+							updatesCopy ? updatesCopy.local : isEnglishSite ? "Showing local records"
 								: "显示本地记录",
 						);
 					}
@@ -331,6 +330,8 @@ const formatDate = (date: string) => {
 
 	:global(.friend-updates-actions) {
 		display: inline-flex;
+		max-width: 100%;
+		flex-wrap: wrap;
 		flex: 0 0 auto;
 		align-items: center;
 		gap: 0.5rem;

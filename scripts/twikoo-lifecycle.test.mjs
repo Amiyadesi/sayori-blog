@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
+import { twikooLabels } from "../src/i18n/twikoo.ts";
 
 const source = fs.readFileSync(new URL("../src/scripts/twikoo-runtime.js", import.meta.url), "utf8");
-// The lifecycle harness supplies the persisted stylesheet instead of loading CSS in Node.
-const script = source.replace(/^import styles from[^\n]+\n/, "").replace("export function mountTwikoo", "function mountTwikoo");
+// The VM receives the real labels and models the stylesheet as already persisted.
+const script = source.replace(/^import (?:styles|\{ twikooLabels \}) from[^\n]+\n/gm, "").replace("export function mountTwikoo", "function mountTwikoo");
 const document = new EventTarget();
 const window = new EventTarget();
 const calls = [];
+const languages = [];
 const observers = [];
 let page;
 let finishOldIdentity;
@@ -22,6 +24,7 @@ function makePage() {
 	return root;
 }
 Object.assign(document, {
+	documentElement: { lang: "zh-CN" },
 	readyState: "complete", body: { classList: { contains: () => true } },
 	getElementById: () => page,
 	querySelector: selector => selector === "[data-twikoo-styles]" ? {} : null,
@@ -31,11 +34,12 @@ Object.assign(window, {
 	setTimeout, clearTimeout,
 	twikoo: { init: async config => {
 		calls.push(config.path);
+		languages.push(config.lang);
 		page.rendered = { __vue__: { $destroy: () => destroyed++ } };
 	} },
 });
 const context = vm.createContext({
-	window, document, AbortController, Event, URL, console,
+	window, document, twikooLabels, AbortController, Event, URL, console,
 	localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
 	MutationObserver: class {
 		constructor() { observers.push(this); }
@@ -54,8 +58,9 @@ document.dispatchEvent(new Event("astro:before-swap"));
 finishOldIdentity({ ok: false });
 await flush();
 assert.deepEqual(calls, [], "an old page must not initialize after navigation");
-for (const path of ["/new/", "/third/", "/new/"]) {
+for (const [path, lang] of [["/new/", "ja"], ["/third/", "fr"], ["/new/", "ja"]]) {
 	page = makePage();
+	document.documentElement.lang = lang;
 	window.location.pathname = path;
 	context.config = { path, adminLogin: "Amiyadesi" };
 	context.fetch = async () => ({ ok: false });
@@ -68,5 +73,6 @@ for (const path of ["/new/", "/third/", "/new/"]) {
 	document.dispatchEvent(new Event("astro:before-swap"));
 }
 assert.deepEqual(calls, ["/new/", "/third/", "/new/"], "each visit initializes once, including back navigation");
+assert.deepEqual(languages, ["ja", "en", "ja"], "each mount selects its native or locally translated controls");
 assert.equal(destroyed, 3);
 assert.ok(observers.every(observer => observer.disconnected));

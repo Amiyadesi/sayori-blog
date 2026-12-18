@@ -1,8 +1,9 @@
 ---
+import { desk } from "@i18n/desk";
 import { Image } from "astro:assets";
 import { profileConfig } from "../../../config";
 import notebook from "../../../../public/assets/home/amiya-desk.webp";
-import { isEnglishSite, isExtraLocale } from "../../../utils/site-locale";
+import { isEnglishSite } from "../../../utils/site-locale";
 import { readingCopy } from "../../../i18n/reading-editions";
 ---
 <section class="desk-intro">
@@ -10,10 +11,10 @@ import { readingCopy } from "../../../i18n/reading-editions";
 		srcset={`/assets/profile/portrait-96.webp 96w, ${profileConfig.avatar} 256w`}
 		sizes="(max-width: 760px) 80px, 112px" width="112" height="112" loading="lazy" decoding="async" />
 	<div class="desk-intro-copy">
-		{isExtraLocale ? <>
+		{desk ? <>
 			<h1>{readingCopy.siteTitle}</h1>
-			<p>{readingCopy.siteDescription}</p>
-			<p>{readingCopy.coverage}</p>
+			<p>{desk.intro}</p>
+			<p>{desk.journal}</p>
 		</> : <>
 		<h1>{isEnglishSite ? "Amiya’s Desk" : "Amiya的书桌"}</h1>
 		<p>{isEnglishSite ? "Making games, tinkering with websites and tools." : "做游戏，也折腾网站和工具。"}</p>

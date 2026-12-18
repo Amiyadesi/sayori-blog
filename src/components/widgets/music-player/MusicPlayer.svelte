@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Key from "@i18n/i18nKey";
+	import { i18n } from "@i18n/translation";
 	import Icon from "@iconify/svelte";
 	import { onDestroy, onMount } from "svelte";
 
@@ -13,6 +15,7 @@
 	import Playlist from "./organisms/Playlist.svelte";
 	import type { RepeatMode, Song } from "./types";
 
+	let language: string;
 	let state: MusicPlayerState = musicPlayerStore.getState();
 	const showFloatingPlayer = musicPlayerConfig.showFloatingPlayer;
 	const floatingEntryMode = musicPlayerConfig.floatingEntryMode ?? "default";
@@ -199,6 +202,9 @@
 	}
 
 	onMount(() => {
+		const syncLanguage = () => { language = document.documentElement.lang; };
+		syncLanguage();
+		document.addEventListener("astro:page-load", syncLanguage);
 		unsubscribe = musicPlayerStore.subscribe((nextState) => {
 			state = nextState;
 		});
@@ -207,6 +213,7 @@
 		if (!useFabEntry) {
 			musicPlayerStore.initialize();
 		}
+		return () => document.removeEventListener("astro:page-load", syncLanguage);
 	});
 
 	onDestroy(() => {
@@ -254,7 +261,7 @@
 					<iframe
 						use:externalFrameRef
 						class="music-external-frame"
-						title="External music provider"
+						title={i18n(Key.musicPlayerPlay)}
 						allow="autoplay; encrypted-media"
 						loading="eager"
 						tabindex="-1"
@@ -263,6 +270,7 @@
 			</div>
 		{/if}
 
+		{#key language}
 		{#if state.isExpanded}
 			<div class="music-player-fab-anchor fixed z-[55]">
 				<div class="music-player-fab-shell">
@@ -270,6 +278,7 @@
 				</div>
 			</div>
 		{/if}
+		{/key}
 	{:else}
 		<div
 			class="music-player fixed bottom-4 right-4 z-50 transition-all duration-300 ease-in-out"

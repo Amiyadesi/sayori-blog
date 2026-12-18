@@ -10,7 +10,50 @@ export interface CopyFeedbackDetail {
 const MINIMUM_WORKING_TIME_MS = 260;
 let programmaticCopyDepth = 0;
 
+const messages: Record<string, Record<"action" | "working" | "success" | "error", string>> = {
+	ja: {
+		action: "コードをコピー",
+		working: "コピー中…",
+		success: "コピーしました",
+		error: "コピーできませんでした。手動でコピーしてください。"
+	},
+	ko: {
+		action: "코드 복사",
+		working: "복사 중…",
+		success: "복사했어요",
+		error: "복사하지 못했어요. 직접 복사해 주세요."
+	},
+	fr: {
+		action: "Copier le code",
+		working: "Copie en cours…",
+		success: "Copié",
+		error: "Échec de la copie. Copiez le texte manuellement."
+	},
+	es: {
+		action: "Copiar código",
+		working: "Copiando…",
+		success: "Copiado",
+		error: "Error al copiar. Copia el texto manualmente."
+	},
+	de: {
+		action: "Code kopieren",
+		working: "Wird kopiert…",
+		success: "Kopiert",
+		error: "Kopieren fehlgeschlagen. Bitte manuell kopieren."
+	},
+	"pt-BR": {
+		action: "Copiar código",
+		working: "Copiando…",
+		success: "Copiado",
+		error: "Falha ao copiar. Copie o texto manualmente."
+	}
+};
+
 export function getCopyFeedbackMessages(language: string) {
+	if (messages[language]) return messages[language];
+	if (language === "zh-Hant") {
+		return { action: "複製程式碼", working: "正在複製…", success: "已複製", error: "複製失敗，請手動複製" };
+	}
 	if (language.toLowerCase().startsWith("zh")) {
 		return {
 			action: "复制代码",

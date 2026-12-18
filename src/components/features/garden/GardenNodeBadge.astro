@@ -8,6 +8,7 @@ import {
 	getTopicCopy,
 	type GardenNodeMeta,
 } from "@utils/garden-utils";
+import { garden } from "@i18n/garden";
 import { isEnglishSite, isTraditionalSite } from "@utils/site-locale";
 import { formatDateToYYYYMMDD } from "@utils/date-utils";
 
@@ -22,7 +23,10 @@ const topic = GARDEN_TOPICS.find((item) => item.id === node.topicId);
 const topicCopy = topic ? getTopicCopy(topic) : null;
 const stage = getStageLabel(node.stage);
 
-const copy = isEnglishSite
+const copy = garden ? {
+	...garden,
+	revisions: (count: number) => garden!.revisions.replace("{count}", String(count)),
+} : isEnglishSite
 	? {
 			topicLabel: "Greenhouse",
 			stageLabel: "Stage",

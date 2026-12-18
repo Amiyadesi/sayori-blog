@@ -1,4 +1,5 @@
 ---
+import { comments } from "@i18n/comments";
 import { commentConfig } from "@/config";
 
 import { isEnglishSite, isTraditionalSite } from "../../utils/site-locale";
@@ -21,9 +22,9 @@ const ownerAvatar = "/assets/profile/portrait-96.webp";
 <div
 	id="twikoo-container"
 	class:list={["twikoo-container", reviewOnly && "is-review-only"]}
-	data-twikoo-options={JSON.stringify({ config, ownerNick, ownerAvatar, reviewOnly, isEnglishSite })}
+	data-twikoo-options={JSON.stringify({ config, ownerNick, ownerAvatar, reviewOnly, isEnglishSite, comments })}
 >
-	<div id="tcomment"><button type="button" data-comment-load>{isEnglishSite ? "Load comments" : isTraditionalSite ? "載入評論" : "加载评论"}</button></div>
+	<div id="tcomment"><button type="button" data-comment-load>{comments ? comments.load : isEnglishSite ? "Load comments" : isTraditionalSite ? "載入評論" : "加载评论"}</button></div>
 	{
 		reviewOnly && (
 			<p class="twikoo-review-hint">

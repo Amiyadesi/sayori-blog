@@ -1,6 +1,9 @@
+import { twikooLabels } from "../i18n/twikoo";
 import styles from "../styles/twikoo.css?inline";
 
-export function mountTwikoo(pageContainer, { config, ownerNick, ownerAvatar, reviewOnly, isEnglishSite }) {
+export function mountTwikoo(pageContainer, { config, ownerNick, ownerAvatar, reviewOnly, isEnglishSite, comments }) {
+	const lang = document.documentElement.lang;
+	const labels = twikooLabels[lang];
 	if (!document.querySelector("[data-twikoo-styles]")) {
 		const style = document.createElement("style");
 		style.dataset.twikooStyles = "true";
@@ -90,6 +93,7 @@ export function mountTwikoo(pageContainer, { config, ownerNick, ownerAvatar, rev
 	function createTwikooConfig() {
 		return {
 			...config,
+			lang: labels ? "en" : lang === "zh-Hant" ? "zh-tw" : lang,
 			envId: `${window.location.origin}/api/twikoo`,
 			path: getTwikooPath(),
 			el: "#tcomment",
@@ -255,7 +259,7 @@ export function mountTwikoo(pageContainer, { config, ownerNick, ownerAvatar, rev
 		textarea?.focus();
 		const error = root.querySelector(".tk-error-message");
 		if (error) {
-			error.textContent = isEnglishSite
+			error.textContent = comments ? comments.owner : isEnglishSite
 				? "Please sign in with GitHub in the admin area before commenting as Amiya_desi."
 				: "请先在后台用 GitHub 登录，再使用 Amiya_desi 评论。";
 		}
@@ -421,11 +425,11 @@ export function mountTwikoo(pageContainer, { config, ownerNick, ownerAvatar, rev
 	function showUnavailableMessage(commentEl, willRetry = false) {
 		commentEl.innerHTML = [
 			'<div class="twikoo-unavailable">',
-			isEnglishSite
+			comments ? `<strong>${comments.failed}</strong>` : isEnglishSite
 				? "<strong>Comments are temporarily unavailable.</strong>"
 				: "<strong>评论区暂时没接上。</strong>",
 			"<span>" +
-				(willRetry
+				(comments ? (willRetry ? comments.auto : comments.later) : willRetry
 					? isEnglishSite
 						? "Retrying automatically; you can also try manually."
 						: "正在自动重试，也可以手动点一下。"
@@ -434,7 +438,7 @@ export function mountTwikoo(pageContainer, { config, ownerNick, ownerAvatar, rev
 						: "晚点再来看看，或手动重新加载。") +
 				"</span>",
 			'<button type="button" class="twikoo-retry-button" data-twikoo-retry>' +
-				(isEnglishSite ? "Reload" : "重新加载") +
+				(comments ? comments.retry : isEnglishSite ? "Reload" : "重新加载") +
 				"</button>",
 			"</div>",
 		].join("");
@@ -451,10 +455,10 @@ export function mountTwikoo(pageContainer, { config, ownerNick, ownerAvatar, rev
 	function renderLoadingMessage(commentEl) {
 		commentEl.innerHTML = [
 			'<div class="twikoo-loading">',
-			isEnglishSite
+			comments ? `<strong>${comments.loading}</strong>` : isEnglishSite
 				? "<strong>Loading comments.</strong>"
 				: "<strong>评论区加载中。</strong>",
-			isEnglishSite
+			comments ? `<span>${comments.wait}</span>` : isEnglishSite
 				? "<span>Just a moment.</span>"
 				: "<span>稍等一下。</span>",
 			"</div>",
@@ -857,19 +861,54 @@ export function mountTwikoo(pageContainer, { config, ownerNick, ownerAvatar, rev
 		}
 	}
 
-	function setupCommentEnhancements(root) {
-		markOwnerComments(root);
-		enhanceGithubMarkdown(root);
-
-		if (root.dataset.ownerObserverBound === "true") {
-			return;
+	// Only Twikoo controls, never the submitted text, preview, or author names.
+	function localizeComments(root) {
+		if (!comments) return;
+		for (const field of root.querySelectorAll(".tk-input textarea")) {
+			if (!field.placeholder.includes("@")) field.placeholder = comments.placeholder;
 		}
-		root.dataset.ownerObserverBound = "true";
-		const observer = new MutationObserver(() => {
+		const credit = root.querySelector(".tk-footer")?.firstChild;
+		if (credit?.nodeType === Node.TEXT_NODE && credit.data.trim() === "Powered by") {
+			credit.data = comments.powered + " ";
+		}
+		if (!labels) return;
+		for (const field of root.querySelectorAll(".tk-meta-input input, .tk-login input")) {
+			if (Object.hasOwn(labels, field.placeholder)) field.placeholder = labels[field.placeholder];
+		}
+		const count = root.querySelector(".tk-comments-count");
+		if (count?.children.length === 2) {
+			const word = count.children[0].textContent.trim() === "1" ? labels.comment : labels.comments;
+			if (count.children[1].textContent.trim() !== word) count.children[1].textContent = word;
+		}
+		const controls = root.querySelectorAll([
+			".tk-meta-input .el-input-group__prepend", ".tk-row.actions button span", ".tk-error-message",
+			".tk-comments-no span", ".tk-expand", ".tk-sort-item", ".tk-tag", ".tk-time time",
+			".tk-content > span:has(> a.tk-ruser)", ".tk-login-title", ".tk-login .el-input-group__prepend", ".tk-login button span",
+		].join(", "));
+		for (const control of controls) {
+			for (const node of control.childNodes) {
+				if (node.nodeType !== Node.TEXT_NODE) continue;
+				const text = node.data.trim();
+				const ago = text.match(/^(\d+) (seconds|minutes|hours|days) ago$/);
+				const label = ago ? new Intl.RelativeTimeFormat(lang).format(-Number(ago[1]), ago[2])
+					: text.startsWith("Comment failed:") ? text.replace("Comment failed", labels["Comment failed"])
+					: Object.hasOwn(labels, text) && labels[text];
+				if (label && label !== text) node.data = node.data.replace(text, label);
+			}
+		}
+	}
+
+	function setupCommentEnhancements(root) {
+		const update = () => {
 			markOwnerComments(root);
 			enhanceGithubMarkdown(root);
-		});
-		observer.observe(root, { childList: true, subtree: true });
+			localizeComments(root);
+		};
+		update();
+		if (root.dataset.ownerObserverBound === "true") return;
+		root.dataset.ownerObserverBound = "true";
+		const observer = new MutationObserver(update);
+		observer.observe(root, { childList: true, subtree: true, characterData: Boolean(labels) });
 		observers.push(observer);
 	}
 
@@ -920,7 +959,7 @@ export function mountTwikoo(pageContainer, { config, ownerNick, ownerAvatar, rev
 		if (textarea && !textarea.getAttribute("placeholder")) {
 			textarea.setAttribute(
 				"placeholder",
-				isEnglishSite
+				comments ? comments.placeholder : isEnglishSite
 					? "Say something… Markdown is supported"
 					: "说点什么吧… 支持 Markdown 语法",
 			);

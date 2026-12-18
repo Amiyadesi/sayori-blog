@@ -1,4 +1,5 @@
 ---
+import { desk } from "@i18n/desk";
 import { Icon } from "astro-icon/components";
 
 import I18nKey from "../../../i18n/i18nKey";
@@ -43,9 +44,9 @@ const widgetShellClass = [
 					class="widget-tear-trigger absolute right-1 top-1/2"
 					data-paper-tear-trigger
 					aria-label={
-						isEnglishSite ? "Remove this note" : "撕掉这张纸条"
+						desk ? desk.remove : isEnglishSite ? "Remove this note" : "撕掉这张纸条"
 					}
-					title={isEnglishSite ? "Remove this note" : "撕掉这张纸条"}
+					title={desk ? desk.remove : isEnglishSite ? "Remove this note" : "撕掉这张纸条"}
 				>
 					<Icon
 						name="material-symbols:content-cut-rounded"
