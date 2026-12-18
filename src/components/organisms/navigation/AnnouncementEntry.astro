@@ -8,17 +8,18 @@ import { url } from "../../../utils/url-utils";
 
 const config = announcementConfig;
 const announcementId = `${config.id || "default"}:reading-privacy-v2`;
-const announcementTitle = readingCopy.notice;
 const announcementContent = isExtraLocale ? "" : config.content;
+// Extra locales have no translated notice, so they keep the translated privacy title.
+const announcementTitle = (announcementContent && config.title) || readingCopy.notice;
 const announcementParagraphs = announcementContent
 	.split(/\n{2,}/)
 	.filter(Boolean);
-const updatedLabel = "2026-11-20";
+const updatedLabel = config.updated;
 const closeLabel = readingCopy.close;
 const confirmLabel = readingCopy.gotIt;
 const links = [
-	{ text: readingCopy.privacy, url: url("/privacy/"), external: false },
 	...(isExtraLocale ? [] : (config.links || []).filter((link) => link.enable !== false)),
+	{ text: readingCopy.privacy, url: url("/privacy/"), external: false },
 ];
 ---
 
@@ -78,13 +79,13 @@ const links = [
 		</header>
 
 		<div id="announcement-modal-content" class="announcement-dialog-content">
-			<p>{readingCopy.privacySummary}</p>
-			<p>{readingCopy.translation}</p>
 			{
 				announcementParagraphs.map((paragraph) => (
 					<p>{paragraph}</p>
 				))
 			}
+			<p>{readingCopy.privacySummary}</p>
+			<p>{readingCopy.translation}</p>
 		</div>
 
 		<footer class="announcement-dialog-footer">
