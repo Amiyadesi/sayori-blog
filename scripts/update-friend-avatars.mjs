@@ -16,7 +16,7 @@ const AVATAR_DIR = path.join(blogRoot, "public", "assets", "friend-avatars");
 const SHORT_SIDE = 320;
 const KEEP_ORIGINAL_BELOW = 24 * 1024;
 const MAX_BYTES = 12 * 1024 * 1024;
-const TIMEOUT_MS = 15000;
+const TIMEOUT_MS = 60000;
 const CONCURRENCY = 6;
 
 /** Returns a small still WebP, or null when the original is already small enough to use as it is. */
