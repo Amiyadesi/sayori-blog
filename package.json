@@ -17,6 +17,7 @@
 		"track-post-edit": "node scripts/track-post-edit.js",
 		"update-anime": "node scripts/update-anime.mjs",
 		"update-bangumi": "node scripts/update-bangumi.mjs",
+		"update-friend-avatars": "node scripts/update-friend-avatars.mjs",
 		"update-bilibili": "node scripts/update-bilibili.mjs",
 		"build": "node scripts/build-locales.mjs",
 		"verify-build-output": "node scripts/verify-build-output.mjs",
