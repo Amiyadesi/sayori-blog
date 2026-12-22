@@ -37,7 +37,7 @@ html:not([data-p34-active]) .desk-lite {
 }
 .desk-lite { isolation: isolate; }
 .desk-lite .desk-shell:not(:has(.desk-index)), .desk-index { position: relative; padding-block: 2rem; }
-html:not(:lang(zh), :lang(en)) .desk-lite .desk-shell:has(.garden-stage) { --gutter: 0px; padding-block: 0; }
+.desk-lite .desk-shell:not(:has(.desk-index)):has(.garden-stage) { --gutter: 0px; padding-block: 0; }
 .desk-lite .desk-footer { position: relative; padding-block: 1rem; border: none; }
 .desk-date { min-height: 2.25rem; color: var(--text-75); font-variant-numeric: tabular-nums; }
 .desk-date time::before {
