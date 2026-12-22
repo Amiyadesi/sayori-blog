@@ -327,6 +327,11 @@
 
 /* ── Full-screen garden canvas ───────────────────────────────────────── */
 
+/* The map fills the window without scrolling, so no space is kept for a scrollbar. */
+html:has(.garden-stage) {
+  scrollbar-gutter: auto;
+}
+
 /* The garden owns the viewport below the sticky navbar: no page shell, no footer. */
 body:has(.garden-stage) .desk-shell {
   width: 100%;
