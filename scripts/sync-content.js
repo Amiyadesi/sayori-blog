@@ -49,6 +49,11 @@ const ANIME_PUBLIC_DEST = path.join(PUBLIC_ASSETS_DEST, "anime");
 const ANIME_DATA_DEST = path.join(blogRoot, "src", "data", "anime.ts");
 const GENERATED_CONFIG_DEST = path.join(blogRoot, "src", "generated", "obsidian-config.ts");
 const GENERATED_FRIENDS_DEST = path.join(blogRoot, "src", "generated", "friends.ts");
+// Remote avatar URL -> small local copy, written by scripts/update-friend-avatars.mjs.
+const FRIEND_AVATARS_SRC = path.join(blogRoot, "src", "data", "friend-avatars.json");
+const FRIEND_AVATARS = fs.existsSync(FRIEND_AVATARS_SRC)
+	? JSON.parse(fs.readFileSync(FRIEND_AVATARS_SRC, "utf8"))
+	: {};
 const GENERATED_GARDEN_GRAPH_DEST = path.join(blogRoot, "src", "generated", "garden-graph.ts");
 const GENERATED_FRIEND_SCREENSHOTS_DEST = path.join(
 	blogRoot,
@@ -2031,7 +2036,7 @@ function normalizeFriendImage(value) {
 		image.startsWith("https://") ||
 		image.startsWith("/")
 	) {
-		return image;
+		return FRIEND_AVATARS[image] ?? image;
 	}
 	return toPublicAssetPath("friends", image);
 }
