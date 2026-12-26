@@ -1,16 +1,16 @@
-import { SAY, CHIPS, CARDS, FILES, SYSTEM, ENDINGS } from './p34-desk-script.js?v=20261228-page';
-import { readMemory, recordEnding, writeMemory, FLAG, ENDING_BITS } from './p34-desk-memory.js?v=20261228-page';
-import { createUI } from './p34-desk-ui.js?v=20261228-page';
-import { createShell } from './p34-desk-shell.js?v=20261228-page';
-import { createBreakout } from './p34-desk-breakout.js?v=20261228-page';
-import { createPeel, createBackstage, hostPage, visibleCorner } from './p34-desk-backstage.js?v=20261228-page';
-import { createEnough } from './p34-desk-enough.js?v=20261228-page';
-import { createDoor, createLamp } from './p34-desk-door.js?v=20261228-page';
-import { createLetter } from './p34-desk-letter.js?v=20261228-page';
-import { createHer } from './p34-desk-her.js?v=20261228-page';
-import { createGlass, createUnderside } from './p34-desk-depth.js?v=20261228-page';
-import { runCommand } from './p34-desk-tty.js?v=20261228-page';
-import { createFx } from './p34-desk-fx.js?v=20261228-page';
+import { SAY, CHIPS, CARDS, FILES, SYSTEM, ENDINGS } from './p34-desk-script.js?v=20261228-letter';
+import { readMemory, recordEnding, writeMemory, FLAG, ENDING_BITS } from './p34-desk-memory.js?v=20261228-letter';
+import { createUI } from './p34-desk-ui.js?v=20261228-letter';
+import { createShell } from './p34-desk-shell.js?v=20261228-letter';
+import { createBreakout } from './p34-desk-breakout.js?v=20261228-letter';
+import { createPeel, createBackstage, hostPage, visibleCorner } from './p34-desk-backstage.js?v=20261228-letter';
+import { createEnough } from './p34-desk-enough.js?v=20261228-letter';
+import { createDoor, createLamp } from './p34-desk-door.js?v=20261228-letter';
+import { createLetter } from './p34-desk-letter.js?v=20261228-letter';
+import { createHer } from './p34-desk-her.js?v=20261228-letter';
+import { createGlass, createUnderside } from './p34-desk-depth.js?v=20261228-letter';
+import { runCommand } from './p34-desk-tty.js?v=20261228-letter';
+import { createFx } from './p34-desk-fx.js?v=20261228-letter';
 
 let styleLink, styleLoad, styleWaiters = 0;
 
@@ -26,7 +26,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   if (!styleLoad) {
     styleLink = document.querySelector('link[data-p34-desk-style]') || document.createElement('link');
     if (!styleLink.isConnected) {
-      styleLink.rel = 'stylesheet'; styleLink.href = '/p34-desk.css?v=20261228-page'; styleLink.dataset.p34DeskStyle = '';
+      styleLink.rel = 'stylesheet'; styleLink.href = '/p34-desk.css?v=20261228-letter'; styleLink.dataset.p34DeskStyle = '';
       styleLoad = new Promise((resolve, reject) => {
         styleLink.onload = resolve; styleLink.onerror = () => reject(new Error('Desk stylesheet failed')); document.head.append(styleLink);
       });
