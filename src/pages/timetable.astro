@@ -343,6 +343,17 @@ const room = (course: (typeof courses)[number]) =>
 			</p>
 		</footer>
 	</section>
+	{/* Runs before the first paint so the page opens in its final layout; ../scripts/timetable fills it in. */}
+	<script is:inline data-astro-rerun>
+		(() => {
+			const root = document.querySelector("#class-timetable");
+			for (const part of ["now", "clock-wrap", "controls", "days", "calendar-sync"])
+				root.querySelector(`[data-${part}]`).hidden = false;
+			const today = new Date(Date.now() + 8 * 3600e3).getUTCDay() || 7;
+			for (const panel of root.querySelectorAll("[data-day]")) panel.hidden = Number(panel.dataset.day) !== today;
+			root.querySelector("[data-project]").hidden = true;
+		})();
+	</script>
 </MainGridLayout>
 
 <script>
@@ -410,6 +421,11 @@ const room = (course: (typeof courses)[number]) =>
 		padding: 1.5rem 0;
 		border-block: 1px solid var(--line-divider);
 		margin-bottom: 1.5rem;
+	}
+	/* Keep one line of height until the script writes the text. */
+	.timetable-now :is(h2, h3, p):empty::before,
+	.timetable-clock time:empty::before {
+		content: "\200b";
 	}
 	.timetable-current {
 		border-left: 3px solid var(--primary);

@@ -33,12 +33,18 @@ export const prerender = true;
 		</div>
 	</div>
 
-	<div class="mt-4">
+	<div class="guestbook-comments mt-4">
 		<Comment path="/guestbook/" />
 	</div>
 </MainGridLayout>
 
 <style>
+	/* Hold the comment area's space so the footer is not pushed down while comments load. */
+	:global(.guestbook-comments .twikoo-container.twikoo-container) {
+		display: flow-root;
+		min-height: 80svh;
+	}
+
 	.guestbook-card {
 		position: relative;
 	}

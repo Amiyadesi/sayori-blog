@@ -5,6 +5,7 @@
 	--grid: #ffffff22;
 	--rule: #d970708c;
 	--tape: rgba(155,232,212,.78);
+	--rule-x: calc(var(--gutter) / 2);
 	--gutter: clamp(12px, calc((100vw - 60rem) / 2 - 1.5rem), 2rem);
 }
 :root[data-tod="morning"] { --desk: #c2e2e6; }
@@ -31,13 +32,13 @@ html:not([data-p34-active]) .desk-lite {
 	position: absolute;
 	inset: 0 calc(-1 * var(--gutter));
 	z-index: -1;
-	background: linear-gradient(to right, transparent calc(var(--gutter) / 2), var(--rule) 0 calc(var(--gutter) / 2 + 1px), transparent 0) 0 0 / 100% 4px, var(--page-bg);
+	background: linear-gradient(to right, transparent var(--rule-x), var(--rule) 0 calc(var(--rule-x) + 1px), transparent 0) 0 0 / 100% 4px, var(--page-bg);
 	box-shadow: var(--paper-shadow);
 	border-radius: 3px 5px 2px 4px;
 }
 .desk-lite { isolation: isolate; }
 .desk-lite .desk-shell:not(:has(.desk-index)), .desk-index { position: relative; padding-block: 2rem; }
-.desk-lite .desk-shell:not(:has(.desk-index)):has(.garden-stage) { --gutter: 0px; padding-block: 0; }
+.desk-lite .desk-shell:not(:has(.desk-index)):has(.garden-stage) { --gutter: 0px; --rule-x: 0px; padding-block: 0; }
 .desk-lite .desk-footer { position: relative; padding-block: 1rem; border: none; }
 .desk-date { min-height: 2.25rem; color: var(--text-75); font-variant-numeric: tabular-nums; }
 .desk-date time::before {
@@ -81,6 +82,17 @@ html:not([data-p34-active]) .desk-lite {
 	background: linear-gradient(transparent 70%, #ff94c24d 70% 92%, transparent 92%);
 }
 .desk-intro-copy p, .post-row h2 { text-wrap: pretty; }
+.post-row h2 a {
+	background: linear-gradient(transparent 68%, #ff94c24d 68% 92%, transparent 92%) 0 0 / 0 100% no-repeat;
+	transition: background-size .28s ease-out, color .16s;
+	text-decoration: none;
+}
+.post-row h2 a:is(:hover, :focus-visible) { background-size: 100% 100%; }
+.desk-quick-links span { display: inline-block; transition: transform .18s ease-out; }
+.desk-quick-links a:hover span { transform: translate(2px, -2px); }
+@media (prefers-reduced-motion: reduce) {
+	.post-row h2 a, .desk-quick-links span { transition: none; }
+}
 @media (min-width: 1280px) {
 	.reading-rail, .reading-node details {
 		background: var(--card-bg);
@@ -101,7 +113,7 @@ html:not([data-p34-active]) .desk-lite {
 	.reading-rail::before, .reading-node details::before { display: none; }
 }
 @media (max-width: 760px) {
-	:root { --gutter: 12px; --intro: 11rem; }
+	:root { --gutter: 12px; --rule-x: 4px; --intro: 11rem; }
 	.desk-lite .desk-shell:not(:has(.desk-index)), .desk-index:not(:has(.desk-quick-links)) { padding-block: 1.25rem; }
 	.desk-intro {
 		background: linear-gradient(to right, transparent .55rem, var(--rule) .55rem calc(.55rem + 1px), transparent 0), var(--page-bg);

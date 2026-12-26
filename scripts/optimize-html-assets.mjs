@@ -29,6 +29,11 @@ const PAGE_BLOCKING_PATTERNS = [
 	{ pathPrefix: "/admin/", patterns: ["admin."] },
 	{ pathPrefix: "/timeline/", patterns: ["timeline."] },
 	{ pathPrefix: "/guestbook/", patterns: ["twikoo."] },
+	// These pages keep their whole layout in their own stylesheet; deferring it made them jump on load.
+	{ pathPrefix: "/friends/", patterns: ["friends."] },
+	{ pathPrefix: "/garden/", patterns: ["garden.", "index."] },
+	{ pathPrefix: "/sponsor/", patterns: ["sponsor.", "Markdown."] },
+	{ pathPrefix: "/timetable/", patterns: ["timetable."] },
 ];
 
 if (!fs.existsSync(distDir)) {
