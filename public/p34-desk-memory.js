@@ -1,4 +1,4 @@
-import { ENDINGS } from './p34-desk-script.js?v=20261211-desk2';
+import { ENDINGS, FILES } from './p34-desk-script.js?v=20261227-letter';
 
 export const COOKIE = 'p34_desk_v2';
 export const ENDING_BITS = Object.fromEntries(Object.keys(ENDINGS).map((key, index) => [key, 2 ** index]));
@@ -20,7 +20,7 @@ export function readMemory(cookieString) {
     const [runs, endings, flags, found, grudge] = [match[1], match[2], match[4], legacy ? 0 : match[5], legacy ? (match[3] === 'retort' ? 1 : 0) : match[6]].map(Number);
     const last = match[3];
     if (![runs, endings, flags, found, grudge].every(Number.isSafeInteger) ||
-        endings > (legacy ? 15 : 1023) || flags > (legacy ? 255 : 4095) || found > 2 ** 30 - 1 ||
+        endings > (legacy ? 15 : 2047) || flags > (legacy ? 255 : 4095) || found > 2 ** 30 - 1 ||
         (last && (!(last in ENDING_BITS) || (legacy && ENDING_BITS[last] > 8) || !(endings & ENDING_BITS[last])))) throw new Error('Invalid desk memory');
     return { memory: { v: 2, runs, endings, last, flags, found, grudge } };
   } catch (error) {
@@ -38,7 +38,7 @@ export function cookieDomain(hostname) {
 
 export function recordEnding(memory, key, runFlags) {
   if (!(key in ENDING_BITS)) throw new Error('Unknown ending');
-  const grudge = ['retort', 'enough'].includes(key) ? 1 : ['forgiven', 'seen', 'lamp'].includes(key) ? 0 : memory.grudge;
+  const grudge = ['retort', 'enough'].includes(key) ? 1 : ['forgiven', 'seen', 'lamp', 'letter'].includes(key) ? 0 : memory.grudge;
   return { ...memory, runs: memory.runs + 1, endings: memory.endings | ENDING_BITS[key], last: key, flags: memory.flags | runFlags, grudge };
 }
 
@@ -46,7 +46,37 @@ export function addFound(memory, bit) {
   return { ...memory, found: memory.found | bit };
 }
 
-export function writeMemory(memory) {
+function writeCookie(name, value) {
   const domain = cookieDomain(location.hostname);
-  document.cookie = `${COOKIE}=${serializeMemory(memory)}; Path=/; Max-Age=15552000; SameSite=Lax${domain ? `; Domain=${domain}` : ''}${location.protocol === 'https:' ? '; Secure' : ''}`;
+  document.cookie = `${name}=${value}; Path=/; Max-Age=15552000; SameSite=Lax${domain ? `; Domain=${domain}` : ''}${location.protocol === 'https:' ? '; Secure' : ''}`;
+}
+
+export function writeMemory(memory) {
+  writeCookie(COOKIE, serializeMemory(memory));
+}
+
+// The two sites can update independently. Old builds must still read and write v2.
+const SKETCH = 'p34_lamp_v1';
+
+export function readSketch(cookieString) {
+  const row = cookieString.split(';').map(part => part.trim()).find(part => part.startsWith(`${SKETCH}=`));
+  if (!row) return null;
+  const [word, ...parts] = row.slice(SKETCH.length + 1).split('.');
+  if (!FILES.lampWords.some(item => item.id === word) || parts.length !== 3) return null;
+  const objects = [];
+  for (const part of parts) {
+    const match = /^([a-z]+)-(\d{1,3})-(\d{1,3})$/.exec(part);
+    if (!match) return null;
+    const id = match[1], x = Number(match[2]), y = Number(match[3]);
+    if (!FILES.frameObjects.some(item => item.id === id) || objects.some(item => item.id === id) ||
+        x < 16 || x > 244 || y < 16 || y > 144) return null;
+    objects.push({ id, x, y });
+  }
+  return { word, objects };
+}
+
+export function writeSketch({ word, objects }) {
+  const value = [word, ...objects.map(({ id, x, y }) => `${id}-${x}-${y}`)].join('.');
+  writeCookie(SKETCH, value);
+  return document.cookie.split(';').some(part => part.trim() === `${SKETCH}=${value}`);
 }

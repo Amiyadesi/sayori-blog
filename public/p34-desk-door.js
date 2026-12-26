@@ -1,4 +1,5 @@
-import { SAY, CHIPS, FILES, SYSTEM } from './p34-desk-script.js?v=20261211-desk2';
+import { SAY, CHIPS, FILES, SYSTEM } from './p34-desk-script.js?v=20261227-letter';
+import { writeSketch } from './p34-desk-memory.js?v=20261227-letter';
 
 export function createDoor({ root, life, shell, speak, pool, reduced, onLamp, onGlass, onUnderside }) {
   const door = document.createElement('button'); door.type = 'button'; door.className = 'p34-door'; door.setAttribute('aria-label', '门'); root.append(door);
@@ -87,8 +88,11 @@ export function createDoor({ root, life, shell, speak, pool, reduced, onLamp, on
     if (!alive()) return;
     const dt = lastTick ? Math.min(.05, (now - lastTick) / 1000) : 0; lastTick = now;
     const coarse = matchMedia('(pointer: coarse)').matches, target = coarse ? { x: innerWidth / 2, y: Math.min(innerHeight / 2, maxY()) } : pointer;
-    const dx = target.x - (x + 12), dy = target.y - (y + 56), distance = Math.hypot(dx, dy) || 1;
-    if (now - lastActivity >= 4000) {
+    // The door stops above the taskbar, even when the pointer rests on it.
+    const resting = now - lastActivity >= 4000;
+    const aimY = resting ? Math.max(56, Math.min(maxY() + 56, target.y)) : target.y;
+    const dx = target.x - (x + 12), dy = aimY - (y + 56), distance = Math.hypot(dx, dy) || 1;
+    if (resting) {
       slideY = 0; slideEdge = 0;
       if (distance <= 30) { finish(onLamp); return; }
       x += dx / distance * 50 * dt; y += dy / distance * 50 * dt; place();
@@ -102,25 +106,48 @@ export function createDoor({ root, life, shell, speak, pool, reduced, onLamp, on
 }
 
 const icons = {
-  lamp: '<path d="M7 19h18M16 19V9M9 9l7-6 7 6z"/>',
-  chair: '<path d="M8 4v13h16M8 12h12v5M10 17v7M22 17v7"/>',
-  star: '<path d="M16 3l3.5 8 8.5.5-6.5 5.5 2 8-7.5-4-7.5 4 2-8L4 11.5l8.5-.5z"/>',
-  boat: '<path d="M3 17h26l-5 7H8zM16 4v13M16 4l8 10h-8"/>',
-  door: '<path d="M7 26V4h17v22M7 26h17M20 15h.1"/>',
+  lamp: '<path d="M8 27h16M16 27V11"/><path fill="#ffd170" d="M6 16l5-12h10l5 12z"/><path d="M22 17v5"/>',
+  chair: '<path d="M8 5v14h16M10 19l-2 9M22 19l2 9"/><path fill="#ffb3bf" d="M7 4h5v9H7zM8 15h17v5H8z"/>',
+  star: '<path fill="#ffe088" d="M16 3l3.5 8 8.5.5-6.5 5.5 2 8-7.5-4-7.5 4 2-8L4 11.5l8.5-.5z"/>',
+  boat: '<path fill="#fffbf1" d="M7 17l10-12 9 12z"/><path fill="#ffafbe" d="M2 14l14 4 14-4-6 10H8z"/><path d="M16 18l4 6"/>',
+  door: '<path fill="#9de1d2" d="M7 27V4h17v23z"/><path d="M7 4l11 4v22L7 27z" fill="#f9d7a7"/><path d="M14 18h.1"/>',
 };
 
-export function createLamp({ root, life, reduced, ui, shell, speak, grudge, showChips, setFlag, onFinish, onEnough }) {
+export function drawObject(frame, { id, x, y }) {
+  const obj = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  obj.classList.add('p34-frame-object', `p34-frame-${id}`);
+  obj.setAttribute('transform', `translate(${x - 16} ${y - 16})`);
+  obj.innerHTML = `<g class="p34-frame-icon"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#493724" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icons[id]}</svg></g>`;
+  frame.append(obj);
+  return obj;
+}
+
+export function createLamp({ root, life, reduced, ui, shell, speak, grudge, showChips, setFlag, delivered, onFinish, onEnough }) {
   const win = ui.windowBox('p34-lamp', SYSTEM.lamp.title, 'p34-lamp-window'), content = win.querySelector('.p34-content');
-  content.innerHTML = `<div class="p34-lamp-scene"><svg viewBox="0 0 400 150" role="img" aria-label="${SYSTEM.lamp.title}">
-    <path d="M18 135h364" stroke="#7c6540" stroke-width="3"/><path d="M285 130V65h62v65M297 80h39M333 101h2" fill="none" stroke="#745c35" stroke-width="3"/>
-    <rect x="36" y="22" width="62" height="52" fill="#d3e8ed" stroke="#8c7753" stroke-width="3"/><path d="M67 22v52M36 48h62" stroke="#8c7753"/>
-    <path class="p34-lamp-cone" d="M192 46L125 131h144z" fill="#ffb300" opacity=".25"/>
-    <path d="M120 104h110M129 104v29M220 104v29M154 102h26M167 102V77l20-25M243 78v35h28M243 107h27M247 113v17M267 113v17" fill="none" stroke="#604827" stroke-width="4"/>
-    <path d="M139 96l26-1 4 6-26 1z" fill="#fffdf5" stroke="#8c7753" stroke-width="1.5"/>
-    <path d="M184 50l12-19 25 9-7 19z" fill="#ffb300" stroke="#604827" stroke-width="3"/><ellipse class="p34-chair-dent" cx="257" cy="109" rx="12" ry="3" fill="#af9068" opacity="0"/>
-  </svg></div><div class="p34-sketch" hidden><div class="p34-sketch-title"></div><svg class="p34-sketch-frame" viewBox="0 0 260 160" aria-label="画框"><rect class="p34-sketch-border" x="2" y="2" width="256" height="156" fill="#fff9df" stroke="#695742" stroke-width="3"/></svg><div class="p34-frame-tray"></div></div>`;
+  // Like maint.lock, closing this window would remove the only way to finish.
+  win.querySelector('header button').remove();
+  content.innerHTML = `<div class="p34-lamp-scene"><svg viewBox="0 0 440 350" role="img" aria-label="${delivered ? '窗外灯塔亮着，你送来的纸船停在台灯下' : '窗外是夜海'}，灯旁有一把空椅子">
+    <image href="/p34-lamp.svg" width="440" height="350"/>
+    <svg x="39" y="47" width="170" height="127" viewBox="300 0 300 224"><image href="/p34-sea.svg" width="600" height="224"/></svg>
+    <path d="M39 47h170v127H39zM122 47v127M39 85h170" stroke="#31243f" fill="none" stroke-width="6"/>
+    <path d="M40 171h165M123 86v83" stroke="#bb8799" fill="none" stroke-width="1.5"/>
+    <path class="p34-lamp-cone" d="M262 154l-90 85h127l4-74z" fill="#ffd577" opacity=".32"/>
+    ${delivered ? `<g class="p34-delivered" stroke="#58334b" stroke-width="2" stroke-linejoin="round">
+      <rect x="157" y="102.5" width="7.5" height="4.5" stroke="none" fill="#fff9cd"/>
+      <path fill="#fffbed" d="M206 222l27-22 21 22z"/><path d="M233 200l-2 26"/>
+      <path fill="#ffb4ba" d="M197 216l32 8 34-8-14 17h-40z"/><path fill="#fff8da" d="M229 224l34-8-14 17h-11z"/>
+      <path d="M249 187l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" stroke="none" fill="#fff6b9"/>
+    </g>` : ''}
+    <ellipse class="p34-chair-dent" cx="338" cy="267" rx="27" ry="5" fill="#593052" opacity="0"/>
+  </svg></div>
+  <div class="p34-sketch" hidden>
+    <div class="p34-sketch-title"></div>
+    <svg class="p34-sketch-frame" viewBox="0 0 260 160" aria-label="画框"><rect class="p34-sketch-border" x="2" y="2" width="256" height="156" fill="none" stroke="#a88675" stroke-width="2"/></svg>
+    <div class="p34-frame-tray"></div><div class="p34-sketch-note" role="status"></div>
+  </div>`;
   const sketch = content.querySelector('.p34-sketch'), title = content.querySelector('.p34-sketch-title'), frame = content.querySelector('.p34-sketch-frame'), tray = content.querySelector('.p34-frame-tray');
-  let active = true, stage = 'intro', placed = 0, narration = Promise.resolve();
+  const note = content.querySelector('.p34-sketch-note'), drawing = { word: '', objects: [] };
+  let active = true, stage = 'intro', narration = Promise.resolve();
   const alive = () => active && life.alive();
   function retire() { active = false; shell.hints.clear('lamp'); ui.setReply([]); }
   function stop() { retire(); win.remove(); }
@@ -133,33 +160,39 @@ export function createLamp({ root, life, reduced, ui, shell, speak, grudge, show
   }
   function place(item, button, clientX, clientY) {
     if (!alive() || stage !== 'frame') return;
-    const r = frame.getBoundingClientRect();
-    if (clientX < r.left || clientX > r.right || clientY < r.top || clientY > r.bottom) { shell.hints.fail('lamp'); return; }
-    const px = Math.max(15, Math.min(245, (clientX - r.left) / r.width * 260)), py = Math.max(15, Math.min(145, (clientY - r.top) / r.height * 160));
-    const obj = document.createElementNS('http://www.w3.org/2000/svg', 'g'); obj.classList.add('p34-frame-object', `p34-frame-${item.id}`);
-    obj.setAttribute('transform', `translate(${px - 16} ${py - 16})`);
-    obj.innerHTML = `<g class="p34-frame-icon"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#493724" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icons[item.id]}</svg></g>`;
-    frame.append(obj); button.remove(); const index = ++placed;
-    if (index === 3) { stage = 'finishing'; setFlag('cocreated'); }
+    const { x, y } = new DOMPoint(clientX, clientY).matrixTransform(frame.getScreenCTM().inverse());
+    if (x < 0 || x > 260 || y < 0 || y > 160) { shell.hints.fail('lamp'); return; }
+    const point = { id: item.id, x: Math.max(16, Math.min(244, Math.round(x))), y: Math.max(16, Math.min(144, Math.round(y))) };
+    const obj = drawObject(frame, point), index = drawing.objects.push(point);
+    const next = button.nextElementSibling || button.previousElementSibling;
+    button.remove();
+    if (index === 3) {
+      stage = 'finishing'; setFlag('cocreated'); shell.hints.clear('lamp'); tray.hidden = true;
+      note.textContent = writeSketch(drawing) ? '已收进发卡，下次从聊天窗打开' : '浏览器没有保存这张画，离开后会消失';
+    } else next.focus({ preventScroll: true });
     narration = narration.then(async () => {
       if (!alive()) return;
-      await speak(SAY.lamp.place[item.id]);
+      await speak(delivered && item.id === 'boat' ? SAY.lamp.deliveredBoat : SAY.lamp.place[item.id]);
       if (index === 2) {
         await speak(SAY.lamp.disagree[0]); if (!alive()) return;
         const icon = obj.querySelector('.p34-frame-icon');
-        icon.style.transition = reduced ? 'none' : 'transform .35s'; icon.style.transform = 'translateX(20px)';
+        icon.style.transition = reduced ? 'none' : 'transform .35s'; icon.style.transform = `translateX(${point.x > 224 ? -20 : 20}px)`;
         await speak(SAY.lamp.disagree[1]);
+        icon.style.transform = '';
       }
       if (index === 3 && alive()) { stage = 'done'; await complete(); }
     });
   }
-  function showFrame(word) {
-    title.textContent = word; sketch.hidden = false;
+  function showFrame(id) {
+    drawing.word = id;
+    title.textContent = `关于「${FILES.lampWords.find(item => item.id === id).text}」的游戏`; sketch.hidden = false;
+    note.textContent = '点选或拖入三件东西，发卡只留最新一张';
+    win.classList.add('p34-drawing');
     for (const item of FILES.frameObjects) {
       const button = document.createElement('button'); button.type = 'button'; button.className = 'p34-frame-token'; button.dataset.object = item.id;
       button.innerHTML = `${objectMarkup(item.id)}<span>${item.text}</span>`; tray.append(button);
       let start, ghost, dragged = false;
-      life.listen(button, 'pointerdown', event => { start = [event.clientX, event.clientY]; dragged = false; button.setPointerCapture(event.pointerId); });
+      life.listen(button, 'pointerdown', event => { if (!event.isPrimary || event.button !== 0) return; start = [event.clientX, event.clientY]; dragged = false; button.setPointerCapture(event.pointerId); });
       life.listen(button, 'pointermove', event => {
         if (!start || !event.buttons || Math.hypot(event.clientX - start[0], event.clientY - start[1]) < 8) return;
         dragged = true;
@@ -172,20 +205,21 @@ export function createLamp({ root, life, reduced, ui, shell, speak, grudge, show
       });
       life.listen(button, 'pointercancel', () => { ghost?.remove(); ghost = null; start = null; dragged = false; });
       life.listen(button, 'click', event => {
-        if (!dragged && event.detail === 0) {
-          const r = frame.getBoundingClientRect(); place(item, button, r.left + r.width * (.3 + placed * .2), r.top + r.height * .5);
+        if (!dragged || event.detail === 0) {
+          const r = frame.getBoundingClientRect(); place(item, button, r.left + r.width * (.25 + drawing.objects.length * .25), r.top + r.height * .5);
         }
         dragged = false;
       });
     }
     stage = 'frame';
+    tray.firstElementChild.focus({ preventScroll: true });
     shell.hints.arm('lamp', { glow: () => [frame, ...tray.querySelectorAll('button')], line: SAY.lamp.hint, tip: SYSTEM.tips.lamp });
   }
   async function word(id) {
     if (!alive() || stage !== 'words') return;
     stage = 'drawing'; ui.setReply([]);
     await speak(SAY.lamp.words[id]); await speak(SAY.lamp.frameIntro);
-    if (alive()) showFrame(FILES.lampWords.find(item => item.id === id).text);
+    if (alive()) showFrame(id);
   }
   function choose(id) {
     if (stage === 'sit' && ['sit', 'stand'].includes(id)) {
@@ -207,5 +241,5 @@ export function createLamp({ root, life, reduced, ui, shell, speak, grudge, show
   }
   life.onCleanup(stop);
   void speak(SAY.lamp.intro).then(() => { if (alive()) { stage = 'sit'; showChips(CHIPS.lampSit); } });
-  return { choose, retire, stop, state: () => ({ stage, placed }) };
+  return { choose, retire, stop, state: () => ({ stage, placed: drawing.objects.length }) };
 }

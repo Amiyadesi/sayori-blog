@@ -1,5 +1,5 @@
-import { SAY, SYSTEM } from './p34-desk-script.js?v=20261211-desk2';
-import { createDodge, distanceToRect } from './p34-desk-dodge.js?v=20261211-desk2';
+import { SAY, SYSTEM } from './p34-desk-script.js?v=20261227-letter';
+import { createDodge, distanceToRect } from './p34-desk-dodge.js?v=20261227-letter';
 
 export function createEnough({ root, life, site, reduced, fx, shell, pool, onEnd }) {
   const layer = document.createElement('div'); layer.className = 'p34-enough'; layer.dataset.stage = 'lines';

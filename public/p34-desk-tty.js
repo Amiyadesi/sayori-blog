@@ -1,4 +1,4 @@
-import { SAY, SYSTEM, FILES, DISCOVERIES, ENDINGS } from './p34-desk-script.js?v=20261211-desk2';
+import { SAY, SYSTEM, FILES, DISCOVERIES, ENDINGS } from './p34-desk-script.js?v=20261227-letter';
 
 export function runCommand(line, ctx) {
   const words = line.trim().split(/\s+/);
@@ -57,6 +57,7 @@ export function runCommand(line, ctx) {
     if (file?.endsWith('readme.txt')) lines = SYSTEM.tty.readme;
     else if (file?.endsWith('update_17.log')) lines = [FILES.changelogHead, ...FILES.changelog];
     else if (file?.endsWith('views_1.log')) lines = FILES.views.map(row => row.join('\t'));
+    else if (file?.endsWith('unsent.txt') && ctx.folderOpen) return err(`${cmd}: unsent.txt: 她用手挡住了`);
     else if (file?.endsWith('.endings') && ctx.endings?.length) lines = Object.keys(ENDINGS).map(key => ctx.endings.includes(key) ? ENDINGS[key] : '？？？');
     else return err(`${cmd}: ${file || ''}: No such file`);
     return out(...(cmd === 'grep' ? lines.filter(text => text.includes(args[0] || '')) : lines));
