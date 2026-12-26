@@ -56,7 +56,7 @@ export async function mountSpace({ site = 'home', posts = [], isCurrent = () => 
       style.addEventListener('error', () => reject(new Error('Space stylesheet failed to load')), { once: true });
       if (ownedStyle) {
         style.rel = 'stylesheet';
-        style.href = site === 'blog' ? '/p34-reading.css?v=20261227-letter' : '/p34-luminous.css?v=20261126-playable';
+        style.href = site === 'blog' ? '/p34-reading.css?v=20261228-page' : '/p34-luminous.css?v=20261126-playable';
         style.dataset.p34SpaceStyle = '';
         document.head.append(style);
       }

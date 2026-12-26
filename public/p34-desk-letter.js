@@ -1,6 +1,6 @@
-import { SAY, CHIPS, FILES, SYSTEM } from './p34-desk-script.js?v=20261227-letter';
+import { SAY, CHIPS, FILES, SYSTEM } from './p34-desk-script.js?v=20261228-page';
 
-// The lid still counts as open for GRACE ms after the recorded hand lets go.
+// 06/17 still counts for GRACE ms after the date is let go.
 const TAKE = 7000, GRACE = 250, WORDS = SYSTEM.letter;
 const ARROW = '<svg viewBox="0 0 16 24" aria-hidden="true"><path d="M1.5 1.5v18l4.6-4 3.2 7 3-1.4-3.2-6.8 6-.6z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 
@@ -9,14 +9,14 @@ export function firstColumn(text, cols) {
   return [...text].filter((_, i) => i % cols === 0).join('');
 }
 
-// What is left of the doorstep half a year later. Only the taped thing survives.
-export function halfYearLater({ tape, umbrella }) {
-  if (tape === 'umbrella') return umbrella === 'box' ? 'dry' : 'wall';
-  if (tape) return tape;
-  return umbrella === 'box' ? 'gone' : 'none';
+// What today finds of a letter left on 06/17. `spot.on` lists the things under it, `moved` the fasteners stuck to it.
+export function halfYearLater({ spot, moved }) {
+  if (!spot) return 'hand';
+  if (!moved.length) return 'fell';
+  return moved.some(id => spot.on.includes(id)) ? 'along' : 'kept';
 }
 
-// Where the recorded cursor is at `time`, and whether it is holding the lid.
+// Where the recorded cursor is at `time`, and whether it is holding the date.
 export function replay(samples, time) {
   let i = samples.length - 1;
   while (i > 0 && samples[i].t > time) i--;
@@ -26,7 +26,7 @@ export function replay(samples, time) {
   return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, hold: a.hold };
 }
 
-// Parts of the loop, in percent, during which the lid is held.
+// Parts of the loop, in percent, during which the date is held.
 export function heldSpans(samples) {
   const spans = [];
   for (const { t, hold } of samples) {
@@ -38,61 +38,28 @@ export function heldSpans(samples) {
   return spans.map(([a, b]) => [a, b]);
 }
 
-// How far the recorded cursor walked, in doorstep widths.
+// How far the recorded cursor walked, in screen widths.
 export function distance(samples) {
   return samples.reduce((sum, p, i) => i ? sum + Math.hypot(p.x - samples[i - 1].x, (p.y - samples[i - 1].y) * .58) : 0, 0);
 }
 
-const PORCH = `<svg class="p34-porch-art" viewBox="0 0 520 300" preserveAspectRatio="none" aria-hidden="true">
-  <defs>
-    <linearGradient id="p34-sky" x2="0" y2="1"><stop stop-color="#3b3a72"/><stop offset=".55" stop-color="#8a6397"/><stop offset="1" stop-color="#eba58c"/></linearGradient>
-    <radialGradient id="p34-glow"><stop stop-color="#fff3b8"/><stop offset=".3" stop-color="#ffd587" stop-opacity=".62"/><stop offset="1" stop-color="#ffb669" stop-opacity="0"/></radialGradient>
-    <linearGradient id="p34-plank" x2="0" y2="1"><stop stop-color="#7a4c62"/><stop offset="1" stop-color="#3a2846"/></linearGradient>
-  </defs>
-  <g class="p34-porch-back">
-    <path fill="url(#p34-sky)" d="M0 0h520v240H0z"/>
-    <path fill="#6c5488" d="M0 196q52-34 104-14t96-10 110 18v52H0z"/>
-    <path fill="#4b3c6b" d="M0 214q40-16 92-6t120-4 98 8v30H0z"/>
-    <g fill="#ffe1a0"><path d="M38 204h4v5h-4zM52 200h4v5h-4zM118 206h4v5h-4zM131 203h4v5h-4z"/></g>
-    <path d="M0 226h286M18 208v30M58 208v30M98 208v30M138 208v30M178 208v30M218 208v30M258 208v30" stroke="#2e2348" stroke-width="5"/>
-    <path fill="#77506f" d="M286 34h234v206H286z"/>
-    <path d="M286 66h234M286 98h234M286 130h234M286 162h234M286 194h234M286 226h234" stroke="#5d3c5a" stroke-width="2"/>
-    <path fill="#3a2443" d="M436 96h70v144h-70z"/><path fill="#8d5a62" d="M442 102h58v138h-58z"/>
-    <path fill="#ffd592" class="p34-porch-window" d="M452 114h38v44h-38z"/><path d="M471 114v44M452 136h38" stroke="#6d4350" stroke-width="3"/>
-    <circle cx="451" cy="184" r="4" fill="#ffce83"/>
-    <path fill="url(#p34-plank)" d="M0 238h520v62H0z"/>
-    <path d="M0 238h520" stroke="#b2787c" stroke-width="3"/><path d="M0 256h520M0 278h520M86 238v18M250 238v18M404 238v18M168 256v22M336 256v22M60 278v22M288 278v22M452 278v22" stroke="#2b1e39" stroke-width="2"/>
-  </g>
-  <g class="p34-porch-weeds" fill="none" stroke="#5f8268" stroke-width="3" stroke-linecap="round"><path d="M22 240q-4-16-12-20M22 240q0-18 6-26M22 240q6-12 14-14M262 240q-4-14-10-18M262 240q2-16 8-22M508 240q-6-12-12-14M508 240q0-16-2-24"/></g>
-  <circle class="p34-porch-glow" cx="404" cy="98" r="120" fill="url(#p34-glow)"/>
-  <g class="p34-porch-lamp" stroke="#2c1d36" stroke-width="3" stroke-linejoin="round"><path d="M404 60v14" /><path fill="#ffce6b" d="M392 92l5-18h14l5 18z"/><path fill="#fff4bf" class="p34-porch-bulb" d="M397 92h14v7a7 7 0 0 1-14 0z"/></g>
-  <g class="p34-porch-stool" stroke="#2c1d36" stroke-width="3" stroke-linejoin="round"><path fill="none" d="M190 204l-7 36M224 204l7 36M187 222h40"/><path fill="#e88f86" d="M180 194h54v11h-54z"/></g>
-  <g class="p34-porch-post" stroke="#2c1d36" stroke-width="3" stroke-linejoin="round"><path fill="#6a4656" d="M314 176h16v66h-16z"/></g>
-  <ellipse class="p34-porch-puddle" cx="322" cy="246" rx="46" ry="7" fill="#9fc9e8" opacity=".55"/>
-  <g class="p34-porch-slot"><path fill="#1c1329" d="M284 124h76v14h-76z"/></g>
-  <g class="p34-porch-box" stroke="#2c1d36" stroke-width="3" stroke-linejoin="round"><path class="p34-porch-body" fill="#d9626c" d="M278 130h88v50h-88z"/><path fill="none" stroke="#fff1d8" stroke-width="2" d="M300 150h44M300 160h28"/><path class="p34-porch-rust" fill="#7b5a4c" stroke="none" opacity="0" d="M280 132h20l-6 12-14 8zM364 178h-24l8-14 16-8zM310 178l6-10 12 10z"/></g>
-  <g class="p34-porch-lid" stroke="#2c1d36" stroke-width="3" stroke-linejoin="round"><path class="p34-porch-body" fill="#f0828a" d="M274 130q0-20 48-20t48 20z"/></g>
-  <path fill="#33203c" d="M262 50L300 22h220v30H262z"/><path d="M262 50h258" stroke="#8b5a68" stroke-width="4"/>
-  <g class="p34-porch-rain" stroke="#cfe3ff" stroke-width="1.5" stroke-linecap="round" opacity=".5"><path d="M30-20l-8 26M84-34l-8 26M142-16l-8 26M196-30l-8 26M244-12l-8 26M58 40l-8 26M112 54l-8 26M168 38l-8 26M222 58l-8 26M20 106l-8 26M76 118l-8 26M136 100l-8 26M190 122l-8 26M240 108l-8 26M44 172l-8 26M100 186l-8 26M156 168l-8 26M210 190l-8 26"/></g>
-  <g class="p34-porch-leak" fill="#cfe9ff"><path d="M322 52q5 8 0 12-5-4 0-12z"/><path d="M322 52q5 8 0 12-5-4 0-12z"/></g>
-</svg>`;
-
-const UMBRELLA = `<svg viewBox="0 0 140 150" aria-hidden="true"><g class="p34-umbrella-shut" stroke="#2c1d36" stroke-width="3" stroke-linejoin="round"><path fill="#68c9b8" d="M62 30l8-14 8 14 5 66q-13 9-26 0z"/><path fill="none" d="M70 26v72M70 100v32q0 10 10 9"/></g><g class="p34-umbrella-open" stroke="#2c1d36" stroke-width="3" stroke-linejoin="round"><path fill="none" d="M70 40v96"/><path fill="#8ce4d2" d="M4 58q6-46 66-46t66 46q-11-9-22 0-11-9-22 0-11-9-22 0-11-9-22 0-11-9-22 0-11-9-22 0z"/><path fill="none" d="M70 12q-22 14-22 46M70 12q22 14 22 46M70 6v6"/></g></svg>`;
-const ENVELOPE = '<svg viewBox="0 0 64 44" aria-hidden="true"><path fill="#fff8e6" stroke="#2c1d36" stroke-width="3" stroke-linejoin="round" d="M2.5 2.5h59v39h-59z"/><path fill="none" stroke="#2c1d36" stroke-width="2.5" stroke-linejoin="round" d="M3 4l29 21L61 4"/><circle cx="32" cy="25" r="6" fill="#e8677a" stroke="#2c1d36" stroke-width="2"/></svg>';
-
-export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, showChips, onFinish }) {
-  let active = true, stage = 'read', samples = [], porch = null;
+export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, showChips, site, her, onFinish }) {
+  let active = true, stage = 'read', samples = [], page = null;
   const alive = () => active && life.alive();
   const goal = (key, hint) => {
     for (const id of ['letterRead', 'letterPost', 'letterGuard']) shell.hints.clear(id);
     shell.setGoal(key);
-    if (hint) shell.hints.arm(key, { ...hint, tip: SYSTEM.tips[key], t: [16000, 34000, 60000] });
+    if (hint) shell.hints.arm(key, { ...hint, tip: SYSTEM.tips[key], t: [25000, 50000, 85000] });
   };
 
   // ---------- 1. The sheet: the window's width decides where every line breaks ----------
   const sheet = ui.windowBox('p34-letter', WORDS.title), paper = sheet.querySelector('.p34-content');
-  sheet.querySelector('header button').remove();
   paper.innerHTML = '<div class="p34-sheet"><div class="p34-sheet-text"></div><button type="button" class="p34-sheet-handle" role="slider"><i aria-hidden="true">⇔</i></button></div>';
+  // An unfinished letter does not close.
+  life.listen(sheet, 'click', event => {
+    if (!event.target.closest('header button')) return;
+    event.stopImmediatePropagation(); fx.shake(sheet); void speak(SAY.letter.close);
+  }, { capture: true });
   const body = paper.querySelector('.p34-sheet-text'), handle = paper.querySelector('.p34-sheet-handle');
   const letters = [...FILES.letter].map(char => { const span = document.createElement('span'); span.textContent = char; body.append(span); return span; });
   let cell, most, least, cols = 0, moves = 0, settle = 0;
@@ -128,202 +95,296 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
   fit(); setCols(Math.min(13, most)); life.listen(window, 'resize', fit);
   async function solved() {
     stage = 'found'; goal('letterRead'); grip = null; handle.disabled = true;
-    sheet.classList.add('p34-sheet-read');
+    sheet.classList.add('p34-sheet-read'); her.mood('caught');
     [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66].forEach((hz, i) => life.timeout(() => fx.tone(hz, .22, 'triangle'), i * 90));
     await speak(SAY.letter.found); if (!alive()) return;
     sheet.classList.add('p34-sheet-fold');
     await speak(SAY.letter.who); if (!alive()) return;
-    sheet.remove(); openPorch();
+    const r = sheet.getBoundingClientRect(); sheet.remove();
+    page = createPage({ x: r.left + Math.min(r.width, 260) / 2, y: r.top + 120 });
   }
 
-  // ---------- 2 and 3. One doorstep on two days ----------
-  function openPorch() {
+  // ---------- 2 and 3. The real page, on two days ----------
+  // Holding the page's own date turns it back to 06/17. What the letter is stuck with there decides what today finds.
+  function createPage(start) {
     stage = 'post';
-    const win = ui.windowBox('p34-porch', WORDS.porch); win.querySelector('header button').remove();
-    win.querySelector('.p34-content').innerHTML = `<div class="p34-porch-scene" data-era="then" data-umbrella="wall">${PORCH}
-      <button type="button" class="p34-spot p34-spot-lamp" data-thing="lamp"></button><button type="button" class="p34-spot p34-spot-stool" data-thing="stool"></button>
-      <button type="button" class="p34-spot p34-spot-door"></button><button type="button" class="p34-spot p34-spot-box" data-thing="box"></button><button type="button" class="p34-spot p34-spot-lid"></button>
-      <button type="button" class="p34-umbrella" data-thing="umbrella">${UMBRELLA}</button><button type="button" class="p34-envelope">${ENVELOPE}</button>
-      <div class="p34-ghost" hidden>${ARROW}<span></span></div><i class="p34-tape-bit" hidden></i></div>
-      <div class="p34-porch-bar"><button type="button" class="p34-action p34-record" hidden></button><div class="p34-loop" aria-hidden="true" hidden><i></i></div><div class="p34-era" role="group" hidden><button type="button" data-era="then"></button><button type="button" data-era="now"></button></div></div>`;
-    const scene = win.querySelector('.p34-porch-scene'), lid = win.querySelector('.p34-spot-lid'), envelope = win.querySelector('.p34-envelope'), umbrella = win.querySelector('.p34-umbrella');
-    const ghost = win.querySelector('.p34-ghost'), record = win.querySelector('.p34-record'), eras = win.querySelector('.p34-era'), loop = win.querySelector('.p34-loop'), door = win.querySelector('.p34-spot-door'), tapeBit = win.querySelector('.p34-tape-bit');
-    const things = Object.fromEntries([...win.querySelectorAll('[data-thing]')].map(el => [el.dataset.thing, el]));
-    ghost.querySelector('span').textContent = WORDS.ghost; record.textContent = WORDS.record;
-    lid.setAttribute('aria-label', WORDS.flap); door.setAttribute('aria-label', WORDS.door); envelope.setAttribute('aria-label', WORDS.envelope);
-    eras.children[0].textContent = WORDS.then; eras.children[1].textContent = WORDS.now;
-    const day = { era: 'then', umbrella: 'wall', tape: '' };
-    let held = false, ghostHeld = false, taking = null, playing = null, at = { x: .62, y: .43 }, busy = false, told = false, letGo = -GRACE;
+    const doc = document.documentElement, restores = [];
+    const px = (x, y) => ({ x: x / innerWidth, y: y / innerHeight });
+    const button = (className, label) => { const el = document.createElement('button'); el.type = 'button'; el.className = className; el.setAttribute('aria-label', label); root.append(el); restores.push(() => el.remove()); return el; };
 
-    const left = id => day.tape === id;
-    function render() {
-      scene.dataset.era = day.era; scene.dataset.umbrella = day.umbrella; scene.dataset.left = day.era === 'now' ? halfYearLater(day) : '';
-      scene.classList.toggle('p34-lid-up', held || ghostHeld);
-      const guarding = stage === 'guard' && day.era === 'then';
-      for (const [id, el] of Object.entries(things)) {
-        el.disabled = id === 'box' ? !guarding && day.era === 'then' : day.era === 'now' && !left(id);
-        el.setAttribute('aria-label', id === 'box' && day.era === 'now' ? WORDS.openBox : WORDS[id]);
-        if (guarding) el.setAttribute('aria-pressed', day.tape === id); else el.removeAttribute('aria-pressed');
-      }
-      lid.hidden = stage !== 'post'; envelope.hidden = stage !== 'post';
-      tapeBit.hidden = !day.tape; tapeBit.dataset.on = day.tape;
-      for (const button of eras.children) button.setAttribute('aria-pressed', button.dataset.era === day.era);
+    // The date: whichever one the visitor can actually see, or the clock in the taskbar.
+    const visible = el => {
+      const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      return r.width && r.top >= 0 && r.bottom < innerHeight - 50 && ![...root.querySelectorAll('.p34-window, .p34-her-peek')].some(win => { const w = win.getBoundingClientRect(); return x > w.left && x < w.right && y > w.top && y < w.bottom; });
+    };
+    const clock = root.querySelector('.p34-clock'), dateEl = [...document.querySelectorAll('.date-main, time')].filter(el => !root.contains(el)).find(visible) || clock;
+    const now = new Date(), two = n => String(n).padStart(2, '0'), today = [...dateEl.childNodes];
+    const thenText = dateEl === clock ? '06/17 23:47' : dateEl.matches('time') ? '2026-06-17' : dateEl.textContent.replace(/\d+\s*\/\s*\d+/, '06 / 17').replace(/星期./, '星期三');
+    if (dateEl === clock) { shell.freezeClock(true); clock.classList.add('p34-clock-shown'); restores.push(() => { shell.freezeClock(false); clock.classList.remove('p34-clock-shown'); }); today.splice(0, today.length, document.createTextNode(`${two(now.getMonth() + 1)}/${two(now.getDate())}`)); }
+    dateEl.replaceChildren(...today); restores.push(() => dateEl.replaceChildren(...today));
+    // Posts written after 06/17 are not there yet.
+    for (const row of document.querySelectorAll('.post-row')) {
+      const time = row.querySelector('time');
+      if (time && !row.contains(dateEl) && (time.dateTime || time.textContent).trim().slice(0, 10) > '2026-06-17') { row.classList.add('p34-not-yet'); restores.push(() => row.classList.remove('p34-not-yet')); }
     }
-    const point = event => { const r = scene.getBoundingClientRect(); return { x: (event.clientX - r.left) / r.width, y: (event.clientY - r.top) / r.height }; };
+    const day = button('p34-day', WORDS.day), mail = button('p34-mail', WORDS.envelope);
+    if (dateEl === clock) day.style.zIndex = 20001;
+    mail.innerHTML = `<b></b>`; mail.firstChild.textContent = FILES.letterFor;
 
-    function hold(on) {
-      if (stage !== 'post' || held === on) return;
-      held = on; fx.tone(on ? 260 : 150, .06, 'square'); render();
-      if (on && ghostHeld && !told) { told = true; void speak(SAY.letter.both); }
-      if (!on && !taking) void offerRecorder();
-    }
-    life.listen(lid, 'pointerdown', event => { if (!event.isPrimary || event.button !== 0) return; lid.setPointerCapture(event.pointerId); hold(true); });
-    life.listen(lid, 'lostpointercapture', () => hold(false));
-    life.listen(lid, 'keydown', event => { if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); if (!event.repeat) { at = { x: .62, y: .43 }; hold(true); } } });
-    life.listen(lid, 'keyup', event => { if (event.key === ' ' || event.key === 'Enter') hold(false); });
-    life.listen(lid, 'blur', () => hold(false));
-    life.listen(lid, 'contextmenu', event => event.preventDefault());
-    for (const type of ['pointermove', 'pointerdown']) life.listen(window, type, event => { if (event.isPrimary) at = point(event); }, { capture: true });
-
-    async function offerRecorder() {
-      if (!record.hidden) return;
-      record.hidden = false; render();
-      await speak(SAY.letter.record); if (alive() && stage === 'post') record.classList.add('p34-hint-glow');
-    }
-    life.listen(record, 'click', event => {
-      if (taking || stage !== 'post') return;
-      // From the keyboard the take starts at the button and walks to the lid.
-      if (event.detail === 0) { const r = record.getBoundingClientRect(); at = point({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }); lid.focus({ preventScroll: true }); }
-      record.classList.remove('p34-hint-glow'); loop.hidden = true; record.disabled = true; envelope.disabled = true; playing = null; ghost.hidden = true; ghostHeld = false;
-      taking = { start: performance.now(), list: [], total: 0, last: performance.now() }; scene.classList.add('p34-taking'); render(); life.raf(take);
+    // Everything that already holds something up here can hold the letter instead.
+    const fasteners = [
+      ['page', '.tape-1', '', '.notebook-page'], ['note', '.sticky-pin', '', '.sticky-note'],
+      ['card', '.desk-intro', '::before', '.desk-intro'], ['note', '.desk-note', '::before', '.desk-note'],
+      ['card', '.profile-card', '::before', '.profile-card'], ['card', '.reading-rail', '::before', '.reading-rail'],
+    ].flatMap(([id, selector, pseudo, holds]) => {
+      const el = document.querySelector(selector), held = el?.closest(holds);
+      return el && el.getClientRects().length && visible({ getBoundingClientRect: () => fastenerRect(el, pseudo) }) ? [{ id, el, pseudo, holds: held }] : [];
     });
-    function take(now) {
-      if (!taking || !win.isConnected) return;
-      const t = now - taking.start;
-      if (held) taking.total += now - taking.last;
-      taking.last = now;
-      taking.list.push({ t: Math.max(0, t), x: at.x, y: at.y, hold: held });
-      record.textContent = WORDS.recording.replace('{n}', Math.max(1, Math.ceil((TAKE - t) / 1000)));
-      if (t < TAKE) return life.raf(take);
-      const done = taking; taking = null; scene.classList.remove('p34-taking'); record.disabled = false; envelope.disabled = false; record.textContent = WORDS.again;
-      if (done.total < 1200) { shell.hints.fail('letterPost'); void speak(pool(SAY.letter.empty)); return; }
-      const first = !samples.length; samples = done.list; playing = { start: now }; ghost.hidden = false; fx.tone(660, .12, 'triangle');
-      loop.hidden = false; loop.style.setProperty('--held', `linear-gradient(90deg, ${heldSpans(samples).map(([a, b]) => `transparent ${a}%, #ff94c2 0 ${b}%, transparent 0`).join(', ')})`);
-      if (first) void speak(SAY.letter.recorded);
-      life.raf(play);
+    const chat = root.querySelector('#p34-chat'), strip = document.createElement('span');
+    strip.className = 'p34-chat-tape'; chat.append(strip); restores.push(() => strip.remove());
+    fasteners.push({ id: 'chat', el: strip, pseudo: '', holds: chat });
+    for (const item of fasteners) {
+      item.pin = item.el.matches('.sticky-pin'); item.at = 'home';
+      item.grip = button(`p34-fix p34-fix-${item.pin ? 'pin' : item.id === 'chat' ? 'amber' : 'mint'}`, WORDS.fix[item.pin ? 'pin' : item.id === 'chat' ? 'chat' : 'tape']);
+      item.holds.classList.add('p34-hinge'); restores.push(() => item.holds.classList.remove('p34-hinge', 'p34-loose', 'p34-fallen'));
+      restores.push(() => item.el.classList.remove('p34-taken', 'p34-taken-before'));
     }
-    function play(now) {
-      if (!playing || !win.isConnected) return;
-      const time = (now - playing.start) % TAKE, frame = replay(samples, time);
-      ghost.style.left = `${frame.x * 100}%`; ghost.style.top = `${frame.y * 100}%`; loop.style.setProperty('--at', `${time / TAKE * 100}%`);
-      ghost.classList.toggle('p34-ghost-down', !!frame.hold);
-      if (!!frame.hold !== ghostHeld) { ghostHeld = !!frame.hold; if (!ghostHeld) letGo = now; render(); }
-      life.raf(play);
+    function fastenerRect(el, pseudo) {
+      const r = el.getBoundingClientRect();
+      if (!pseudo) return r;
+      const s = getComputedStyle(el, pseudo), width = parseFloat(s.width), height = parseFloat(s.height), left = r.left + r.width / 2 - width / 2, top = r.top + parseFloat(s.top);
+      return { left, top, width, height, right: left + width, bottom: top + height };
     }
 
-    // Anything draggable goes back where it was unless `drop` keeps it.
-    function draggable(el, ready, drop) {
-      let from = null, moved = false;
-      life.listen(el, 'pointerdown', event => { if (!event.isPrimary || event.button !== 0 || !ready()) return; from = [event.clientX, event.clientY]; moved = false; el.setPointerCapture(event.pointerId); });
+    // Two pictures of the same page: `spot` is where the letter was left on 06/17, `free` where it lies while nobody has posted it.
+    let free = px(start.x, start.y), spot = null, held = false, ghostHeld = false, letGo = -GRACE, before = false, taking = null, playing = null, at = px(start.x, start.y), trail = [], seen = '', flips = 0, talked = {};
+    const then = () => held || ghostHeld, inTime = () => then() || performance.now() - letGo <= GRACE;
+    const moved = () => fasteners.filter(item => item.at === 'mail').map(item => item.id);
+    const outcome = () => halfYearLater({ spot, moved: moved() });
+    const once = (key, lines) => { if (talked[key]) return; talked[key] = true; void speak(lines); };
+
+    function mailPlace() {
+      if (!spot) return free;
+      const result = then() ? 'there' : outcome();
+      if (result === 'there' || result === 'kept') return spot;
+      const c = chat.getBoundingClientRect(), x = spot.x * innerWidth;
+      return { x: spot.x, y: ((x > c.left - 20 && x < c.right + 20 ? c.top : innerHeight - 38) - 16) / innerHeight };
+    }
+    function render() {
+      const past = then(), result = past ? 'there' : outcome(), place = mailPlace();
+      doc.toggleAttribute('data-p34-then', past);
+      if (past !== before) { before = past; dateEl.replaceChildren(...(past ? [document.createTextNode(thenText)] : today)); fx.tone(past ? 294 : 196, .12, 'sine'); }
+      mail.style.left = `${place.x * 100}%`; mail.style.top = `${place.y * 100}%`;
+      mail.classList.toggle('p34-mail-ruined', result === 'fell' || result === 'along'); mail.classList.toggle('p34-mail-stuck', result === 'there' && !!spot || result === 'kept');
+      for (const item of fasteners) {
+        const away = item.at === 'mail';
+        item.el.classList.toggle(item.pseudo ? 'p34-taken-before' : 'p34-taken', away || item.grip.classList.contains('p34-carried'));
+        item.grip.classList.toggle('p34-fix-used', away);
+        item.holds.classList.toggle('p34-loose', away && past); item.holds.classList.toggle('p34-fallen', away && !past);
+        item.grip.hidden = stage === 'kept' && !away;
+      }
+      day.setAttribute('aria-pressed', past); day.disabled = stage === 'kept';
+      follow();
+    }
+    // The page moves when something is taken off it, and the handles move with it.
+    function follow() {
+      const gone = moved(), place = mailPlace();
+      for (const item of fasteners) {
+        const away = item.at === 'mail', r = fastenerRect(item.el, item.pseudo), turn = gone.indexOf(item.id);
+        const x = away ? place.x * innerWidth + (turn - (gone.length - 1) / 2) * 34 : r.left + r.width / 2, y = away ? place.y * innerHeight - 22 : r.top + r.height / 2;
+        Object.assign(item.grip.style, { left: `${x}px`, top: `${y}px`, width: `${Math.max(item.pin ? 38 : 44, item.el.offsetWidth && !item.pseudo ? item.el.offsetWidth : r.width)}px`, height: `${Math.max(38, item.pin ? 38 : 0)}px` });
+      }
+      const d = dateEl.getBoundingClientRect();
+      Object.assign(day.style, { left: `${d.left - 6}px`, top: `${d.top - 6}px`, width: `${d.width + 12}px`, height: `${d.height + 12}px` });
+      return d;
+    }
+
+    // ---------- holding the date ----------
+    function hold(on) {
+      if (held === on || !alive()) return;
+      held = on; if (on && ghostHeld) once('both', SAY.letter.both);
+      changed();
+      if (!on && !taking) offerRecorder();
+    }
+    function changed() {
+      const past = then();
+      if (past === before) return render();
+      if (past) { if (!flips++) once('flip', SAY.letter.flip); } else letGo = performance.now();
+      render();
+      if (!past) life.timeout(() => { if (alive() && !then()) judge(); }, GRACE + 30);
+    }
+    life.listen(day, 'pointerdown', event => { if (event.pointerType === 'mouse' && event.button !== 0) return; day.setPointerCapture(event.pointerId); hold(true); });
+    life.listen(day, 'lostpointercapture', () => hold(false));
+    life.listen(day, 'keydown', event => { if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); if (!event.repeat) { const r = day.getBoundingClientRect(); at = px(r.left + r.width / 2, r.top + r.height / 2); hold(true); } } });
+    life.listen(day, 'keyup', event => { if (event.key === ' ' || event.key === 'Enter') hold(false); });
+    life.listen(day, 'blur', () => hold(false));
+    life.listen(day, 'contextmenu', event => event.preventDefault());
+    for (const type of ['pointermove', 'pointerdown']) life.listen(window, type, event => { at = px(event.clientX, event.clientY); }, { capture: true });
+
+    // Coming back to today shows what half a year did.
+    function judge() {
+      if (!spot || stage === 'kept' || stage === 'done') return;
+      const result = outcome(), key = `${result}:${moved().join()}`;
+      render();
+      if (result === 'kept') return kept();
+      if (key === seen) return;
+      seen = key; shell.hints.fail('letterGuard'); fx.tone(95, .2, 'sawtooth');
+      void speak(SAY.letter[result]).then(() => { if (alive() && stage === 'post') { stage = 'guard'; goal('letterGuard', { glow: () => fasteners.filter(item => item.at === 'home').map(item => item.grip), line: SAY.letter.hintGuard }); } });
+    }
+    function kept() {
+      stage = 'kept'; playing = null; ghostHeld = false; ghost.hidden = true; monitor?.remove(); goal('letterOpen'); render();
+      if (!samples.length) samples = trail.map(p => ({ ...p, t: p.t - trail[0].t }));
+      [392, 523.25, 659.25].forEach((hz, i) => life.timeout(() => fx.tone(hz, .18, 'triangle'), i * 80));
+      void speak(SAY.letter.kept).then(() => alive() && speak(SAY.letter.keptBy[moved()[0]])).then(() => { if (alive()) mail.classList.add('p34-hint-glow'); });
+    }
+
+    // ---------- monitor.exe ----------
+    const ghost = document.createElement('div'); ghost.className = 'p34-ghost'; ghost.hidden = true; ghost.innerHTML = `${ARROW}<span></span>`; ghost.querySelector('span').textContent = WORDS.ghost; root.append(ghost); restores.push(() => ghost.remove());
+    let monitor = null, record, loop;
+    function offerRecorder() {
+      if (monitor?.isConnected || stage === 'kept' || !alive()) return;
+      monitor = ui.windowBox('p34-monitor', WORDS.monitor); monitor.querySelector('.p34-content').innerHTML = '<button type="button" class="p34-action p34-record"></button><div class="p34-loop" aria-hidden="true"><i></i></div>';
+      record = monitor.querySelector('.p34-record'); loop = monitor.querySelector('.p34-loop'); record.textContent = playing ? WORDS.again : WORDS.record; showLoop(); place();
+      life.listen(record, 'click', event => {
+        if (taking || !alive()) return;
+        // From the keyboard the take starts at the button and walks to the date.
+        if (event.detail === 0) { const r = record.getBoundingClientRect(); at = px(r.left + r.width / 2, r.top + r.height / 2); day.focus({ preventScroll: true }); }
+        record.classList.remove('p34-hint-glow'); record.disabled = true; playing = null; ghost.hidden = true; ghostHeld = false; changed();
+        taking = { start: performance.now(), list: [], total: 0, last: performance.now() }; monitor.classList.add('p34-taking'); loop.style.setProperty('--held', 'none');
+      });
+      void speak(SAY.letter.record).then(() => { if (alive() && record.isConnected && !playing && !taking) record.classList.add('p34-hint-glow'); });
+    }
+    // Anywhere but on the date, the letter or her.
+    function place() {
+      const w = monitor.offsetWidth, h = monitor.offsetHeight, taken = [dateEl, mail, chat].map(el => el.getBoundingClientRect()), low = innerHeight - h - 60, right = innerWidth - w - 24;
+      const spot = [[24, low], [innerWidth / 2 - w, low], [right, 24], [24, innerHeight / 2 - h], [12, chat.getBoundingClientRect().top - h - 14], [right, innerHeight / 2 - h]]
+        .find(([x, y]) => x >= 0 && y >= 0 && taken.every(r => x > r.right + 12 || x + w < r.left - 12 || y > r.bottom + 12 || y + h < r.top - 12));
+      if (spot) Object.assign(monitor.style, { left: `${spot[0]}px`, top: `${spot[1]}px`, bottom: 'auto' });
+    }
+    function showLoop() {
+      loop.style.setProperty('--held', playing ? `linear-gradient(90deg, ${heldSpans(samples).map(([a, b]) => `transparent ${a}%, #ffb300 0 ${b}%, transparent 0`).join(', ')})` : 'none');
+    }
+    function take(time) {
+      const t = time - taking.start;
+      if (held) taking.total += time - taking.last;
+      taking.last = time; taking.list.push({ t: Math.max(0, t), ...at, hold: held });
+      record.textContent = WORDS.recording.replace('{n}', Math.max(1, Math.ceil((TAKE - t) / 1000)));
+      if (t < TAKE) return;
+      const done = taking, d = dateEl.getBoundingClientRect(); done.date = [d.left, d.top]; taking = null; monitor.classList.remove('p34-taking'); record.disabled = false; record.textContent = WORDS.again;
+      if (done.total < 1200) { shell.hints.fail('letterPost'); void speak(pool(SAY.letter.empty)); return; }
+      const first = !samples.length; samples = done.list; playing = { start: time, date: done.date }; ghost.hidden = false; showLoop(); fx.tone(660, .12, 'triangle');
+      if (first) void speak(SAY.letter.recorded);
+    }
+    function tick(time) {
+      if (!alive() || stage === 'done') return;
+      if (stage !== 'kept') { trail.push({ t: time, ...at, hold: held }); while (time - trail[0].t > TAKE) trail.shift(); }
+      const d = follow();
+      if (taking) take(time);
+      else if (playing) {
+        const t = (time - playing.start) % TAKE, frame = replay(samples, t);
+        ghost.style.left = `${frame.x * innerWidth + d.left - playing.date[0]}px`; ghost.style.top = `${frame.y * innerHeight + d.top - playing.date[1]}px`; ghost.classList.toggle('p34-ghost-down', !!frame.hold); loop?.style.setProperty('--at', `${t / TAKE * 100}%`);
+        if (!!frame.hold !== ghostHeld) { ghostHeld = !!frame.hold; changed(); }
+      }
+      life.raf(tick);
+    }
+
+    // ---------- carrying things ----------
+    // Any finger can carry, so two hands on a touch screen need no recording.
+    function carry(el, ready, drop) {
+      let from = null, was = false;
+      life.listen(el, 'pointerdown', event => { if (from || event.pointerType === 'mouse' && event.button !== 0 || !ready()) return; from = { id: event.pointerId, x: event.clientX, y: event.clientY }; was = false; el.setPointerCapture(event.pointerId); });
       life.listen(el, 'pointermove', event => {
-        if (!from) return;
-        const x = event.clientX - from[0], y = event.clientY - from[1];
-        if (!moved && Math.hypot(x, y) < (event.pointerType === 'touch' ? 14 : 7)) return;
-        moved = true; el.classList.add('p34-carried'); el.style.translate = `${x}px ${y}px`;
+        if (from?.id !== event.pointerId) return;
+        const x = event.clientX - from.x, y = event.clientY - from.y;
+        if (!was && Math.hypot(x, y) < (event.pointerType === 'touch' ? 12 : 6)) return;
+        if (!was) { was = true; el.classList.add('p34-carried'); el.dispatchEvent(new Event('p34:lift')); }
+        el.style.translate = `${x}px ${y}px`;
       });
       const release = () => { from = null; el.classList.remove('p34-carried'); el.style.translate = ''; };
-      life.listen(el, 'pointerup', event => { if (!from) return; release(); if (moved) drop(point(event)); });
-      life.listen(el, 'lostpointercapture', release);
-      life.listen(el, 'click', event => { if (moved && event.detail) event.stopImmediatePropagation(); moved = false; }, { capture: true });
+      life.listen(el, 'pointerup', event => { if (from?.id !== event.pointerId) return; release(); if (was) drop(event.clientX, event.clientY); });
+      life.listen(el, 'lostpointercapture', event => { if (from?.id === event.pointerId) release(); });
+      life.listen(el, 'click', event => { if (was && event.detail) event.stopImmediatePropagation(); was = false; }, { capture: true });
     }
-    const overBox = p => p.x > .47 && p.x < .77 && p.y > .1 && p.y < .66;
-    draggable(envelope, () => stage === 'post' && !taking, p => {
-      if (overBox(p)) return post();
-      const wrong = p.x > .83 && p.y > .3 ? 'door' : p.x > .3 && p.x < .47 && p.y > .55 ? 'stool' : '';
-      if (wrong) void speak(SAY.letter.astray[wrong]);
-    });
-    life.listen(envelope, 'click', post);
-    function post() {
-      if (stage !== 'post' || taking) return;
-      if (!ghostHeld && performance.now() - letGo > GRACE) {
-        fx.shake(envelope); fx.tone(110, .1, 'square'); shell.hints.fail('letterPost'); void speak(pool(SAY.letter.shut));
-        void offerRecorder(); return;
-      }
-      stage = 'posted'; goal('letterPost'); playing = null; ghostHeld = false; ghost.classList.add('p34-ghost-gone'); record.hidden = true; loop.hidden = true;
-      [392, 523.25, 659.25].forEach((hz, i) => life.timeout(() => fx.tone(hz, .18, 'triangle'), i * 80)); render();
-      void speak(SAY.letter.posted).then(() => { if (!alive()) return; ghost.hidden = true; eras.hidden = false; eras.children[1].classList.add('p34-hint-glow'); goal('letterGuard'); });
+    const windowAt = (x, y) => [...root.querySelectorAll('.p34-window')].find(win => { const r = win.getBoundingClientRect(); return x > r.left && x < r.right && y > r.top && y < r.bottom; });
+    const inside = (r, x, y) => x > r.left && x < r.right && y > r.top && y < r.bottom;
+
+    function putMail(x, y) {
+      if (stage === 'kept' || stage === 'done') return;
+      const win = windowAt(x, y);
+      if (win || y > innerHeight - 40) { fx.shake(mail); void speak(win === chat ? SAY.letter.onFace : SAY.letter.onWindow); return render(); }
+      if (!inTime()) { if (!spot) { free = px(x, y); render(); void speak(pool(SAY.letter.today)); shell.hints.fail('letterPost'); } return; }
+      const first = !spot;
+      spot = { ...px(x, y), on: fasteners.filter(item => item.id !== 'chat' && inside(item.holds.getBoundingClientRect(), x, y)).map(item => item.id) };
+      fx.tone(520, .09, 'triangle'); render();
+      if (first) void speak(SAY.letter.posted);
+      if (!then()) judge();
     }
-
-    life.listen(eras, 'click', event => {
-      const era = event.target.closest('button')?.dataset.era;
-      if (!era || era === day.era || busy) return;
-      event.target.classList.remove('p34-hint-glow'); day.era = era; fx.tone(era === 'now' ? 196 : 294, .2, 'sine'); render();
-      if (era === 'now') things.box.classList.add('p34-hint-glow');
+    carry(mail, () => stage !== 'done' && (!spot || inTime()), putMail);
+    life.listen(mail, 'click', () => {
+      if (stage === 'kept') { stage = 'done'; mail.classList.remove('p34-hint-glow'); return void finish(); }
+      if (spot && !then()) return void speak(SAY.letter.ruined);
+      if (inTime()) { const r = mail.getBoundingClientRect(); putMail(r.left + r.width / 2, r.top + r.height / 2); }
+    });
+    life.listen(mail, 'keydown', event => {
+      const step = { ArrowLeft: [-30, 0], ArrowRight: [30, 0], ArrowUp: [0, -30], ArrowDown: [0, 30] }[event.key];
+      if (!step || stage === 'kept' || spot && !then()) return;
+      event.preventDefault(); const p = spot || free, x = Math.max(40, Math.min(innerWidth - 40, p.x * innerWidth + step[0])), y = Math.max(30, Math.min(innerHeight - 70, p.y * innerHeight + step[1]));
+      if (spot) putMail(x, y); else { free = px(x, y); render(); }
     });
 
-    // ---------- 3. One strip of tape ----------
-    draggable(umbrella, () => stage === 'guard' && day.era === 'then', p => setUmbrella(overBox(p) ? 'box' : 'wall'));
-    function setUmbrella(place) { if (day.umbrella === place) return; day.umbrella = place; fx.tone(place === 'box' ? 440 : 330, .1, 'triangle'); render(); }
-    life.listen(umbrella, 'keydown', event => {
-      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-      event.preventDefault(); if (stage === 'guard' && day.era === 'then') setUmbrella(event.key === 'ArrowLeft' ? 'box' : 'wall');
-    });
-    let poked = 0;
-    const poke = lines => { if (!busy && lines && performance.now() - poked > 1800) { poked = performance.now(); void speak(lines); } };
-    life.listen(door, 'click', () => { fx.tone(120, .07, 'square'); poke(SAY.letter.poke.door); });
-    for (const [id, el] of Object.entries(things)) life.listen(el, 'click', () => {
-      if (day.era === 'now') { if (id === 'box') void openBox(); else { fx.shake(el); poke(SAY.letter.pokeNow[id]); } return; }
-      if (stage !== 'guard') { fx.shake(el); return poke(SAY.letter.poke[id]); }
-      day.tape = day.tape === id ? '' : id; fx.tone(day.tape ? 700 : 240, .07, 'square'); render();
-    });
-    async function openBox() {
-      if (busy || !['posted', 'guard'].includes(stage)) return;
-      busy = true; things.box.classList.remove('p34-hint-glow'); scene.classList.add('p34-lid-up'); fx.tone(170, .16, 'sawtooth');
-      const result = stage === 'posted' ? 'first' : halfYearLater(day);
-      scene.dataset.mail = result === 'dry' ? 'dry' : 'wet';
-      if (result === 'dry') { stage = 'dry'; return void finish(win); }
-      if (result === 'first') {
-        await speak(SAY.letter.wet); if (!alive()) return;
-        stage = 'guard'; goal('letterGuard', { glow: () => day.era === 'then' ? [umbrella] : [eras.children[0]], line: SAY.letter.hintGuard });
-        eras.children[0].classList.add('p34-hint-glow');
-      } else { shell.hints.fail('letterGuard'); await speak(SAY.letter.still[result]); if (!alive()) return; }
-      busy = false; delete scene.dataset.mail; render();
+    for (const item of fasteners) {
+      const stick = on => {
+        if (!inTime()) { fx.shake(item.grip); if (on) void speak(SAY.letter.late); return render(); }
+        item.at = on && spot ? 'mail' : 'home'; fx.tone(on ? 700 : 240, .07, 'square'); render();
+        if (item.at === 'mail') once(`take-${item.id}`, SAY.letter.take[item.id]);
+        if (!then()) judge();
+      };
+      carry(item.grip, () => stage !== 'kept' && stage !== 'done', (x, y) => { const r = mail.getBoundingClientRect(); stick(inside({ left: r.left - 28, right: r.right + 28, top: r.top - 28, bottom: r.bottom + 28 }, x, y)); });
+      life.listen(item.grip, 'p34:lift', () => { item.el.classList.add(item.pseudo ? 'p34-taken-before' : 'p34-taken'); fx.tone(330, .05, 'square'); });
+      life.listen(item.grip, 'lostpointercapture', () => render());
+      life.listen(item.grip, 'click', event => { if (event.detail === 0) stick(item.at === 'home'); });
     }
 
-    render(); porch = { win, state: () => ({ ...day, held, ghostHeld, taking: !!taking, playing: !!playing }) };
-    goal('letterPost', { glow: () => record.hidden ? [lid] : playing ? [envelope] : [record], line: SAY.letter.hintPost });
-    void speak(SAY.letter.porch);
-    life.timeout(() => { if (alive() && stage === 'post') void offerRecorder(); }, 15000);
+    life.listen(window, 'resize', render);
+    let restored = false;
+    const restore = () => { if (restored) return; restored = true; doc.removeAttribute('data-p34-then'); restores.reverse().forEach(run => run()); };
+    life.onCleanup(restore);
+    goal('letterPost', { glow: () => record?.isConnected && !playing ? [record] : playing ? [mail] : [day], line: SAY.letter.hintPost });
+    render(); life.raf(tick);
+    return { restore, dateRect: () => dateEl.getBoundingClientRect(), state: () => ({ then: then(), held, ghostHeld, taking: !!taking, playing: !!playing, outcome: outcome(), moved: moved(), spot, fasteners: fasteners.map(item => item.id) }) };
   }
 
   // ---------- 4. The visitor in the log is the cursor from step 2 ----------
-  async function finish(win) {
-    goal('letterOpen'); win.classList.add('p34-porch-done');
+  async function finish() {
     [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => life.timeout(() => fx.tone(hz, .2, 'triangle'), i * 110));
-    await speak(SAY.letter.dry); if (!alive()) return;
+    await speak(SAY.letter.open); if (!alive()) return;
     const log = ui.windowBox('p34-cursor-log', WORDS.log, 'p34-document'), content = log.querySelector('.p34-content');
     log.querySelector('header button').remove();
-    const inside = p => [12 + Math.max(0, Math.min(1, p.x)) * 496, 10 + Math.max(0, Math.min(1, p.y)) * 270].map(Math.round), rows = samples.filter((_, i) => i % 3 === 0 || i === samples.length - 1), line = list => list.length ? `M${list.map(p => inside(p).join(' ')).join('L')}` : '';
-    content.innerHTML = `<table>${WORDS.rows.map(row => `<tr>${row.map(text => `<td>${text}</td>`).join('')}</tr>`).join('')}</table><svg class="p34-trail" viewBox="0 0 520 300" aria-hidden="true"><path d="${line(rows)}"/><path class="p34-trail-held" d="${line(rows.filter(p => p.hold))}"/><g>${ARROW.replace('<svg ', '<svg width="27" height="41" ')}</g></svg>`;
-    const mark = content.querySelector('.p34-trail g'), began = performance.now();
-    (function walk(now) {
+    const W = 520, H = Math.round(Math.max(240, Math.min(560, 520 * innerHeight / innerWidth))), spot = p => [10 + Math.max(0, Math.min(1, p.x)) * (W - 20), 8 + Math.max(0, Math.min(1, p.y)) * (H - 30)].map(Math.round);
+    const rows = samples.filter((_, i) => i % 3 === 0 || i === samples.length - 1), line = list => list.length ? `M${list.map(p => spot(p).join(' ')).join('L')}` : '';
+    const d = page.dateRect(), [dx, dy] = spot({ x: d.left / innerWidth, y: d.top / innerHeight }), [ex, ey] = spot({ x: d.right / innerWidth, y: d.bottom / innerHeight });
+    content.innerHTML = `<table>${WORDS.rows.map(row => `<tr>${row.map(text => `<td>${text}</td>`).join('')}</tr>`).join('')}</table><svg class="p34-trail" viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect x="${dx - 5}" y="${dy - 5}" width="${ex - dx + 10}" height="${ey - dy + 10}"/><path d="${line(rows)}"/><path class="p34-trail-held" d="${line(rows.filter(p => p.hold))}"/><g>${ARROW.replace('<svg ', '<svg width="27" height="41" ')}</g></svg>`;
+    const mark = content.querySelector('.p34-trail g'), began = performance.now(), length = samples.at(-1)?.t || TAKE;
+    (function walk(time) {
       if (!log.isConnected) return;
-      const time = reduced ? TAKE : Math.min(TAKE, (now - began) * 2.4), frame = replay(samples, time);
-      mark.setAttribute('transform', `translate(${inside(frame).join(' ')})`); content.querySelector('.p34-trail').classList.toggle('p34-trail-down', !!frame.hold);
-      if (time < TAKE) life.raf(walk);
+      const t = reduced ? length : Math.min(length, (time - began) * 2.4), frame = replay(samples, t);
+      mark.setAttribute('transform', `translate(${spot(frame).join(' ')})`); content.querySelector('.p34-trail').classList.toggle('p34-trail-down', !!frame.hold);
+      if (t < length) life.raf(walk);
     })(began);
     await speak(SAY.letter.log); if (!alive()) return;
-    await speak(SAY.letter.walk[distance(samples) > 2.6 ? 'far' : 'near']); if (!alive()) return;
+    await speak(SAY.letter.walk[distance(samples) > 1.8 ? 'far' : 'near']); if (!alive()) return;
+    her.mood('caught');
     await speak(SAY.letter.ask); if (!alive()) return;
     stage = 'ask'; showChips(CHIPS.letterAsk);
   }
   async function give(id) {
     stage = 'give'; showChips([]);
     await speak(SAY.letter[id]); if (!alive()) return;
+    her.mood('soft');
     await speak(SAY.letter.give); if (!alive()) return;
     const last = ui.windowBox('p34-letter-final', WORDS.final), content = last.querySelector('.p34-content');
     last.querySelector('header button').remove();
-    for (const line of FILES.letter.split('，')) { const row = document.createElement('p'); row.textContent = line; content.append(row); }
+    for (const text of FILES.letter.split('，')) { const row = document.createElement('p'); row.textContent = text; content.append(row); }
     const sign = document.createElement('p'); sign.className = 'p34-letter-sign'; sign.textContent = WORDS.sign; content.append(sign);
     await life.wait(reduced ? 600 : 2600); if (!alive()) return;
     stage = 'end'; showChips(CHIPS.letterEnd);
@@ -331,14 +392,17 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
   function choose(id) {
     if (stage === 'ask' && ['me', 'maybe', 'wrong'].includes(id)) { void give(id); return true; }
     if (stage === 'end' && ['keep', 'again'].includes(id)) {
-      stage = 'done'; showChips([]); void speak(SAY.letter[id]).then(() => { if (alive()) onFinish(); }); return true;
+      stage = 'over'; showChips([]); void speak(SAY.letter[id]).then(() => { if (alive()) onFinish(); }); return true;
     }
     return false;
   }
-  function retire() { active = false; ui.setReply([]); for (const id of ['letterRead', 'letterPost', 'letterGuard']) shell.hints.clear(id); }
-  function stop() { retire(); for (const id of ['p34-letter', 'p34-porch', 'p34-cursor-log', 'p34-letter-final']) root.querySelector(`#${id}`)?.remove(); }
+  function stop() {
+    active = false; page?.restore();
+    for (const id of ['letterRead', 'letterPost', 'letterGuard']) shell.hints.clear(id);
+    for (const id of ['p34-letter', 'p34-monitor', 'p34-cursor-log', 'p34-letter-final']) root.querySelector(`#${id}`)?.remove();
+  }
 
   goal('letterRead', { glow: () => [handle], line: SAY.letter.hintRead });
-  void speak(SAY.letter.start);
-  return { choose, retire, stop, state: () => ({ stage, cols, ...porch?.state() }) };
+  her.mood('mad'); void speak(SAY.letter.start);
+  return { choose, stop, state: () => ({ stage, cols, ...page?.state() }) };
 }

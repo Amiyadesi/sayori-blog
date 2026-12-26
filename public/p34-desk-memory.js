@@ -1,4 +1,4 @@
-import { ENDINGS, FILES } from './p34-desk-script.js?v=20261227-letter';
+import { ENDINGS } from './p34-desk-script.js?v=20261228-page';
 
 export const COOKIE = 'p34_desk_v2';
 export const ENDING_BITS = Object.fromEntries(Object.keys(ENDINGS).map((key, index) => [key, 2 ** index]));
@@ -46,37 +46,7 @@ export function addFound(memory, bit) {
   return { ...memory, found: memory.found | bit };
 }
 
-function writeCookie(name, value) {
-  const domain = cookieDomain(location.hostname);
-  document.cookie = `${name}=${value}; Path=/; Max-Age=15552000; SameSite=Lax${domain ? `; Domain=${domain}` : ''}${location.protocol === 'https:' ? '; Secure' : ''}`;
-}
-
 export function writeMemory(memory) {
-  writeCookie(COOKIE, serializeMemory(memory));
-}
-
-// The two sites can update independently. Old builds must still read and write v2.
-const SKETCH = 'p34_lamp_v1';
-
-export function readSketch(cookieString) {
-  const row = cookieString.split(';').map(part => part.trim()).find(part => part.startsWith(`${SKETCH}=`));
-  if (!row) return null;
-  const [word, ...parts] = row.slice(SKETCH.length + 1).split('.');
-  if (!FILES.lampWords.some(item => item.id === word) || parts.length !== 3) return null;
-  const objects = [];
-  for (const part of parts) {
-    const match = /^([a-z]+)-(\d{1,3})-(\d{1,3})$/.exec(part);
-    if (!match) return null;
-    const id = match[1], x = Number(match[2]), y = Number(match[3]);
-    if (!FILES.frameObjects.some(item => item.id === id) || objects.some(item => item.id === id) ||
-        x < 16 || x > 244 || y < 16 || y > 144) return null;
-    objects.push({ id, x, y });
-  }
-  return { word, objects };
-}
-
-export function writeSketch({ word, objects }) {
-  const value = [word, ...objects.map(({ id, x, y }) => `${id}-${x}-${y}`)].join('.');
-  writeCookie(SKETCH, value);
-  return document.cookie.split(';').some(part => part.trim() === `${SKETCH}=${value}`);
+  const domain = cookieDomain(location.hostname);
+  document.cookie = `${COOKIE}=${serializeMemory(memory)}; Path=/; Max-Age=15552000; SameSite=Lax${domain ? `; Domain=${domain}` : ''}${location.protocol === 'https:' ? '; Secure' : ''}`;
 }

@@ -1,4 +1,4 @@
-import { SAY, CHIPS, SYSTEM } from './p34-desk-script.js?v=20261227-letter';
+import { SAY, CHIPS, SYSTEM } from './p34-desk-script.js?v=20261228-page';
 
 export function strutAngle(x, y, pivotX, pivotY) {
   return Math.atan2(x - pivotX, pivotY - y) * 180 / Math.PI;

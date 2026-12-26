@@ -1,7 +1,7 @@
-import { SAY, DISCOVERIES, FILES, SYSTEM } from './p34-desk-script.js?v=20261227-letter';
-import { addFound, writeMemory } from './p34-desk-memory.js?v=20261227-letter';
+import { SAY, DISCOVERIES, FILES, SYSTEM } from './p34-desk-script.js?v=20261228-page';
+import { addFound, writeMemory } from './p34-desk-memory.js?v=20261228-page';
 
-export function hintTier(elapsedMs, failures, t = [10000, 20000, 32000], f = [2, 4, 6]) {
+export function hintTier(elapsedMs, failures, t = [20000, 45000, 80000], f = [3, 6, 9]) {
   let tier = 0;
   for (let i = 0; i < 3; i++) {
     if (elapsedMs >= t[i] || failures >= f[i]) tier++;
@@ -14,8 +14,10 @@ export function parseRun(text) {
   const value = text.trim();
   if (/^0617-still$/i.test(value)) return 'still';
   if (value.replace(/[\s-]/g, '') === '3152') return 'chimes';
-  const actions = { 'brick.exe': 'brick', 'tty.17': 'tty', '.drafts': 'drafts', '投诉记录.log': 'complaints' };
-  return Object.hasOwn(actions, value) ? actions[value] : '';
+  // People type a path the way they know it: ~/.drafts, .drafts/, cd .drafts
+  const name = value.replace(/^(?:cd|open|run|start)\s+/i, '').replace(/^(?:~\/|\.\/)/, '').replace(/^\.drafts\/(?=.)/, '').replace(/\/$/, '').toLowerCase();
+  const actions = { 'brick.exe': 'brick', 'tty.17': 'tty', '.drafts': 'drafts', drafts: 'drafts', 'unsent.txt': 'letter', do_not_open: 'locked', '投诉记录.log': 'complaints' };
+  return Object.hasOwn(actions, name) ? actions[name] : '';
 }
 
 export function createShell({ root, life, site, reduced, ui, fx, getMemory, setMemory, speak, pool, onTTY, onDrafts, hasDrafts, onRun, onShutdown, getPhase }) {
@@ -137,7 +139,7 @@ export function createShell({ root, life, site, reduced, ui, fx, getMemory, setM
     const win = ui.windowBox('p34-run', SYSTEM.run.title, 'p34-document');
     const form = document.createElement('form'), label = document.createElement('label'), input = document.createElement('input'), ok = document.createElement('button'), cancel = document.createElement('button'), error = document.createElement('div');
     label.textContent = SYSTEM.run.label; input.setAttribute('aria-label', SYSTEM.run.label); input.autocomplete = 'off';
-    ok.type = 'submit'; ok.textContent = SYSTEM.run.ok; cancel.type = 'button'; cancel.textContent = SYSTEM.run.cancel;
+    ok.type = 'submit'; ok.textContent = SYSTEM.run.ok; cancel.type = 'button'; cancel.textContent = SYSTEM.run.cancel; ok.className = cancel.className = 'p34-action';
     form.append(label, input, ok, cancel, error); win.querySelector('.p34-content').append(form);
     life.listen(cancel, 'click', () => win.remove());
     life.listen(input, 'keydown', event => { if (event.key === 'Escape') win.remove(); });
@@ -175,7 +177,7 @@ export function createShell({ root, life, site, reduced, ui, fx, getMemory, setM
   const hintApi = {
     arm(id, config) {
       hintApi.clear(id);
-      const hint = { ...config, start: performance.now(), failures: 0, tier: 0, t: config.t || [10000, 20000, 32000], f: config.f || [2, 4, 6] };
+      const hint = { ...config, start: performance.now(), failures: 0, tier: 0, t: config.t || [20000, 45000, 80000], f: config.f || [3, 6, 9] };
       hints.set(id, hint);
       hint.t.forEach(ms => { if (Number.isFinite(ms)) life.timeout(() => advance(id), ms); });
     },
