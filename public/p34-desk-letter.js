@@ -1,6 +1,7 @@
 import { SAY, CHIPS, FILES, SYSTEM } from './p34-desk-script.js?v=20261227-letter';
 
-const TAKE = 7000, WORDS = SYSTEM.letter;
+// The lid still counts as open for GRACE ms after the recorded hand lets go.
+const TAKE = 7000, GRACE = 250, WORDS = SYSTEM.letter;
 const ARROW = '<svg viewBox="0 0 16 24" aria-hidden="true"><path d="M1.5 1.5v18l4.6-4 3.2 7 3-1.4-3.2-6.8 6-.6z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 
 // First letter of every row when the text is broken into rows of `cols`.
@@ -152,7 +153,7 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
     lid.setAttribute('aria-label', WORDS.flap); door.setAttribute('aria-label', WORDS.door); envelope.setAttribute('aria-label', WORDS.envelope);
     eras.children[0].textContent = WORDS.then; eras.children[1].textContent = WORDS.now;
     const day = { era: 'then', umbrella: 'wall', tape: '' };
-    let held = false, ghostHeld = false, taking = null, playing = null, at = { x: .62, y: .43 }, busy = false, told = false;
+    let held = false, ghostHeld = false, taking = null, playing = null, at = { x: .62, y: .43 }, busy = false, told = false, letGo = -GRACE;
 
     const left = id => day.tape === id;
     function render() {
@@ -216,7 +217,7 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
       const time = (now - playing.start) % TAKE, frame = replay(samples, time);
       ghost.style.left = `${frame.x * 100}%`; ghost.style.top = `${frame.y * 100}%`; loop.style.setProperty('--at', `${time / TAKE * 100}%`);
       ghost.classList.toggle('p34-ghost-down', !!frame.hold);
-      if (!!frame.hold !== ghostHeld) { ghostHeld = !!frame.hold; render(); }
+      if (!!frame.hold !== ghostHeld) { ghostHeld = !!frame.hold; if (!ghostHeld) letGo = now; render(); }
       life.raf(play);
     }
 
@@ -244,7 +245,7 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
     life.listen(envelope, 'click', post);
     function post() {
       if (stage !== 'post' || taking) return;
-      if (!ghostHeld) {
+      if (!ghostHeld && performance.now() - letGo > GRACE) {
         fx.shake(envelope); fx.tone(110, .1, 'square'); shell.hints.fail('letterPost'); void speak(pool(SAY.letter.shut));
         void offerRecorder(); return;
       }
@@ -334,7 +335,7 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
     }
     return false;
   }
-  function retire() { active = false; for (const id of ['letterRead', 'letterPost', 'letterGuard']) shell.hints.clear(id); }
+  function retire() { active = false; ui.setReply([]); for (const id of ['letterRead', 'letterPost', 'letterGuard']) shell.hints.clear(id); }
   function stop() { retire(); for (const id of ['p34-letter', 'p34-porch', 'p34-cursor-log', 'p34-letter-final']) root.querySelector(`#${id}`)?.remove(); }
 
   goal('letterRead', { glow: () => [handle], line: SAY.letter.hintRead });

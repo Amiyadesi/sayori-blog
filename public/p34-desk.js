@@ -354,6 +354,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   }
   function startGame() {
     if (!alive || phase === 'game') return;
+    lock?.remove(); lock = null; shell.hints.clear('screws');
     leaveCrossroads(); shell.hints.clear('runner'); phase = 'game'; route = 'brick'; shell.setGoal('game', '1'); root.classList.add('p34-playing'); showChips([]);
     const win = ui.windowBox('p34-game', 'brick.exe'); win.querySelector('.p34-content').innerHTML = '<div class="p34-game-field" aria-label="打砖块游戏"></div>';
     win.querySelector('header button').remove();
@@ -535,7 +536,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
       const target = grudge ? SAY.promise.grudgeTarget : SAY.promise.target;
       for (const char of target) { if (!alive || phase === 'ending') return; button.textContent += char; await life.wait(85); }
       if (phase === 'ending') return;
-      ui.message(target, 'player'); showChips([]); shell.setPromised();
+      shutdownPending = false; ui.message(target, 'player'); showChips([]); shell.setPromised();
       void speak(grudge ? SAY.promise.grudgeAfter : SAY.promise.after).then(pull); return;
     }
     ui.message(button.textContent, 'player');
@@ -576,7 +577,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     else if (phase === 'talk' && (id === 'care' || id === 'next')) ending('seen');
   }
   function shutdown() {
-    if (phase === 'ending' || phase === 'exile') return;
+    if (phase === 'ending' || phase === 'exile' || shutdownPending) return;
     shutdownChips = currentChips; shutdownPending = true; showChips([]);
     void speak(SAY.tourist.shutdown).then(() => { if (shutdownPending && phase !== 'ending') showChips(CHIPS.shutdown); });
   }
@@ -588,7 +589,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   function startTourist() {
     if (phase === 'ending') return;
     hairclip.retire();
-    phase = 'ending'; game?.stop(); backstage?.stop(); door?.stop(); lamp?.retire(); letter?.retire(); depth?.stop(); root.classList.remove('p34-playing'); root.querySelector('#p34-game')?.remove(); root.querySelector('.p34-amber-veil')?.remove();
+    phase = 'ending'; game?.stop(); backstage?.stop(); door?.stop(); lamp?.retire(); letter?.stop(); depth?.stop(); root.classList.remove('p34-playing'); root.querySelector('#p34-game')?.remove(); root.querySelector('.p34-amber-veil')?.remove();
     shell.hints.clearAll(); leaveCrossroads(); ui.setReply([]);
     memory = recordEnding(memory, 'tourist', bits()); writeMemory(memory); showChips([]);
     void speak(SAY.tourist.close3).then(() => {
