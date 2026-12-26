@@ -150,9 +150,11 @@ const resolvedOgImage = ogImageUrl.startsWith("http")
 		max-width: 12ch;
 		margin: 0;
 		font-size: clamp(2.6rem, 7vw, 5.6rem);
-		line-height: 0.98;
+		line-height: 1.08;
 		letter-spacing: 0;
 		color: var(--sayori-ink);
+		word-break: keep-all;
+		text-wrap: balance;
 	}
 
 	.sayori-diary-header p {

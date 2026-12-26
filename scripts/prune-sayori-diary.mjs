@@ -101,8 +101,12 @@ for (const root of [
 }
 
 for (const root of localeRoots) {
-	for (const directory of ["pio", "data"]) {
+	for (const directory of ["pio", "data", "project-34", "p34-record"]) {
 		fs.rmSync(path.join(root, directory), { recursive: true, force: true });
+	}
+	if (!fs.existsSync(root)) continue;
+	for (const file of fs.readdirSync(root)) {
+		if (/^(?:p34-.+|paper-blog)\.(?:css|js)$/.test(file)) fs.rmSync(path.join(root, file));
 	}
 }
 

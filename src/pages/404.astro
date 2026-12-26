@@ -3,11 +3,16 @@ import { Image } from "astro:assets";
 import PostCard from "@components/features/posts/PostCard.astro";
 import notebook from "../../public/assets/home/amiya-desk.webp";
 import MainGridLayout from "../layouts/MainGridLayout.astro";
+import SayoriDiaryLayout from "../layouts/SayoriDiaryLayout.astro";
 import { dedupePostsByUrl, getSortedPosts, isHomeListPost } from "../utils/content-utils";
 import { getGardenUrl } from "../utils/garden-utils";
-import { isExtraLocale, SITE_LOCALE } from "../utils/site-locale";
+import { isEnglishSite, isExtraLocale, SITE_LOCALE } from "../utils/site-locale";
 import { url } from "../utils/url-utils";
 
+const isSayoriDiarySite = process.env.SITE_VARIANT === "sayori-diary";
+const diary = isEnglishSite
+	? { title: "This page fell out", lead: "Maybe the wind took it, or maybe I haven’t written it yet. Sorry! Want to read another one?", sought: "You were looking for", latest: "Latest pages", friends: "AI friends" }
+	: { title: "这一页掉出来了", lead: "也许是被风吹走了，也许是我还没写到这里。对不起呀，要不要先看看别的？", sought: "你要找的是", latest: "最新日记", friends: "AI 朋友" };
 // A few recent posts give a lost visitor somewhere to go besides "back".
 const recentPosts = dedupePostsByUrl((await getSortedPosts()).filter(isHomeListPost)).slice(0, 3);
 
@@ -26,6 +31,23 @@ const copy = {
 const guestbookUrl = isExtraLocale ? "https://blog.sayori.org/en/guestbook/" : url("/guestbook/");
 ---
 
+{isSayoriDiarySite ? (
+	<SayoriDiaryLayout title={diary.title} description={diary.lead} noindex>
+		<main class="sayori-diary-shell sayori-diary-lost">
+			<div class="sayori-diary-sheet">
+				<p class="sayori-diary-section-label">404 · a missing page</p>
+				<h1>{diary.title}</h1>
+				<p>{diary.lead}</p>
+				<p class="diary-sought" hidden>{diary.sought} <code data-lost-path></code></p>
+				<nav class="sayori-diary-links" aria-label={diary.latest}>
+					<a href={url("/")}>{diary.latest}</a>
+					<a href={url("/friends/")}>{diary.friends}</a>
+				</nav>
+				<img src="/assets/pet/sayori-neutral.webp" alt="" width="420" height="420" decoding="async" />
+			</div>
+		</main>
+	</SayoriDiaryLayout>
+) : (
 <MainGridLayout title={copy.title.replace(/[。.]$/, "")} description={copy.lead}>
 	<section class="lost-desk">
 		<div class="lost-copy">
@@ -46,19 +68,30 @@ const guestbookUrl = isExtraLocale ? "https://blog.sayori.org/en/guestbook/" : u
 		<div class="latest-heading"><h2>{copy.recent}</h2></div>
 		<div>{recentPosts.map((entry) => <PostCard entry={entry} />)}</div>
 	</>}
-	<script is:inline>
-		(() => {
-			const code = document.querySelector("[data-lost-path]");
-			if (!code) return;
-			let path = location.pathname + location.search;
-			try { path = decodeURI(path); } catch { /* Keep the raw path. */ }
-			code.textContent = path.length > 64 ? `${path.slice(0, 61)}…` : path;
-			code.parentElement.hidden = false;
-		})();
-	</script>
 </MainGridLayout>
+)}
+<script is:inline>
+	(() => {
+		const code = document.querySelector("[data-lost-path]");
+		if (!code) return;
+		let path = location.pathname + location.search;
+		try { path = decodeURI(path); } catch { /* Keep the raw path. */ }
+		code.textContent = path.length > 64 ? `${path.slice(0, 61)}…` : path;
+		code.parentElement.hidden = false;
+	})();
+</script>
 
 <style>
+	.sayori-diary-lost { display: grid; min-height: calc(100svh - 7.5rem); max-width: 680px; align-content: center; }
+	.sayori-diary-lost .sayori-diary-sheet { padding-right: clamp(1.25rem, 30%, 12.5rem); }
+	.sayori-diary-lost h1 { margin: 0; font-size: clamp(1.8rem, 6vw, 2.7rem); line-height: 1.25; text-wrap: balance; }
+	.diary-sought { font-size: .88rem; overflow-wrap: anywhere; }
+	.diary-sought code { font-family: inherit; color: var(--sayori-ink); text-decoration: line-through wavy var(--sayori-pink); }
+	.sayori-diary-lost img { position: absolute; right: .75rem; bottom: 0; width: min(28%, 170px); height: auto; }
+	@media (max-width: 480px) {
+		.sayori-diary-lost .sayori-diary-sheet { padding: 1.25rem 1.25rem 9.5rem; }
+		.sayori-diary-lost img { width: 130px; }
+	}
 	.lost-desk { display: flex; align-items: center; gap: 2rem; padding: .8rem 0 2rem; border-bottom: 1px solid var(--line-divider); }
 	.lost-copy { min-width: 0; }
 	.lost-copy h1 { margin: .25rem 0 .7rem; font-size: clamp(1.7rem, 4vw, 2.4rem); font-weight: 650; letter-spacing: -.03em; line-height: 1.4; text-wrap: balance; }
