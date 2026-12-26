@@ -212,7 +212,8 @@ export function createShell({ root, life, site, reduced, ui, fx, getMemory, setM
     if (promised && !broken) { broken = true; void speak(SAY.promise.broken); }
     let lines, id;
     if (el.matches('.entries .entry, .desk-nav a, .desk-quick-links a, article.post-row h2 a, article h2 a')) {
-      const list = [...document.querySelectorAll(site === 'home' ? '.entries .entry' : '.desk-nav a, .desk-quick-links a, article.post-row h2 a, article h2 a')];
+      // Her six home lines follow the original entries. Games was added later and uses the shared line.
+      const list = [...document.querySelectorAll(site === 'home' ? '.entries .entry:not([href^="https://game.sayori.org"])' : '.desk-nav a, .desk-quick-links a, article.post-row h2 a, article h2 a')];
       const index = list.indexOf(el); links.add(el); id = 'link';
       if (links.size >= (site === 'home' ? 6 : 3)) discover('allLinks');
       lines = site === 'home' ? [SAY.props.home.entries[index] || SAY.props.home.entryOther[0]] : pool(SAY.props.blog.links);
@@ -285,6 +286,14 @@ export function createShell({ root, life, site, reduced, ui, fx, getMemory, setM
     if (performance.getEntriesByType('navigation')[0]?.type === 'reload' && sessionStorage.getItem('p34-desk-alive')) discover('reload');
     sessionStorage.setItem('p34-desk-alive', '1');
   } catch {}
+  let dimmed = [];
+  function release() {
+    for (const node of dimmed) {
+      const transition = node.style.transition; node.style.transition = 'filter .5s'; node.style.filter = 'none';
+      hostRestore.push(() => { node.style.transition = transition; });
+    }
+    root.classList.add('p34-leaving');
+  }
   function takeover() {
     const hadTakeover = document.documentElement.hasAttribute('data-p34-takeover');
     const previousTakeover = document.documentElement.getAttribute('data-p34-takeover');
@@ -297,7 +306,7 @@ export function createShell({ root, life, site, reduced, ui, fx, getMemory, setM
       if (node === root) continue;
       const inert = node.inert, filter = node.style.filter;
       node.inert = true; node.style.filter = 'grayscale(.55) contrast(1.05)';
-      hostRestore.push(() => { node.inert = inert; node.style.filter = filter; });
+      hostRestore.push(() => { node.inert = inert; node.style.filter = filter; }); dimmed.push(node);
     }
     for (const node of [document.documentElement, document.body]) {
       const overflow = node.style.overflow; node.style.overflow = 'hidden'; hostRestore.push(() => { node.style.overflow = overflow; });
@@ -342,5 +351,5 @@ export function createShell({ root, life, site, reduced, ui, fx, getMemory, setM
   }
   life.onCleanup(() => { hintApi.clearAll(); hostRestore.reverse().forEach(restore => restore()); });
   refresh();
-  return { takeover, discover, count, complaintLog, hints: hintApi, setGoal, react, setPromised: () => { promised = true; }, freezeClock: value => { frozenClock = value; }, get goal() { return goal; }, get tip() { return tip; } };
+  return { takeover, release, discover, count, complaintLog, hints: hintApi, setGoal, react, setPromised: () => { promised = true; }, freezeClock: value => { frozenClock = value; }, get goal() { return goal; }, get tip() { return tip; } };
 }

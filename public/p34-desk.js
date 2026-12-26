@@ -1,7 +1,7 @@
 import { SAY, CHIPS, CARDS, FILES, SYSTEM, ENDINGS } from './p34-desk-script.js?v=20261211-desk2';
 import { readMemory, recordEnding, writeMemory, FLAG, ENDING_BITS } from './p34-desk-memory.js?v=20261211-desk2';
-import { createUI } from './p34-desk-ui.js?v=20261211-desk2';
-import { createShell } from './p34-desk-shell.js?v=20261211-desk2';
+import { createUI } from './p34-desk-ui.js?v=20261227-exit';
+import { createShell } from './p34-desk-shell.js?v=20261227-exit';
 import { createBreakout } from './p34-desk-breakout.js?v=20261211-desk2';
 import { createPeel, createBackstage, hostPage, visibleCorner } from './p34-desk-backstage.js?v=20261211-desk2';
 import { createEnough } from './p34-desk-enough.js?v=20261211-desk2';
@@ -24,7 +24,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   if (!styleLoad) {
     styleLink = document.querySelector('link[data-p34-desk-style]') || document.createElement('link');
     if (!styleLink.isConnected) {
-      styleLink.rel = 'stylesheet'; styleLink.href = '/p34-desk.css?v=20261211-desk2'; styleLink.dataset.p34DeskStyle = '';
+      styleLink.rel = 'stylesheet'; styleLink.href = '/p34-desk.css?v=20261227-exit'; styleLink.dataset.p34DeskStyle = '';
       styleLoad = new Promise((resolve, reject) => {
         styleLink.onload = resolve; styleLink.onerror = () => reject(new Error('Desk stylesheet failed')); document.head.append(styleLink);
       });
@@ -622,6 +622,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     if (!instant && !reduced) windows.forEach((win, i) => life.timeout(() => {
       const rect = win.getBoundingClientRect(); win.style.transformOrigin = `${x - rect.left}px ${y - rect.top}px`; win.classList.add('p34-folding');
     }, key === 'lamp' && win.id === 'p34-lamp' ? lastDelay : i * 80));
+    if (!instant && !reduced) life.timeout(() => shell.release(), lastDelay);
     life.timeout(async () => {
       cleanup();
       const url = new URL(location.href); url.searchParams.delete('paper'); url.searchParams.delete('desk-debug');
@@ -632,19 +633,22 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
         host.getBoundingClientRect();
         await Promise.allSettled(host.getAnimations().filter(animation => animation.transitionProperty === 'transform').map(animation => animation.finished));
       }
-      const corner = site === 'home' ? document.querySelector('.desk-odd-object')?.getBoundingClientRect() : null;
-      const marker = document.createElement('div'); marker.className = 'p34-ending-marker'; marker.textContent = `— 《${ENDINGS[key]}》 · 发现 ${shell.count()}/30${shell.count() === 30 ? ' · 找茬大王' : ''}`;
-      Object.assign(marker.style, { position: 'fixed', zIndex: '2147483001', pointerEvents: 'none', color: '#111', background: '#fff',
-        width: 'max-content', maxWidth: 'calc(100vw - 48px)', right: '24px', bottom: '24px' });
-      document.body.append(marker);
-      if (corner) {
-        const rect = marker.getBoundingClientRect(), cornerX = corner.left + corner.width / 2, cornerY = corner.top + corner.height / 2;
-        Object.assign(marker.style, { right: 'auto', bottom: 'auto',
-          left: `${Math.max(8, Math.min(document.documentElement.clientWidth - rect.width - 8, cornerX))}px`,
-          top: `${Math.max(8, Math.min(document.documentElement.clientHeight - rect.height - 8, cornerY))}px` });
-      }
-      setTimeout(() => marker.remove(), 6000);
+      leaveSlip(`— 《${ENDINGS[key]}》 · 发现 ${shell.count()}/30${shell.count() === 30 ? ' · 找茬大王' : ''}`);
     }, instant || reduced ? 0 : 500 + lastDelay);
+  }
+  // The desk stylesheet is gone by now, so the slip carries its own look.
+  function leaveSlip(text) {
+    const slip = document.createElement('div'); slip.className = 'p34-ending-marker'; slip.textContent = text;
+    Object.assign(slip.style, { position: 'fixed', zIndex: '2147483001', left: '50%', bottom: '56px', transform: 'translateX(-50%) rotate(-1deg)',
+      width: 'max-content', maxWidth: 'calc(100vw - 32px)', padding: '8px 18px', pointerEvents: 'none', color: '#37293d', background: '#fffdf5',
+      borderTop: '3px solid #9be8d4', borderRadius: '2px', boxShadow: '1px 5px 14px #1b123140', font: '15px/1.5 Georgia, "Songti SC", "Noto Serif CJK SC", SimSun, serif' });
+    document.body.append(slip);
+    const away = { transform: 'translate(-50%, 180%) rotate(-5deg)' };
+    if (!reduced) slip.animate([away, {}], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
+    setTimeout(() => {
+      if (reduced) return slip.remove();
+      slip.animate([{}, away], { duration: 320, easing: 'ease-in', fill: 'forwards' }).finished.then(() => slip.remove());
+    }, 4200);
   }
   function unlockStill() {
     if (memory.flags & FLAG.still) return void speak(SAY.still.again);

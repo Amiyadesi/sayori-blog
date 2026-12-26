@@ -73,7 +73,9 @@
 .p34-shake, .p34-page-hit, .p34-wake-hop { animation: p34-shake .18s; }
 #p34-desk .p34-smashed { opacity: .15; transform: rotate(8deg) translateY(20px); }
 #p34-desk .p34-folding { transform: scale(.05); opacity: 0; transition: transform .5s, opacity .5s; }
-.p34-ending-marker { position: fixed; right: 24px; bottom: 24px; z-index: 2147483001; pointer-events: none; color: #111; background: #fff; }
+#p34-desk.p34-leaving .p34-taskbar { transform: translateY(110%); transition: transform .4s ease-in; }
+#p34-desk.p34-leaving .p34-wallpaper { opacity: 0; transition: opacity .5s; }
+html:has(#p34-desk.p34-leaving) .p34-locked::before, html:has(#p34-desk.p34-leaving) .p34-locked::after { opacity: 0; transition: opacity .3s; }
 .p34-title-letter { display: inline-block; animation: p34-shake .3s; }
 #p34-desk .p34-wallpaper { position: fixed; inset: 0; z-index: 1; pointer-events: auto; touch-action: none; background-image: linear-gradient(#1111 1px, transparent 1px), linear-gradient(90deg, #1111 1px, transparent 1px); background-size: 16px 16px; }
 #p34-desk .p34-wallpaper[hidden], #p34-desk .p34-taskbar[hidden] { display: none; }

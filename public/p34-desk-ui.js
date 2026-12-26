@@ -104,6 +104,7 @@ export function createUI({ root, life, site, reduced, replyLabels, onGlyph, onCl
       const button = document.createElement('button'); button.type = 'button'; button.textContent = item.text;
       life.listen(button, 'click', () => onChip(item.id, button)); chips.append(button);
     }
+    if (items.length) scroll();
   }
   function setReply(tokens, onSubmit, onFailure, template = '') {
     reply.replaceChildren();
@@ -168,6 +169,7 @@ export function createUI({ root, life, site, reduced, replyLabels, onGlyph, onCl
       life.listen(button, 'pointercancel', () => { ghost?.remove(); ghost = null; start = null; });
       life.listen(button, 'click', () => { if (!dragged) place(token); dragged = false; });
     }
+    scroll();
   }
   async function say(lines, afterLine = () => {}) {
     for (const entry of Array.isArray(lines) ? lines : [lines]) {
