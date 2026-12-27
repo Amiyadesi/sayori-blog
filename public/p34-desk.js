@@ -1,16 +1,18 @@
-import { SAY, CHIPS, CARDS, FILES, SYSTEM, ENDINGS } from './p34-desk-script.js?v=20261227-amber';
-import { readMemory, recordEnding, writeMemory, FLAG, ENDING_BITS } from './p34-desk-memory.js?v=20261227-amber';
-import { createUI } from './p34-desk-ui.js?v=20261227-amber';
-import { createShell } from './p34-desk-shell.js?v=20261227-amber';
-import { createBreakout } from './p34-desk-breakout.js?v=20261227-amber';
-import { createPeel, createBackstage, hostPage, visibleCorner } from './p34-desk-backstage.js?v=20261227-amber';
-import { createEnough } from './p34-desk-enough.js?v=20261227-amber';
-import { createDoor, createLamp } from './p34-desk-door.js?v=20261227-amber';
-import { createLetter } from './p34-desk-letter.js?v=20261227-amber';
-import { createHer } from './p34-desk-her.js?v=20261227-amber';
-import { createGlass, createUnderside } from './p34-desk-depth.js?v=20261227-amber';
-import { runCommand } from './p34-desk-tty.js?v=20261227-amber';
-import { createFx } from './p34-desk-fx.js?v=20261227-amber';
+import { SAY, CHIPS, CARDS, FILES, SYSTEM, ENDINGS, KEEPSAKES } from './p34-desk-script.js?v=20261227-lift';
+import { readMemory, recordEnding, writeMemory, FLAG, ENDING_BITS } from './p34-desk-memory.js?v=20261227-lift';
+import { createUI } from './p34-desk-ui.js?v=20261227-lift';
+import { createShell } from './p34-desk-shell.js?v=20261227-lift';
+import { createBreakout } from './p34-desk-breakout.js?v=20261227-lift';
+import { createPeel, createBackstage, hostPage, visibleCorner } from './p34-desk-backstage.js?v=20261227-lift';
+import { createEnough } from './p34-desk-enough.js?v=20261227-lift';
+import { createDoor, createLamp } from './p34-desk-door.js?v=20261227-lift';
+import { createLetter } from './p34-desk-letter.js?v=20261227-lift';
+import { createShelf, ownedKeepsakes, KEEP_IDS, V18_AT } from './p34-desk-keep.js?v=20261227-lift';
+import { createV18, readLevel } from './p34-desk-v18.js?v=20261227-lift';
+import { createHer } from './p34-desk-her.js?v=20261227-lift';
+import { createGlass, createUnderside } from './p34-desk-depth.js?v=20261227-lift';
+import { runCommand } from './p34-desk-tty.js?v=20261227-lift';
+import { createFx } from './p34-desk-fx.js?v=20261227-lift';
 
 let styleLink, styleLoad, styleWaiters = 0;
 
@@ -21,6 +23,22 @@ export function cardsFor(flags) {
   return [...CARDS.filter(card => card.flag && flags[card.flag]).slice(0, 7), CARDS.find(card => card.id === 'redPen')];
 }
 
+// Everything a part of the desk listens to or waits for ends with it.
+function createLife(parentAlive) {
+  const controller = new AbortController(), timers = new Set(), frames = new Set(), cleaners = [];
+  let on = true;
+  const life = {
+    signal: controller.signal, alive: () => on && parentAlive(),
+    listen(target, type, fn, options = {}) { target.addEventListener(type, fn, { ...options, signal: controller.signal }); },
+    timeout(fn, ms) { const id = setTimeout(() => { timers.delete(id); if (life.alive()) fn(); }, ms); timers.add(id); return id; },
+    wait(ms) { return new Promise(resolve => life.timeout(resolve, ms)); },
+    raf(fn) { const id = requestAnimationFrame(time => { frames.delete(id); if (life.alive()) fn(time); }); frames.add(id); },
+    onCleanup(fn) { cleaners.push(fn); },
+    end() { if (!on) return; on = false; controller.abort(); timers.forEach(clearTimeout); frames.forEach(cancelAnimationFrame); cleaners.forEach(fn => fn()); },
+  };
+  return life;
+}
+
 export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) {
   if (typeof location === 'undefined' || new URLSearchParams(location.search).get('paper') !== '0617') return () => {};
   if (!isCurrent()) return () => {};
@@ -29,7 +47,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   if (!styleLoad) {
     styleLink = document.querySelector('link[data-p34-desk-style]') || document.createElement('link');
     if (!styleLink.isConnected) {
-      styleLink.rel = 'stylesheet'; styleLink.href = '/p34-desk.css?v=20261227-amber'; styleLink.dataset.p34DeskStyle = '';
+      styleLink.rel = 'stylesheet'; styleLink.href = '/p34-desk.css?v=20261227-lift'; styleLink.dataset.p34DeskStyle = '';
       styleLoad = new Promise((resolve, reject) => {
         styleLink.onload = resolve; styleLink.onerror = () => reject(new Error('Desk stylesheet failed')); document.head.append(styleLink);
       });
@@ -50,32 +68,36 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   if (document.querySelector('#p34-desk')) return () => {};
   document.documentElement.dataset.p34 = 'desk';
   const root = document.createElement('div'); root.id = 'p34-desk'; document.body.append(root);
-  const controller = new AbortController(), timers = new Set(), frames = new Set(), cleaners = [];
   let alive = true;
-  const life = {
-    signal: controller.signal, alive: () => alive,
-    listen(target, type, fn, options = {}) { target.addEventListener(type, fn, { ...options, signal: controller.signal }); },
-    timeout(fn, ms) { const id = setTimeout(() => { timers.delete(id); if (alive) fn(); }, ms); timers.add(id); return id; },
-    wait(ms) { return new Promise(resolve => life.timeout(resolve, ms)); },
-    raf(fn) { const id = requestAnimationFrame(time => { frames.delete(id); if (alive) fn(time); }); frames.add(id); },
-    onCleanup(fn) { cleaners.push(fn); },
-  };
+  const life = createLife(() => alive), routes = new Set();
+  // One visit can play every route. Each gets its own life, so nothing of it is left on the desk.
+  let act = life;
+  function endRoute() { routes.forEach(route => route.end()); routes.clear(); act = life; }
+  function begin(keep = false) { if (!keep) endRoute(); act = createLife(life.alive); routes.add(act); return act; }
+  life.onCleanup(endRoute);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fx = createFx(life, root, reduced);
-  let memory = readMemory(document.cookie).memory, runBits = 0, phase = 'wake', route = '', game, folder, lock, tty, runner, views, changeLog, curl, peel, backstage, enough, door, lamp, depth, letter;
+  let memory = readMemory(document.cookie).memory, runBits = 0, phase = 'wake', route = '', game, folder, lock, tty, runner, views, changeLog, curl, peel, backstage, enough, door, lamp, depth, letter, v18;
   let closeCount = 0, begCount = 0, caught = false, accepted = false, talkStage = '', pendingAmber = false, unfreezeAsked = 0, polish = 0, cardsSent = 0, shutdownPending = false, curlPeeked = false;
   let gameFlags = {}, gameEvents = new Set(), progress = 0, smashed = 0, lost = 0, waitVersion = 0, cwd = '~', queue = Promise.resolve(), currentChips = [], shutdownChips = [];
+  const setRoute = value => { route = value; root.classList.toggle('p34-in-route', !['', 'door'].includes(value)); };
   const poolTimes = new Map();
-  const grudge = !!memory.grudge, hostChanges = [];
+  let grudge = !!memory.grudge, settled = 0, doorTimer = 0;
+  const hostChanges = [];
+  const owned = () => ownedKeepsakes(memory.endings), has = key => !!(memory.endings & ENDING_BITS[key]);
+  // Whoever has been past the lock before finds the folder open. After a quarrel she locks it again.
+  const returning = !grudge && (owned().length > 0 || has('release') || !!(memory.flags & (FLAG.unscrewed | FLAG.waited | FLAG.killedLock)));
   const remember = (el, className) => { if (el && !el.classList.contains(className)) { el.classList.add(className); hostChanges.push(() => el.classList.remove(className)); } };
   function cleanup() {
     if (!alive) return;
-    alive = false; controller.abort(); timers.forEach(clearTimeout); frames.forEach(cancelAnimationFrame); cleaners.forEach(fn => fn());
+    alive = false; life.end();
     hostChanges.reverse().forEach(fn => fn()); root.remove(); style.remove(); if (styleLink === style) styleLink = styleLoad = null; delete document.documentElement.dataset.p34;
     if (window.__p34Desk === debug) delete window.__p34Desk;
   }
+  let waiting = 0;
   function speak(lines, callback) {
-    queue = queue.then(() => life.alive() ? ui.say(lines, callback) : undefined);
+    waiting++;
+    queue = queue.then(() => life.alive() ? ui.say(lines, callback) : undefined).then(() => { if (!--waiting) ui.calm(); });
     return queue;
   }
   const poolLast = new WeakMap();
@@ -93,7 +115,10 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   function setFlag(id) { runBits |= FLAG[id] || 0; }
   const ui = createUI({ root, life, site, reduced, replyLabels: SYSTEM.reply, onGlyph, onClose, onChip,
     onDiscovery: id => shell.discover(id), onHintFailure: id => shell.hints.fail(id),
-    onWindowClose: id => { if (id === 'p34-folder') { shell.discover('closeFolder'); void speak(SAY.folder.closed); } },
+    onWindowClose: id => {
+      if (id === 'p34-folder') { shell.discover('closeFolder'); void speak(SAY.folder.closed); }
+      if (id === 'p34-v18' && phase === 'v18') backToHub();
+    },
   });
   ui.chat.hidden = true;
   const shell = createShell({ root, life, site, reduced, ui, fx, getMemory: () => memory, setMemory: value => { memory = value; }, speak, pool,
@@ -102,6 +127,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   });
   life.listen(window, 'keydown', event => { if (event.key === '`' && (!event.target.matches('input, textarea') || tty?.contains(event.target))) { event.preventDefault(); toggleTTY(); } });
   const her = createHer({ chat: root.querySelector('#p34-chat'), life, reduced, speak, pool });
+  const shelf = createShelf({ root, life, reduced, ui, shell, fx, speak, pool, getOwned: owned, onUse: useItem });
   function showChips(items) { currentChips = items; ui.setChips(items); }
   function pull() {
     if (phase !== 'wake') return;
@@ -144,18 +170,25 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
       if (++count === (grudge ? 1 : 2)) { bubble.textContent = '她撤回了一条消息'; bubble.classList.add('p34-retracted'); }
     }).then(openFolder);
   }
-  function openFolder() {
+  function openFolder(unlocked = false) {
     if (!alive || phase === 'ending') return;
     if (folder) { if (!folder.isConnected) root.append(folder); ui.focus(folder); return; }
-    shell.hints.clear('pull'); phase = 'screws'; shell.setGoal('screws', '0'); showChips(CHIPS.screws);
+    shell.hints.clear('pull'); phase = 'screws'; if (!unlocked) { shell.setGoal('screws', '0'); showChips(CHIPS.screws); }
     folder = ui.windowBox('p34-folder', '.drafts/'); her.appear(); life.timeout(() => her.mood('sulk'), 5000);
-    const content = folder.querySelector('.p34-content');
-    FILES.folder.forEach(name => {
+    fillFolder();
+    if (unlocked) return crossroads(false);
+    if (owned().length) shelf.show();
+    life.timeout(showLock, 400);
+  }
+  function fillFolder() {
+    const content = folder.querySelector('.p34-content'); content.replaceChildren();
+    [...FILES.folder, ...(owned().length >= V18_AT || has('release') ? [FILES.v18] : [])].forEach(name => {
       const button = document.createElement('button'); button.type = 'button'; button.className = 'p34-file'; button.textContent = name; content.append(button);
-      button.classList.toggle('p34-file-new', name === 'unsent.txt' && !(memory.endings & ENDING_BITS.letter));
+      button.classList.toggle('p34-file-new', name === 'unsent.txt' && !has('letter') || name === FILES.v18 && !has('release')); button.classList.toggle('p34-file-v18', name === FILES.v18 && !has('release'));
       life.listen(button, 'click', () => {
         if (lock) return;
-        if (name === 'brick.exe' && phase === 'crossroads') startRunner();
+        if (name === 'brick.exe') startRunner();
+        if (name === FILES.v18) startV18();
         if (name === 'unsent.txt') startLetter();
         if (name === 'tty.17') toggleTTY();
         if (name === 'update_17.log') { showChangelog(); void speak(SAY.folder.changelog); }
@@ -166,7 +199,6 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
         }
       });
     });
-    life.timeout(showLock, 400);
   }
   function showLock() {
     if (phase !== 'screws') return;
@@ -193,6 +225,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   }
   function dismissLock(lines) {
     if (!lock) return;
+    memory = { ...memory, flags: memory.flags | (runBits & (FLAG.unscrewed | FLAG.waited | FLAG.killedLock)) }; writeMemory(memory);
     const old = lock; lock = null; showChips([]); shell.hints.clear('screws'); waitVersion++;
     if (!reduced) { old.style.transition = 'transform .45s, opacity .45s'; old.style.transform = `translateY(${innerHeight}px) rotate(18deg)`; }
     life.timeout(() => old.remove(), reduced ? 0 : 450); fx.tone(80, .2, 'square'); void speak(lines).then(crossroads);
@@ -215,11 +248,13 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     const win = ui.windowBox('p34-old-versions', FILES.oldVersionsTitle, 'p34-document');
     for (const line of SAY.oldVersions) { const row = document.createElement('div'); row.textContent = line; win.querySelector('.p34-content').append(row); }
   }
-  function crossroads() {
+  function crossroads(first = true) {
     if (!alive || phase !== 'screws') return;
-    phase = 'crossroads'; shell.setGoal('crossroads'); scheduleDoor();
-    void speak(SAY.crossroads.intro).then(() => {
-      if (phase !== 'crossroads') return;
+    phase = 'crossroads'; shell.setGoal(first && !owned().length ? 'crossroads' : 'hub', String(owned().length)); shelf.show(); scheduleDoor();
+    const missing = KEEP_IDS.filter(id => !owned().includes(id)), next = missing[Math.floor(Math.random() * missing.length)];
+    if (!first && next) shell.hints.arm('hub', { glow: () => root.querySelectorAll(`.p34-keep-empty[data-keep="${next}"]`), line: SAY.hub.empty[next], t: [30000, 45000, Infinity] });
+    void speak(first ? SAY.crossroads.intro : []).then(() => {
+      if (phase !== 'crossroads' || curl) return;
       curl = document.createElement('button'); curl.type = 'button'; curl.className = 'p34-curl'; curl.setAttribute('aria-label', '掀开纸角'); root.append(curl);
       const rect = hostPage(site)?.getBoundingClientRect();
       if (rect && rect.width && rect.height && rect.right > 0 && rect.left < innerWidth && rect.bottom > 0 && rect.top < innerHeight - 42) {
@@ -248,10 +283,10 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     });
   }
   function startBackstage(target = 'backstage') {
-    if (!alive || phase !== 'crossroads') return;
-    leaveCrossroads(true); shell.hints.clearAll(); phase = 'backstage'; route = 'backstage'; setFlag('tore'); shell.setGoal('backstage'); showChips([]);
+    if (!alive || !['crossroads', 'door'].includes(phase)) return;
+    door?.stop(); door = null; leaveCrossroads(true); shell.hints.clearAll(); phase = 'backstage'; setRoute('backstage'); setFlag('tore'); shell.setGoal('backstage'); showChips([]);
     if (folder) folder.hidden = true;
-    backstage = createBackstage({ root, life, site, reduced, ui, shell, fx, speak, pool, grudge, showChips,
+    backstage = createBackstage({ root, life: begin(), site, reduced, ui, shell, fx, speak, pool, grudge, showChips,
       onRestore: () => { if (folder) folder.hidden = false; },
       onReveal: () => { peel?.stop(); peel = null; },
       onFinish: () => ending('forgiven'), onEnough: startEnough,
@@ -260,25 +295,24 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   }
   function startEnough() {
     if (!alive || phase === 'ending' || phase === 'exile') return;
-    phase = 'exile'; route = 'enough'; backstage?.stop(); backstage = null; door?.stop(); lamp?.retire(); depth?.stop(); leaveCrossroads(); shell.hints.clearAll(); showChips([]);
-    enough = createEnough({ root, life, site, reduced, fx, shell, pool, onEnd() {
+    phase = 'exile'; setRoute('enough'); backstage?.stop(); backstage = null; door?.stop(); lamp?.retire(); depth?.stop(); leaveCrossroads(); shell.hints.clearAll(); showChips([]);
+    enough = createEnough({ root, life: begin(true), site, reduced, fx, shell, pool, onEnd() {
       if (!alive || phase !== 'exile') return;
       phase = 'ending'; memory = recordEnding(memory, 'enough', bits()); writeMemory(memory); fold('enough', true);
     } });
   }
   function startDoor() {
     if (!alive || phase !== 'crossroads') return;
-    leaveCrossroads(); shell.hints.clearAll(); phase = 'door'; route = 'door'; shell.setGoal('door'); showChips([]);
-    door = createDoor({ root, life, shell, speak, pool, reduced,
-      onLamp: () => { void speak(SAY.door.approach).then(() => speak(SAY.door.open)).then(() => { if (phase === 'door') startLamp(); }); },
-      onGlass: () => startGlass(), onUnderside: () => startUnderside(),
+    // The door comes along; the folder and the corner stay open.
+    shell.hints.clearAll(); phase = 'door'; setRoute('door'); shell.setGoal('door'); showChips([]);
+    door = createDoor({ root, life: begin(), shell, speak, pool, reduced,
+      onLamp: held => { if (waiting) ui.hurry(); void speak(held ? [] : SAY.door.approach).then(() => speak(SAY.door.open)).then(() => { if (phase === 'door') startLamp(); }); },
+      onGlass: () => { if (phase === 'door') startGlass(); }, onUnderside: () => { if (phase === 'door') startUnderside(); },
     });
   }
   function scheduleDoor() {
-    life.timeout(() => {
-      if (phase !== 'crossroads') return;
-      startDoor();
-    }, 25000);
+    const turn = ++doorTimer;
+    life.timeout(() => { if (turn === doorTimer && phase === 'crossroads') startDoor(); }, has('lamp') && has('glass') && has('underside') ? 60000 : 25000);
   }
   function leaveCrossroads(keepPeel = false) {
     curl?.remove(); curl = null;
@@ -287,28 +321,43 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   }
   function startLamp() {
     if (!alive) return;
-    door?.stop(); door = null; leaveCrossroads(); shell.hints.clearAll(); phase = 'lamp'; route = 'lamp'; shell.setGoal('lamp'); showChips([]);
-    lamp = createLamp({ root, life, reduced, ui, shell, speak, grudge, showChips, setFlag, onFinish: () => ending('lamp'), onEnough: startEnough });
+    door?.stop(); door = null; leaveCrossroads(); shell.hints.clearAll(); phase = 'lamp'; setRoute('lamp'); shell.setGoal('lamp'); showChips([]);
+    lamp = createLamp({ root, life: begin(), reduced, ui, shell, speak, grudge, showChips, setFlag, onFinish: () => ending('lamp'), onEnough: startEnough });
   }
   function startGlass() {
     if (!alive) return;
-    door?.stop(); door = null; leaveCrossroads(); shell.hints.clearAll(); phase = 'glass'; route = 'glass'; shell.setGoal('glass'); showChips([]);
-    depth = createGlass({ root, life, reduced, fx, shell, speak, pool, onFinish: () => ending('glass') });
+    door?.stop(); door = null; leaveCrossroads(); shell.hints.clearAll(); phase = 'glass'; setRoute('glass'); shell.setGoal('glass'); showChips([]);
+    depth = createGlass({ root, life: begin(), reduced, fx, shell, speak, pool, onFinish: () => ending('glass') });
   }
   function startUnderside() {
     if (!alive) return;
-    door?.stop(); door = null; leaveCrossroads(); shell.hints.clearAll(); phase = 'underside'; route = 'underside'; shell.setGoal('underside'); showChips([]);
-    depth = createUnderside({ root, life, site, reduced, fx, shell, speak, pool, onFinish: () => ending('underside') });
+    door?.stop(); door = null; leaveCrossroads(); shell.hints.clearAll(); phase = 'underside'; setRoute('underside'); shell.setGoal('underside'); showChips([]);
+    depth = createUnderside({ root, life: begin(), site, reduced, fx, shell, speak, pool, onFinish: () => ending('underside') });
   }
   function startLetter() {
     if (!alive || !['crossroads', 'door'].includes(phase)) return;
-    door?.stop(); door = null; leaveCrossroads(); shell.hints.clearAll(); phase = 'letter'; route = 'letter'; showChips([]);
+    door?.stop(); door = null; leaveCrossroads(); shell.hints.clearAll(); phase = 'letter'; setRoute('letter'); showChips([]);
     if (folder) folder.hidden = true;
-    letter = createLetter({ root, life, reduced, ui, shell, fx, speak, pool, showChips, site, her, onFinish: () => ending('letter') });
+    letter = createLetter({ root, life: begin(), reduced, ui, shell, fx, speak, pool, showChips, site, her, onFinish: () => ending('letter') });
+  }
+  function startV18() {
+    if (!alive || !['crossroads', 'door'].includes(phase)) return;
+    door?.stop(); door = null; leaveCrossroads(); shell.hints.clearAll(); phase = 'v18'; setRoute('v18'); showChips([]);
+    if (folder) folder.hidden = true;
+    let raw = null; try { raw = localStorage.getItem('p34-v18'); } catch { /* Private browsing: build it again. */ }
+    v18 = createV18({ root, life: begin(), reduced, ui, shell, fx, speak, pool, showChips, site, her, owned: owned(), saved: has('release') ? readLevel(raw) : null,
+      onSave: level => {
+        try { localStorage.setItem('p34-v18', JSON.stringify(level)); } catch { /* Same: it lasts as long as this page. */ }
+        // It is out from this moment, whether or not they stay for the rest.
+        memory = { ...memory, endings: memory.endings | ENDING_BITS.release }; writeMemory(memory);
+      },
+      onFinish: () => ending('release'),
+    });
   }
   function startRunner() {
-    if (phase === 'runner' || phase === 'game') return;
-    leaveCrossroads(); phase = 'runner'; route = 'brick'; caught = false; shell.setGoal('runner'); showChips([]); void speak(SAY.runner.start);
+    if (!['crossroads', 'door'].includes(phase)) return;
+    door?.stop(); door = null; shell.hints.clearAll(); leaveCrossroads(); phase = 'runner'; setRoute('brick'); caught = false; shell.setGoal('runner'); showChips([]); void speak(SAY.runner.start);
+    const life = begin();
     runner = document.createElement('button'); runner.className = 'p34-runner'; runner.textContent = 'brick.exe'; root.append(runner);
     let x = innerWidth * .35, y = innerHeight * .36, moving = false, relaxed = false, lastMove = performance.now(), lastHop = 0, start = performance.now(), chase = 0, lastTick = 0, lastFailure = 0;
     let pointerX = innerWidth / 2, pointerY = innerHeight / 2, contactType = '';
@@ -352,16 +401,21 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   }
   function catchRunner() {
     if (caught) return;
-    caught = true; gameFlags.caughtRunner = true; shell.hints.clear('runner'); runner?.remove(); runner = null;
-    void speak(grudge ? SAY.runner.grudgeCaught : SAY.runner.caught).then(startGame);
+    caught = true; gameFlags.caughtRunner = true;
+    launch(grudge ? SAY.runner.grudgeCaught : SAY.runner.caught);
+  }
+  // From here on the desk belongs to brick.exe, even while she is still talking.
+  function launch(lines, before = () => {}) {
+    phase = 'launching'; door?.stop(); door = null; runner?.remove(); runner = null; endRoute(); leaveCrossroads(); shell.hints.clearAll(); showChips([]);
+    void speak(lines).then(() => { if (phase !== 'launching') return; before(); startGame(); });
   }
   function startGame() {
     if (!alive || phase === 'game') return;
     lock?.remove(); lock = null; shell.hints.clear('screws');
-    leaveCrossroads(); shell.hints.clear('runner'); phase = 'game'; route = 'brick'; shell.setGoal('game', '1'); root.classList.add('p34-playing'); showChips([]);
+    leaveCrossroads(); shell.hints.clear('runner'); phase = 'game'; setRoute('brick'); shell.setGoal('game', '1'); root.classList.add('p34-playing'); showChips([]);
     const win = ui.windowBox('p34-game', 'brick.exe'); win.querySelector('.p34-content').innerHTML = '<div class="p34-game-field" aria-label="打砖块游戏"></div>';
     win.querySelector('header button').remove();
-    game = createBreakout({ root, win, life, fx, reduced, emit: gameEvent, pencil: () => shell.count() >= 10 });
+    game = createBreakout({ root, win, life: begin(), fx, reduced, emit: gameEvent, pencil: () => shell.count() >= 10 });
     void speak(SAY.game.start);
   }
   function gameEvent(event, value) {
@@ -380,19 +434,19 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
               Object.assign(piece.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` }); root.append(piece); life.timeout(() => piece.remove(), 900);
             }
           }
-          life.timeout(() => { if (phase === 'game' && game.state().wave === 2 && !pendingAmber) amber(); }, 10000);
+          act.timeout(() => { if (phase === 'game' && game.state().wave === 2 && !pendingAmber) amber(); }, 10000);
         }
       }
       if (value >= 1 - 4 / 60 && !pendingAmber) amber();
       return;
     }
     if (event === 'waveClear') {
-      if (value === 1) { void speak([...SAY.game.w1Clear, ...SAY.game.w2Start]); life.timeout(() => { if (phase === 'game') { game.startWave(2); shell.setGoal('game', '2'); } }, 800); }
+      if (value === 1) { void speak([...SAY.game.w1Clear, ...SAY.game.w2Start]); act.timeout(() => { if (phase === 'game') { game.startWave(2); shell.setGoal('game', '2'); } }, 800); }
       else if (value === 2) { if (!pendingAmber) amber(); }
       else if (value === 3) {
         game.finish(); fx.tone(1046.5, .3, 'triangle'); const win = root.querySelector('#p34-game'); win.classList.add('p34-finished');
         if (!reduced) { const flash = document.createElement('div'); flash.className = 'p34-flash'; root.append(flash); life.timeout(() => flash.remove(), 150); }
-        life.timeout(() => { game.stop(); root.classList.remove('p34-playing'); win.remove(); startTalk(); }, 1000);
+        act.timeout(() => { if (phase !== 'game') return; game.stop(); root.classList.remove('p34-playing'); win.remove(); startTalk(); }, 1000);
       }
       return;
     }
@@ -459,7 +513,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
       }
       lastX = event.clientX;
     });
-    life.listen(window, 'resize', () => { if (pendingAmber && win.classList.contains('p34-sealed-stage')) carveAmber(win); });
+    act.listen(window, 'resize', () => { if (pendingAmber && win.classList.contains('p34-sealed-stage')) carveAmber(win); });
   }
   function polishAmber() {
     if (!pendingAmber || polish >= 3) return;
@@ -489,7 +543,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     for (const el of [root.querySelector('#p34-game'), root.querySelector('#p34-play'), root.querySelector('.p34-amber-veil')]) if (el) el.style.clipPath = '';
   }
   function thaw(viaTty) {
-    if (!pendingAmber) return;
+    if (!pendingAmber || phase !== 'amber') return;
     pendingAmber = false; phase = 'game'; shell.hints.clear('amber'); shell.freezeClock(false); shell.setGoal('game', '3'); showChips([]);
     if (viaTty) { setFlag('freedByTty'); gameFlags.freedByTty = true; } else gameFlags.cracks = true;
     uncarveAmber();
@@ -548,8 +602,9 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
       void speak(grudge ? SAY.promise.grudgeAfter : SAY.promise.after).then(pull); return;
     }
     ui.message(button.textContent, 'player');
-    if (shutdownPending) {
-      shutdownPending = false; showChips([]);
+    const leaving = shutdownPending; shutdownPending = false;
+    if (leaving && ['leave', 'stay'].includes(id)) {
+      showChips([]);
       if (id === 'leave') startTourist();
       else if (id === 'stay') void speak(SAY.tourist.stay).then(() => { if (phase !== 'ending') showChips(shutdownChips); });
       return;
@@ -557,7 +612,8 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     if (phase === 'backstage' && backstage?.choose(id)) return;
     if (phase === 'lamp' && lamp?.choose(id)) return;
     if (phase === 'letter' && letter?.choose(id)) return;
-    if (id === 'skip' && phase === 'pull') { showChips([]); void speak(SAY.skip).then(() => { openFolder(); startGame(); }); }
+    if (phase === 'v18' && v18?.choose(id)) return;
+    if (id === 'skip' && phase === 'pull') launch(SAY.skip, openFolder);
     else if (id === 'beg' && phase === 'pull') {
       void speak(SAY.pull.beg[Math.min(begCount++, 3)]);
       if (begCount === 4) { shell.discover('beg'); void queue.then(openFolder); }
@@ -598,9 +654,12 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   }
   function startTourist() {
     if (phase === 'ending') return;
-    phase = 'ending'; her.leave(); game?.stop(); backstage?.stop(); door?.stop(); lamp?.retire(); letter?.stop(); depth?.stop(); root.classList.remove('p34-playing'); root.querySelector('#p34-game')?.remove(); root.querySelector('.p34-amber-veil')?.remove();
+    phase = 'ending'; if (!settled) her.leave(); v18?.stop(); game?.stop(); backstage?.stop(); door?.stop(); lamp?.retire(); letter?.stop(); depth?.stop(); root.classList.remove('p34-playing'); root.querySelector('#p34-game')?.remove(); root.querySelector('.p34-amber-veil')?.remove();
     shell.hints.clearAll(); leaveCrossroads(); ui.setReply([]);
-    memory = recordEnding(memory, 'tourist', bits()); writeMemory(memory); showChips([]);
+    showChips([]);
+    // Going home after an ending is not walking out.
+    if (settled) return void speak(SAY.hub.bye).then(() => { her.leave(); fold('bye'); });
+    memory = recordEnding(memory, 'tourist', bits()); writeMemory(memory);
     void speak(SAY.tourist.close3).then(() => {
       ui.chat.remove(); const win = ui.windowBox('p34-404', SYSTEM.notFound.title); win.querySelector('header button').remove();
       const content = win.querySelector('.p34-content'); content.textContent = SYSTEM.notFound.text;
@@ -609,17 +668,18 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   }
   function ending(key) {
     if (phase === 'ending') return;
-    phase = 'ending'; showChips([]); ui.setReply([]); shell.hints.clearAll(); leaveCrossroads(); memory = recordEnding(memory, key, bits()); writeMemory(memory);
-    if (key === 'forgiven') { backstage?.stop(); return fold(key); }
-    if (key === 'lamp' || key === 'glass' || key === 'underside' || key === 'letter') return fold(key);
+    const first = !has(key);
+    phase = 'ending'; pendingAmber = shutdownPending = false; shutdownChips = []; showChips([]); ui.setReply([]); shell.hints.clearAll(); leaveCrossroads(); memory = recordEnding(memory, key, bits()); writeMemory(memory);
+    if (key === 'forgiven') backstage?.stop();
+    if (['forgiven', 'lamp', 'glass', 'underside', 'letter', 'release'].includes(key)) return void settle(key, first);
     if (key === 'sealed') return void speak(SAY.game.sealed).then(() => life.timeout(() => {
-      root.querySelector('.p34-amber-veil')?.classList.add('p34-amber-fade'); life.timeout(() => fold(key, true), reduced ? 0 : 500);
+      root.querySelector('.p34-amber-veil')?.classList.add('p34-amber-fade'); life.timeout(() => settle(key, first), reduced ? 0 : 500);
     }, 2500));
-    if (key === 'stubborn') return void speak(SAY.talk.dismiss).then(() => fold(key));
+    if (key === 'stubborn') return void speak(SAY.talk.dismiss).then(() => settle(key, first));
     if (key === 'seen') {
       void speak([...(grudge ? SAY.talk.grudgeHealed : []), ...SAY.talk.warm]).then(() => {
         if (views?.isConnected) { views.querySelector('header span').textContent = 'views_2.log'; const cell = views.querySelectorAll('tr')[1].lastChild; cell.textContent = '2'; cell.classList.add('p34-view-flip'); }
-        void speak(SAY.talk.chimes).then(() => { showChimes(); void speak(SAY.talk.warmAfter).then(() => life.timeout(() => fold(key), 2500)); });
+        void speak(SAY.talk.chimes).then(() => { showChimes(); void speak(SAY.talk.warmAfter).then(() => life.timeout(() => settle(key, first), 2500)); });
       }); return;
     }
     void queue.then(async () => {
@@ -636,6 +696,58 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
       }
       fold(key, true);
     });
+  }
+  // The route folds into something she leaves on the desk, and the desk stays open.
+  async function settle(key, first) {
+    if (!alive) return;
+    settled++; leaveSlip(slipText(key)); her.mood('soft');
+    const stay = new Set([ui.chat, folder, tty]), windows = [...root.querySelectorAll('.p34-window')].filter(win => !stay.has(win) && !win.hidden);
+    if (key === 'lamp') root.querySelector('#p34-lamp')?.classList.add('p34-lamp-dim');
+    if (KEEPSAKES[key]) await shelf.take(KEEPSAKES[key], windows);
+    if (!alive) return;
+    if (first && KEEPSAKES[key]) await speak(SAY.hub.got[KEEPSAKES[key]]);
+    if (alive) backToHub(first && !!KEEPSAKES[key] && owned().length === V18_AT);
+  }
+  function backToHub(unfinished = false) {
+    for (const part of [game, backstage, enough, door, lamp, depth, letter, v18]) part?.stop();
+    game = backstage = enough = door = lamp = depth = letter = v18 = null; runner?.remove(); runner = null; endRoute(); shelf.release();
+    for (const win of root.querySelectorAll('.p34-window')) if (win !== ui.chat && win !== folder && win !== tty) win.remove();
+    root.classList.remove('p34-playing', 'p34-polish-glow'); root.querySelector('.p34-amber-veil')?.remove(); shell.freezeClock(false); shell.hints.clearAll(); ui.setReply([]); showChips([]); leaveCrossroads();
+    document.querySelectorAll('.p34-page-hit').forEach(el => el.classList.remove('p34-page-hit'));
+    grudge = !!memory.grudge; runBits = 0; setRoute(''); talkStage = ''; gameFlags = {}; gameEvents = new Set();
+    progress = smashed = lost = polish = unfreezeAsked = cardsSent = closeCount = 0; pendingAmber = accepted = caught = curlPeeked = false;
+    folder.hidden = false; if (!folder.isConnected) root.append(folder); fillFolder(); ui.focus(folder); her.mood('sulk');
+    phase = 'screws'; void speak(unfinished ? SAY.hub.v18 : pool(SAY.hub.back)); crossroads(false);
+  }
+  const slipText = key => `— ${ENDINGS[key] ? `《${ENDINGS[key]}》` : SYSTEM.keep.bye} · 发现 ${shell.count()}/30${shell.count() === 30 ? ' · 找茬大王' : ''}`;
+
+  // Something from the shelf was put down at a point. The route gets it first, then whatever is lying there.
+  function useItem(item, x, y) {
+    if (phase === 'ending' || phase === 'exile') return false;
+    if (waiting) ui.hurry();
+    const name = item[0].toUpperCase() + item.slice(1);
+    const hit = (el, pad = 0) => { if (!el?.isConnected || el.hidden) return false; const r = el.getBoundingClientRect(); return r.width > 0 && x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad; };
+    const say = key => { if (!SAY.use[key]) return false; void speak(SAY.use[key]); return true; };
+    if (phase === 'v18' && v18?.use(item, x, y)) return true;
+    if (phase === 'runner' && hit(runner, 30) && say(`runner${name}`)) { catchRunner(); return true; }
+    if (lock && hit(lock)) {
+      if (item === 'bubble') { setFlag('unscrewed'); dismissLock(SAY.use.lockBubble); return true; }
+      if (item === 'glass') { lock.classList.add('p34-seen-through'); return say('lockGlass'); }
+    }
+    if (door?.use(item, x, y) && say(`door${name}`)) return true;
+    if (phase === 'game' && hit(root.querySelector('#p34-game')) && game?.use(item)) return say(`game${name}`);
+    const used = depth?.use?.(item, x, y) || letter?.use(item, x, y) || backstage?.use(item, x, y) || lamp?.use(item, x, y);
+    if (used) return say(used) || true;
+    if (hit(root.querySelector('.p34-her-peek'))) { her.touch(item); return say(`her${name}`); }
+    const bubble = [...root.querySelectorAll('.p34-bubble.p34-her:not(.p34-erased)')].find(el => hit(el));
+    if (bubble && item === 'eraser') { bubble.classList.add('p34-erased'); return say('bubbleEraser'); }
+    if (bubble && item === 'pencil') {
+      const at = bubble.textContent.search(/[不没别]/); if (at < 0) return false;
+      const text = bubble.textContent, cross = document.createElement('s'); cross.className = 'p34-crossed'; cross.textContent = text[at];
+      bubble.replaceChildren(text.slice(0, at), cross, text.slice(at + 1)); return say('bubblePencil');
+    }
+    if (item === 'lamp' && [...root.querySelectorAll('.p34-file')].some(el => el.textContent === 'do_not_open/' && hit(el)) && shell.count() < 20) return say('folderLamp');
+    return false;
   }
   function fold(key, instant = false) {
     if (!alive) return;
@@ -662,7 +774,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
         host.getBoundingClientRect();
         await Promise.allSettled(host.getAnimations().filter(animation => animation.transitionProperty === 'transform').map(animation => animation.finished));
       }
-      leaveSlip(`— 《${ENDINGS[key]}》 · 发现 ${shell.count()}/30${shell.count() === 30 ? ' · 找茬大王' : ''}`);
+      leaveSlip(slipText(key));
     }, instant || reduced ? 0 : 500 + lastDelay);
   }
   // The desk stylesheet is gone by now, so the slip carries its own look.
@@ -699,10 +811,11 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     if (action === 'complaints') { shell.complaintLog(); return true; }
     if (action === 'drafts' && phase === 'pull') { void speak(SAY.pull.backdoor).then(openFolder); return true; }
     if (action === 'letter' && folder && ['crossroads', 'door'].includes(phase)) { startLetter(); return true; }
+    if (action === 'v18' && folder && owned().length >= V18_AT && ['crossroads', 'door'].includes(phase)) { startV18(); return true; }
     if (action === 'locked' && folder && shell.count() < 20) { fx.shake(folder); void speak(pool(SAY.folder.locked)); return true; }
     if (action === 'drafts' && folder) { if (!folder.isConnected) root.append(folder); ui.focus(folder); return true; }
-    if (action === 'brick' && folder && !lock && ['crossroads', 'runner'].includes(phase)) {
-      runner?.remove(); void speak(SAY.runner.launched).then(startGame); return true;
+    if (action === 'brick' && folder && !lock && ['crossroads', 'door', 'runner'].includes(phase)) {
+      launch(SAY.runner.launched); return true;
     }
     return false;
   }
@@ -735,7 +848,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
       if (result.effect === 'meltAmber') thaw(true);
       if (result.effect === 'respawnBrick') game?.respawn();
       if (result.effect === 'killPopup' && depth?.dodge()?.killPopup(result.arg)) void speak(pool(SAY.tty.killPopup));
-      if (result.effect === 'launch') { runner?.remove(); void speak(SAY.runner.launched).then(startGame); }
+      if (result.effect === 'launch') launch(SAY.runner.launched);
       if (result.effect === 'still') unlockStill();
       if (result.effect === 'chimes') showChimes();
       if (result.effect === 'shake') { if (!reduced) fx.shake(root); root.querySelector('#p34-game')?._p34Shake?.(); }
@@ -749,9 +862,9 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   }
   const debug = { phase: () => phase, flags: () => ({ ...gameFlags, ...Object.fromEntries(Object.entries(FLAG).map(([name, bit]) => [name, !!(runBits & bit)])), bits: runBits }), state: () => ({ phase, route, goal: shell.goal, tip: shell.tip, found: shell.count(), memory: { ...memory } }), found: id => shell.discover(id), jump(target) {
     if (target === 'amber') { if (phase === 'game') amber(); return; }
-    if (['talk', 'game', 'screws', 'pull', 'runner', 'crossroads', 'backstage', 'ring', 'tap', 'door', 'lamp', 'glass', 'underside', 'enough', 'letter'].includes(target)) {
+    if (['talk', 'game', 'screws', 'pull', 'runner', 'crossroads', 'backstage', 'ring', 'tap', 'door', 'lamp', 'glass', 'underside', 'enough', 'letter', 'v18'].includes(target)) {
       game?.stop(); game = null; pendingAmber = false; shell.freezeClock(false); shell.hints.clearAll(); runner?.remove(); runner = null;
-      backstage?.stop(); backstage = null; enough?.stop(); enough = null; door?.stop(); door = null; lamp?.stop(); lamp = null; letter?.stop(); letter = null; depth?.stop(); depth = null; leaveCrossroads(); if (folder) folder.hidden = false;
+      backstage?.stop(); backstage = null; enough?.stop(); enough = null; door?.stop(); door = null; lamp?.stop(); lamp = null; letter?.stop(); letter = null; v18?.stop(); v18 = null; depth?.stop(); depth = null; endRoute(); leaveCrossroads(); if (folder) folder.hidden = false;
       root.classList.remove('p34-playing', 'p34-polish-glow'); root.querySelector('#p34-game')?.remove(); root.querySelector('.p34-amber-veil')?.remove(); ui.setReply([]); showChips([]);
     }
     if (target === 'talk') startTalk();
@@ -764,21 +877,22 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     else if (target === 'door') { phase = 'crossroads'; startDoor(); }
     else if (target === 'lamp') startLamp();
     else if (target === 'letter') { phase = 'crossroads'; startLetter(); }
+    else if (target === 'v18') { phase = 'crossroads'; startV18(); }
     else if (target === 'glass') startGlass();
     else if (target === 'underside') startUnderside();
     else if (target === 'enough') { phase = 'crossroads'; startEnough(); }
-  }, game: { state: () => game?.state(), clearWave: () => game?.clearWave() },
+  }, end: key => ending(key), v18: { state: () => v18?.state() }, shelf: { state: () => shelf.state() }, game: { state: () => game?.state(), clearWave: () => game?.clearWave() },
     backstage: { state: () => backstage?.state() }, door: { state: () => door?.state() }, lamp: { state: () => lamp?.state() }, letter: { state: () => letter?.state() }, her: { state: () => her.state() }, depth: { state: () => depth?.state() }, dodge: { state: () => (depth?.dodge() || enough?.dodge())?.state() }, enough: { state: () => enough?.state() } };
   if (new URLSearchParams(location.search).get('desk-debug') === '1') window.__p34Desk = debug;
   const date = document.querySelector(site === 'home' ? '.date-main' : 'time');
-  if (date) {
+  if (date && !returning) {
     const original = [...date.childNodes];
     life.timeout(() => { date.textContent = '--/--'; life.timeout(() => { date.textContent = '06/17'; life.timeout(() => date.replaceChildren(...original), 500); }, 300); }, 1200);
     hostChanges.push(() => date.replaceChildren(...original));
   }
   const title = document.querySelector(site === 'home' ? '.page-title .title-text' : 'h1');
   life.timeout(() => {
-    if (!title || reduced) return;
+    if (!title || reduced || returning) return;
     const original = [...title.childNodes], text = title.textContent;
     title.replaceChildren(...[...text].map((char, i) => {
       const span = document.createElement('span'); span.textContent = char; span.className = 'p34-title-letter'; span.style.animationDelay = `${i * 45}ms`; return span;
@@ -789,11 +903,12 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   life.timeout(() => {
     if (reduced) shell.takeover();
     else { root.classList.add('p34-scan'); life.timeout(() => { root.classList.remove('p34-scan'); shell.takeover(); }, 350); }
-  }, reduced ? 600 : 3000);
+  }, reduced ? 600 : returning ? 900 : 3000);
   life.timeout(() => {
     ui.chat.hidden = false;
+    if (returning) { openFolder(true); void speak(SAY.hub.open[memory.last] || pool(SAY.hub.back)); return; }
     const opening = grudge ? SAY.wake[memory.last === 'enough' ? 'enough' : 'retort'] : memory.runs ? SAY.wake[memory.last] || SAY.wake.first : SAY.wake.first;
     void speak(opening).then(() => { if (phase === 'wake') showChips(CHIPS.wake); });
-  }, reduced ? 650 : 3400);
+  }, reduced ? 650 : returning ? 1300 : 3400);
   return cleanup;
 }

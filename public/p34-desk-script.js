@@ -26,6 +26,12 @@ export const ENDINGS = {
   underside: '水下的背面',
   enough: '玩个够吧！',
   letter: '第一个玩家',
+  release: '第 18 版',
+};
+
+// 每个结局在桌上留下一样东西。键是结局，值是道具；其余结局（走掉、被赶走）什么也不留
+export const KEEPSAKES = {
+  seen: 'pencil', sealed: 'amber', stubborn: 'eraser', forgiven: 'ring', lamp: 'lamp', glass: 'glass', underside: 'bubble', letter: 'tape',
 };
 
 export const SAY = {
@@ -49,6 +55,7 @@ export const SAY = {
     underside: ['你上次从下面捞走的东西，还湿着吗', '下次别往页底跑了', '还有，别乱碰东西'],
     enough: [{ pause: 1200 }, '……', '你还敢来', '别以为我忘了', '别碰我的东西'],
     letter: [{ say: '第一个玩家来啦', edit: '哦，是你', after: 900 }, '信收好了吧', '先说好，别乱碰东西', '……你碰也行'], // 暂定
+    release: ['哎，你来了', '今天浏览量又动了一下', '先别问多少'], // 暂定
   },
 
   // 她抢走你点的选项，改成这句再发出去
@@ -259,6 +266,7 @@ export const SAY = {
       '挂好以后轻轻敲两下，然后等它自己停，别碰它',
     ],
     strutFirst: ['左边正了'],
+    strutAny: ['这根对了'],
     strutSecond: ['那根也对了'],
     strutsDone: ['页面不歪了', '……你还挺细心'],
     tilt: [['别掰了，整页都歪了'], ['你看外面，字都斜了']],
@@ -380,7 +388,7 @@ export const SAY = {
     take: { page: ['喂，整张纸就靠那条胶带'], note: ['图钉你也拿'], card: ['那张卡片要掉了'], chat: ['那是粘我的！'] },
     hintGuard: ['连我这个窗，都是拿胶带粘的'],
     kept: ['……还在', '半年了，还在'],
-    keptBy: { page: ['那张纸就先歪着吧'], note: ['便签掉了就掉了，反正是他写的'], card: ['卡片待会再说'], chat: ['我歪着就歪着，你别笑'] },
+    keptBy: { page: ['那张纸就先歪着吧'], note: ['便签掉了就掉了，反正是他写的'], card: ['卡片待会再说'], chat: ['我歪着就歪着，你别笑'], tape: ['这页一样东西都没掉，奇了'], bubble: ['泡了半年，一个角都没湿'] },
     open: ['……干的', '字都还在'],
     log: ['等等', '第 9 版的访客记录我留着', { pause: 700 }, '这七秒……', '怎么跟你刚才一模一样'],
     // 按录下的那段真的走了多远来选
@@ -392,6 +400,102 @@ export const SAY = {
     give: ['那这封，算寄到了', '本来就是给你的', '你自己看，我不念'],
     keep: ['嗯', '丢了我可不写第二封'],
     again: ['……知道了', '敲轻点'],
+  },
+
+  // 打完一个结局不赶人，回到桌面。整段暂定
+  hub: {
+    // 再来时的开场，键是上一局结局
+    open: {
+      seen: ['来了啊', '红笔别乱画，那是我唯一一支'],
+      sealed: ['琥珀你没磕着吧', '进来进来，文件夹没关'],
+      stubborn: ['又在改了', '你坐，别看屏幕'],
+      forgiven: ['铜圈还在原来那地方', '文件夹开着，自己翻'],
+      lamp: ['灯我没关', '……是忘了关'],
+      glass: ['门修好了，没锁', '你别踩着碎玻璃'],
+      underside: ['你头发怎么还是湿的', '东西都在老地方'],
+      letter: ['信你带了没', '没带也进来'],
+      release: ['你可算来了', '刚才又有个人，我没敢说话'],
+      tourist: ['上次你门都没关就走了', '文件夹还开着'],
+    },
+    // 第一次拿到
+    got: {
+      pencil: ['红笔你拿着', '哪儿不行你就画哪儿'],
+      amber: ['这块归你了', '里头冻着个字，我抠不出来'],
+      eraser: ['橡皮掉你那边了', '懒得捡，你留着吧'],
+      ring: ['圈先放你桌上', '我怕我又给挂反'],
+      lamp: ['灯你搬过来吧', '我这边够亮了'],
+      glass: ['碎了一块在你那', '边上磨过了，不扎手'],
+      bubble: ['它怎么跟着你上来了', '……养着吧'],
+      tape: ['就剩这一小卷了', '省着点用'],
+    },
+    back: [['还玩吗'], ['文件夹没关，你随便'], ['别的也看看呗，又不收钱']],
+    // 桌上还空着的位置，点一下她漏半句
+    empty: {
+      pencil: ['那儿放笔的', '得有人好好跟我说句话'],
+      amber: ['有一版好到我不敢动了', '后来就没后来了'],
+      eraser: ['我改东西的时候老找不着它'],
+      ring: ['右下角那个角，说了别掀'],
+      lamp: ['有扇门，得等它自己过来'],
+      glass: ['非要追的话，撞一下就知道了'],
+      bubble: ['页底？我没下去过'],
+      tape: ['那封信你还没看吧', '也别看'],
+    },
+    bye: ['走啦？', '桌上我不收拾，你下次接着翻'],
+    v18: ['……', '你看见了是吧', '那个还没做完，先别点'],
+  },
+
+  // 把桌上的东西拿去别的地方用
+  use: {
+    runnerAmber: ['你把它冻上了？！', '它最怕冷了'], runnerRing: ['一套就中啊你'], runnerBubble: ['它飘走了……', '哎，快抓住'], runnerTape: ['你拿胶带粘它的脚？'],
+    lockBubble: ['我的锁！', '它怎么自己飞了'], lockGlass: ['别照，后面没东西'],
+    doorAmber: ['……', '行，它跑不了了', '你这人玩不起'], doorRing: ['你还给它装了个把手'], doorTape: ['粘住了？', '那你倒是进啊'], doorLamp: ['它看见灯就不跑了', '早说啊'], doorGlass: ['咔嚓一声你听见没', '完了，它生气了'], doorBubble: ['门在往下沉', '喂，下面是页底'],
+    gameAmber: ['球停了？', '三秒，多了没有'], gameRing: ['你把球套走了'], gameTape: ['往地上贴胶带也算技术？'], gameEraser: ['那一排我摆了一下午！'], gamePencil: ['换红笔打？你行你上'], gameLamp: ['影子也能接球？'], gameGlass: ['那不是放大镜……', '好像真有用'], gameBubble: ['球都打哈欠了'],
+    popupAmber: ['都不动了', '六秒，快'], popupRing: ['一下套三个，你练过吧'], popupEraser: ['擦掉也行？'],
+    inkEraser: ['墨水都能擦，你那什么橡皮'], waterLamp: ['泡泡怎么都往你那游'],
+    sheetLamp: ['别拿灯照，有折印的'], sheetPencil: ['你别给我批改'],
+    dateAmber: ['日期也能冻啊', '那我那么多手忙脚乱算什么'], mailTape: ['你自己有胶带你不早说'], mailBubble: ['装泡泡里了？', '……还真是干的'],
+    strutTape: ['缠两圈就直了？', '我掰了半小时'], frameThing: ['这个也画进去啊', '行吧，随你'],
+    bubbleEraser: ['我刚打的字！'], bubblePencil: ['谁让你改我的话了', '……改得还挺对'], herGlass: ['别往下照', '下面还没画呢'], herLamp: ['晃眼睛'], herTape: ['我脸上够多了'], herPencil: ['不许在我脸上画'], herBubble: ['啊，破了'], herRing: ['头发上有一个了'], herEraser: ['你敢'], herAmber: ['凉的'],
+    folderLamp: ['照也没用，锁着呢', '……里面就几个旧版本，真的'],
+    // 没对上的时候
+    nothing: { pencil: ['画那儿干嘛'], amber: ['冻它没用'], eraser: ['擦不掉的'], ring: ['套空了'], lamp: ['照着呢，然后呢'], glass: ['看出什么了没'], bubble: ['飘走又飘回来了'], tape: ['粘不住，那儿有灰'] },
+  },
+
+  // ⑥ 第 18 版：她一直没做完，和你一起做。整段暂定
+  v18: {
+    open: ['第 18 版', '……打开就是个空窗口', '我坐这儿看了好几个月，不知道往里放什么'],
+    invite: ['要不你来摆', '这页上的东西随便拿，反正都是他的'],
+    place: [['这也能当砖？'], ['放那儿啊，行吧'], ['他看见该说我了'], ['哎这个好'], ['你怎么专挑大的拿'], ['嗯，再来一个']],
+    tool: {
+      pencil: ['红笔也放？', '那打中要扣分的'], amber: ['琥珀砖，球碰到会愣一下'], eraser: ['它放进去可是会跑的'], ring: ['圈能钻过去吧'],
+      lamp: ['给它留个灯，挺好'], glass: ['玻璃砖我看不见啊', '你故意的'], bubble: ['泡泡砖一碰就没了，亏'], tape: ['胶带粘球，你损不损'],
+    },
+    nudge: ['这个歪了，我挪一下下'],
+    full: ['放不下了', '再放我屏幕要炸了'],
+    few: ['就这几个？', '我闭着眼都能打完'],
+    ready: ['差不多了', '你别动，我来打'],
+    play: ['看着啊'],
+    lost: [['刚才没睡醒'], ['手滑，真的手滑'], ['这谁摆的啊，太阴了']],
+    saved: ['哎？', '你光标能挡球？', '……那你站左边'],
+    savedAgain: [['接得好'], ['谢了啊'], ['你别抢我的']],
+    edit: ['你挪吧，我喝口水'],
+    clear: ['没了？', '打完了？', { pause: 900 }, '我自己的游戏，我头一回打到最后'],
+    name: ['得有个名字吧', '我每次卡在这步，然后就去睡觉了'],
+    named: { came: ['嗯，是有人来过'], undone: ['叫这个，别人还以为是 bug'], stay: ['……你起的，不是我起的'], june: ['那天啊', '行'], whatever: ['随便叫就叫随便，你可真行'] },
+    ask: ['那就……发？', '我一般到这儿就点存草稿了'],
+    dodge: [['等下等下'], ['我还没准备好'], ['要不先存个草稿']],
+    waver: ['手有点抖', '你也按着，行不行'],
+    letgo: ['你别松啊'],
+    released: [{ pause: 900 }, '发了', '……真发了'],
+    views: ['浏览量 2', '一个我，一个你'],
+    third: [{ pause: 1600 }, '等等', '3？', '不是我点的，你点的？'],
+    end: ['真有人来了', '我去看看他玩到哪了', '你别走啊'],
+    stay: ['嗯', '那你帮我看着点桌子'],
+    look: ['走，小声点', '别吓着人家'],
+    // 发出去以后再点开
+    again: ['你来打你自己摆的，公平'],
+    visits: ['又多了几个', '我没天天看，真的'],
+    hint: ['你先拿个大点的东西放放看'],
   },
 
   // 她的脸。只在进了 .drafts/ 以后露面
@@ -538,6 +642,9 @@ export const CHIPS = {
   lampEnd: [{ id: 'again', text: '会的' }, { id: 'unsure', text: '不知道' }, { id: 'mockPlay', text: '也就是随便玩玩' }],
   letterAsk: [{ id: 'me', text: '是我' }, { id: 'maybe', text: '好像是' }, { id: 'wrong', text: '你认错人了' }],
   letterEnd: [{ id: 'keep', text: '我收好了' }, { id: 'again', text: '下次我敲门' }],
+  v18Ready: [{ id: 'v18Play', text: '你来打吧' }],
+  v18Lost: [{ id: 'v18Again', text: '再来一次' }, { id: 'v18Edit', text: '我挪一下' }],
+  v18End: [{ id: 'v18Stay', text: '我不走' }, { id: 'v18Look', text: '一起去看' }],
   shutdown: [{ id: 'leave', text: '嗯，走了' }, { id: 'stay', text: '不走了' }],
 };
 
@@ -573,6 +680,8 @@ export const FILES = {
     ['1', '2025-09-02', '1'],
   ],
   folder: ['brick.exe', 'update_17.log', 'views_1.log', 'tty.17', 'do_not_open/', 'unsent.txt'],
+  v18: 'v18.exe',
+  v18Names: [{ id: 'came', text: '有人来过' }, { id: 'undone', text: '没做完' }, { id: 'stay', text: '你先别走' }, { id: 'june', text: '六月十七' }, { id: 'whatever', text: '随便' }],
   // 窗口拉到每行 letterCols 个字时，第一列会连成一句。改字以后要保证这一点（测试会检查）
   letter: '给不知道是谁的你，六月十七那天，整个月就只多了一个数，十秒都不到，其实是七秒，说谢谢怪肉麻的，反正名都没留，你下次多待两秒行吧',
   letterCols: 9,
@@ -620,6 +729,11 @@ export const SYSTEM = {
     letterPost: '把信送回 06/17',
     letterGuard: '让信留到今天',
     letterOpen: '收件人',
+    hub: '桌上 {n}/8',
+    v18Build: 'v18.exe — 砖 {n}',
+    v18Play: 'v18.exe — 她在打',
+    v18Publish: 'v18.exe — 还没发',
+    v18Out: 'v18.exe — 已发布',
   },
   // 第三级提示：只给半句，不写操作步骤。完整解法在 docs/project-34.md
   tips: {
@@ -641,6 +755,7 @@ export const SYSTEM = {
     letterRead: '竖着看呢',
     letterPost: '黄色那一段是六月十七',
     letterGuard: '这一页是拿什么固定的',
+    v18Build: '页面上的字都拿得动',
   },
   taskbar: {
     start: '开始',
@@ -657,6 +772,12 @@ export const SYSTEM = {
   },
   lamp: { title: '留一盏灯', template: '下次做一个关于 [　] 的游戏', frame: '未命名' },
   notes: { title: '纸条' },
+  keep: { pencil: '红笔', amber: '琥珀', eraser: '橡皮', ring: '铜圈', lamp: '台灯', glass: '玻璃片', bubble: '气泡', tape: '胶带', empty: '空位', held: '拿着{x}，回车用在选中的东西上，Esc 放回', bye: '桌面给你留着' },
+  v18: {
+    title: 'v18.exe — 未命名', titled: 'v18.exe — {x}', field: '空关卡，把页面上的东西拖进来', brick: '砖：{x}，方向键移动，Delete 拿掉', page: '{x}，拖进 v18.exe', her: '她', you: '你',
+    publish: '发布', draft: '存草稿', publishTitle: '发布 v18.exe', publishText: '发布以后，所有人都能看到。', template: '它叫 [　]',
+    viewsTitle: 'views_18.log', viewsHead: ['update', 'date', 'views'], score: '你 {a} · 她 {b}',
+  },
   popups: {
     titles: ['monitor.exe', '警告', 'cursor_tracking', 'access_denied', 'door.lock'],
     texts: ['检测到异常访问。', '请停止移动。', '光标位置已记录。', '这个区域不对外开放。', '正在关闭门。'],

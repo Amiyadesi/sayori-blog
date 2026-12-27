@@ -11,7 +11,7 @@ export function createBreakout({ root, win, life, fx, reduced, emit, pencil = ()
   let wave = 1, balls = [], bricks = [], particles = [], drops = [], energy = 0, combo = 0, paddleHits = 0;
   let paddle = { x: 0, vx: 0, target: 0, width: 84, nod: 0 }, last = 0, frozen = false, stopped = false;
   let eraser = false, eraserX = 23, eraserDir = 1, openWall = false, laser = 0, wide = 0, slow = 0, pierce = 0, polish = 0, hitstop = 0, trailClock = 0, finishing = false;
-  let waveTotal = 0, destroyed = 0, launchAt = 0, launched = false, shake = 0, lostAt = 0;
+  let waveTotal = 0, destroyed = 0, launchAt = 0, launched = false, shake = 0, lostAt = 0, still = 0, net = 0;
   let lastTap = 0, touchDrag = null, quarter = false, comboSent = false, readySent = false;
   const keys = new Set();
   const rect = () => { const { left, top } = field.getBoundingClientRect(); return { left, top, width: field.clientWidth, height: field.clientHeight }; };
@@ -37,6 +37,21 @@ export function createBreakout({ root, win, life, fx, reduced, emit, pencil = ()
     }
     waveTotal = bricks.length; paddle.x = paddle.target = r.width / 2; paddle.width = 84;
     resetBall(n === 3 ? 380 : 340);
+  }
+  function use(item) {
+    if (frozen || finishing || stopped) return false;
+    if (item === 'amber') still = 3;
+    if (item === 'ring') { resetBall(wave === 3 ? 380 : 340); launchAt = performance.now() + 3000; lostAt = 0; }
+    if (item === 'tape') net = 3;
+    if (item === 'pencil') pierce = 6;
+    if (item === 'lamp') wide = 12;
+    if (item === 'glass') { energy = 100; if (!readySent) { readySent = true; emit('laserReady'); } }
+    if (item === 'bubble') slow = 10;
+    if (item === 'eraser') {
+      const low = Math.max(...bricks.filter(brick => brick.hp > 0).map(brick => brick.y));
+      for (const brick of bricks.filter(brick => brick.hp > 0 && brick.y === low)) { if (frozen) break; brick.hp = 1; destroy(brick, brick.x + brick.w / 2, brick.y + 8); }
+    }
+    return true;
   }
   function launch() { for (const ball of balls) ball.attached = false; launched = true; }
   function useLaser() {
@@ -110,7 +125,8 @@ export function createBreakout({ root, win, life, fx, reduced, emit, pencil = ()
         if (eraserX <= 23) { eraserX = 23; eraserDir = 1; }
       }
       if (!launched && now >= launchAt) launch();
-      for (const ball of balls) {
+      still = Math.max(0, still - dt);
+      for (const ball of still > 0 ? [] : balls) {
         if (ball.attached) { ball.x = paddle.x; ball.y = r.height - 45; continue; }
         const multiplier = slow > 0 ? 0.7 : 1;
         ball.x += ball.vx * step * multiplier; ball.y += ball.vy * step * multiplier;
@@ -125,6 +141,7 @@ export function createBreakout({ root, win, life, fx, reduced, emit, pencil = ()
           ball.vx = clamp(Math.sin(angle) * ball.speed + paddle.vx * 0.15, -maxX, maxX); ball.vy = -Math.sqrt(ball.speed ** 2 - ball.vx ** 2);
           ball.y = r.height - 37; combo = 0; comboSent = false; paddle.nod = 0.14; paddleHits++; if (paddleHits >= 5) emit('flag', 'nod'); fx.tone(150, 0.06, 'triangle');
         }
+        if (net && ball.vy > 0 && ball.y >= r.height - 7) { ball.y = r.height - 8; ball.vy = -Math.abs(ball.vy); net--; fx.tone(210, .08, 'triangle'); }
         if (eraser && Math.abs(ball.y - r.height * 0.55) < 10 && Math.abs(ball.x - eraserX) < 29) ball.vy = -ball.vy;
         if (!pierce) ball.pierced = null;
         else if (ball.pierced) for (const brick of ball.pierced) {
@@ -185,6 +202,7 @@ export function createBreakout({ root, win, life, fx, reduced, emit, pencil = ()
       if (polish >= 1) { ctx.strokeStyle = '#ffb300'; ctx.lineWidth = 1; ctx.strokeRect(brick.x + .5, brick.y + .5, brick.w - 1, 15); }
       if (brick.hp < brick.max) { ctx.strokeStyle = '#111'; ctx.beginPath(); ctx.moveTo(brick.x + brick.w / 2, brick.y); ctx.lineTo(brick.x + brick.w / 2 - 3, brick.y + 8); ctx.lineTo(brick.x + brick.w / 2 + 2, brick.y + 16); ctx.stroke(); }
     }
+    if (net) { ctx.globalAlpha = .4 + net * .2; ctx.fillStyle = '#ffb300'; ctx.fillRect(0, r.height - 4, r.width, 4); ctx.globalAlpha = 1; }
     if (eraser) { ctx.fillStyle = '#ff7eaa'; ctx.fillRect(eraserX - 23, r.height * 0.55 - 7, 46, 14); }
     for (const drop of drops) { ctx.fillStyle = '#ffb300'; ctx.fillRect(drop.x - 10, drop.y - 6, 20, 12); ctx.fillStyle = '#111'; ctx.font = 'bold 9px monospace'; ctx.fillText(drop.type[0].toUpperCase(), drop.x - 3, drop.y + 3); }
     for (const p of particles) {
@@ -206,7 +224,7 @@ export function createBreakout({ root, win, life, fx, reduced, emit, pencil = ()
   }
   startWave(1); life.raf(frame);
   return {
-    startWave, shrink() { paddle.width = 50; }, eraser() { eraser = true; eraserX = 23; eraserDir = 1; }, wall() { openWall = true; win.classList.add('p34-wall-off'); },
+    use, startWave, shrink() { paddle.width = 50; }, eraser() { eraser = true; eraserX = 23; eraserDir = 1; }, wall() { openWall = true; win.classList.add('p34-wall-off'); },
     freeze() { frozen = true; }, polish(level) { polish = level; if (level) particles.forEach(p => { p.color = '#ffb300'; }); }, thaw() { polish = 0; win.classList.remove('p34-wall-off'); startWave(3); }, finish() { finishing = true; canvas.classList.add('p34-play-dim'); },
     respawn() { lostAt = 0; resetBall(wave === 3 ? 380 : 340); },
     stop() { stopped = true; canvas.remove(); },

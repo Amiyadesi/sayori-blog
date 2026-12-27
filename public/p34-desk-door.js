@@ -1,10 +1,11 @@
-import { SAY, CHIPS, FILES, SYSTEM } from './p34-desk-script.js?v=20261227-amber';
+import { SAY, CHIPS, FILES, SYSTEM } from './p34-desk-script.js?v=20261227-lift';
+import { keepIcon } from './p34-desk-keep.js?v=20261227-lift';
 
 export function createDoor({ root, life, shell, speak, pool, reduced, onLamp, onGlass, onUnderside }) {
   const door = document.createElement('button'); door.type = 'button'; door.className = 'p34-door'; door.setAttribute('aria-label', '门'); root.append(door);
   let active = true, x = innerWidth * .68, y = innerHeight * .25, pointer = { x: innerWidth / 2, y: innerHeight / 2 };
   let lastActivity = performance.now(), lastTick = 0, lastChase = -Infinity, chase = 0, warned = 0, scrollWarned = false, touchStart, slideY = 0, slideEdge = 0;
-  let wheels = [], swipes = [], presses = [];
+  let wheels = [], swipes = [], presses = [], pinned = false;
   const alive = () => active && life.alive();
   const maxX = () => Math.max(0, innerWidth - door.offsetWidth), maxY = () => Math.max(0, (root.querySelector('.p34-taskbar')?.getBoundingClientRect().top ?? innerHeight) - door.offsetHeight);
   function place() { x = Math.max(0, Math.min(maxX(), x)); y = Math.max(0, Math.min(maxY(), y)); door.style.left = `${x}px`; door.style.top = `${y}px`; }
@@ -41,6 +42,16 @@ export function createDoor({ root, life, shell, speak, pool, reduced, onLamp, on
       place();
     }
   }
+  // Frozen, taped or given a handle it stays, and can simply be opened. The other things send it where the chase would.
+  function use(item, px, py) {
+    if (!alive() || Math.hypot(Math.max(x - px, 0, px - x - 24), Math.max(y - py, 0, py - y - 112)) > 46) return false;
+    if (['amber', 'ring', 'tape'].includes(item)) { pinned = true; door.dataset.pinned = item; return true; }
+    if (item === 'lamp') { pinned = true; life.timeout(() => finish(() => onLamp(true)), 1400); return true; }
+    if (item === 'glass') { life.timeout(() => finish(onGlass), 1200); return true; }
+    if (item === 'bubble') { pinned = true; life.timeout(() => finish(onUnderside), 1200); return true; }
+    return false;
+  }
+  life.listen(door, 'click', () => { if (pinned && alive()) finish(() => onLamp(true)); });
   function addChase(value, now) {
     chase += value;
     if (now - lastChase >= 6000) { lastChase = now; void speak(pool(SAY.door.chase)); }
@@ -58,7 +69,7 @@ export function createDoor({ root, life, shell, speak, pool, reduced, onLamp, on
     lastActivity = performance.now(); pointer = { x: event.clientX, y: event.clientY };
     if (event.pointerType === 'touch') {
       touchStart = { x: event.clientX, y: event.clientY };
-      if (Math.hypot(x + 12 - pointer.x, y + 56 - pointer.y) < 170) { flee(140); addChase(1, lastActivity); }
+      if (!pinned && Math.hypot(x + 12 - pointer.x, y + 56 - pointer.y) < 170) { flee(140); addChase(1, lastActivity); }
     }
   });
   life.listen(window, 'pointerup', event => {
@@ -77,7 +88,7 @@ export function createDoor({ root, life, shell, speak, pool, reduced, onLamp, on
     if (['PageDown', ' '].includes(event.key)) {
       event.preventDefault();
       if (track(presses, 1, now, 2000) >= 4) finish(onUnderside);
-    } else if (event.key === 'Enter' && document.activeElement === door) {
+    } else if (event.key === 'Enter' && document.activeElement === door && !pinned) {
       event.preventDefault(); flee(140); addChase(1, now);
     }
   });
@@ -88,6 +99,7 @@ export function createDoor({ root, life, shell, speak, pool, reduced, onLamp, on
     const dt = lastTick ? Math.min(.05, (now - lastTick) / 1000) : 0; lastTick = now;
     const coarse = matchMedia('(pointer: coarse)').matches, target = coarse ? { x: innerWidth / 2, y: Math.min(innerHeight / 2, maxY()) } : pointer;
     const dx = target.x - (x + 12), dy = target.y - (y + 56), distance = Math.hypot(dx, dy) || 1;
+    if (pinned) { life.raf(tick); return; }
     if (now - lastActivity >= 4000) {
       slideY = 0; slideEdge = 0;
       if (distance <= 30) { finish(onLamp); return; }
@@ -98,7 +110,7 @@ export function createDoor({ root, life, shell, speak, pool, reduced, onLamp, on
     life.raf(tick);
   }
   life.onCleanup(stop); life.raf(tick);
-  return { stop, state: () => ({ x, y, chase, pointer: { ...pointer } }) };
+  return { stop, use, state: () => ({ x, y, chase, pinned, pointer: { ...pointer } }) };
 }
 
 const icons = {
@@ -205,7 +217,14 @@ export function createLamp({ root, life, reduced, ui, shell, speak, grudge, show
     }
     return false;
   }
+  function use(item, x, y) {
+    if (!alive() || !['frame', 'finishing', 'done', 'end'].includes(stage)) return '';
+    const r = frame.getBoundingClientRect(); if (x < r.left || x > r.right || y < r.top || y > r.bottom) return '';
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.classList.add('p34-frame-object');
+    g.setAttribute('transform', `translate(${Math.max(16, Math.min(244, (x - r.left) / r.width * 260)) - 16} ${Math.max(16, Math.min(144, (y - r.top) / r.height * 160)) - 16})`);
+    g.innerHTML = keepIcon(item).replace('<svg ', '<svg width="32" height="32" '); frame.append(g); return 'frameThing';
+  }
   life.onCleanup(stop);
   void speak(SAY.lamp.intro).then(() => { if (alive()) { stage = 'sit'; showChips(CHIPS.lampSit); } });
-  return { choose, retire, stop, state: () => ({ stage, placed }) };
+  return { choose, retire, stop, use, state: () => ({ stage, placed }) };
 }

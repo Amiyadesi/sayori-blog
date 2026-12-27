@@ -1,4 +1,4 @@
-import { ENDINGS } from './p34-desk-script.js?v=20261227-amber';
+import { ENDINGS } from './p34-desk-script.js?v=20261227-lift';
 
 export const COOKIE = 'p34_desk_v2';
 export const ENDING_BITS = Object.fromEntries(Object.keys(ENDINGS).map((key, index) => [key, 2 ** index]));
@@ -20,7 +20,7 @@ export function readMemory(cookieString) {
     const [runs, endings, flags, found, grudge] = [match[1], match[2], match[4], legacy ? 0 : match[5], legacy ? (match[3] === 'retort' ? 1 : 0) : match[6]].map(Number);
     const last = match[3];
     if (![runs, endings, flags, found, grudge].every(Number.isSafeInteger) ||
-        endings > (legacy ? 15 : 2047) || flags > (legacy ? 255 : 4095) || found > 2 ** 30 - 1 ||
+        endings > (legacy ? 15 : 4095) || flags > (legacy ? 255 : 4095) || found > 2 ** 30 - 1 ||
         (last && (!(last in ENDING_BITS) || (legacy && ENDING_BITS[last] > 8) || !(endings & ENDING_BITS[last])))) throw new Error('Invalid desk memory');
     return { memory: { v: 2, runs, endings, last, flags, found, grudge } };
   } catch (error) {
@@ -38,7 +38,7 @@ export function cookieDomain(hostname) {
 
 export function recordEnding(memory, key, runFlags) {
   if (!(key in ENDING_BITS)) throw new Error('Unknown ending');
-  const grudge = ['retort', 'enough'].includes(key) ? 1 : ['forgiven', 'seen', 'lamp', 'letter'].includes(key) ? 0 : memory.grudge;
+  const grudge = ['retort', 'enough'].includes(key) ? 1 : ['forgiven', 'seen', 'lamp', 'letter', 'release'].includes(key) ? 0 : memory.grudge;
   return { ...memory, runs: memory.runs + 1, endings: memory.endings | ENDING_BITS[key], last: key, flags: memory.flags | runFlags, grudge };
 }
 

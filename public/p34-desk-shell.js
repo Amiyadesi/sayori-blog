@@ -1,5 +1,5 @@
-import { SAY, DISCOVERIES, FILES, SYSTEM } from './p34-desk-script.js?v=20261227-amber';
-import { addFound, writeMemory } from './p34-desk-memory.js?v=20261227-amber';
+import { SAY, DISCOVERIES, FILES, SYSTEM } from './p34-desk-script.js?v=20261227-lift';
+import { addFound, writeMemory } from './p34-desk-memory.js?v=20261227-lift';
 
 export function hintTier(elapsedMs, failures, t = [20000, 45000, 80000], f = [3, 6, 9]) {
   let tier = 0;
@@ -16,7 +16,7 @@ export function parseRun(text) {
   if (value.replace(/[\s-]/g, '') === '3152') return 'chimes';
   // People type a path the way they know it: ~/.drafts, .drafts/, cd .drafts
   const name = value.replace(/^(?:cd|open|run|start)\s+/i, '').replace(/^(?:~\/|\.\/)/, '').replace(/^\.drafts\/(?=.)/, '').replace(/\/$/, '').toLowerCase();
-  const actions = { 'brick.exe': 'brick', 'tty.17': 'tty', '.drafts': 'drafts', drafts: 'drafts', 'unsent.txt': 'letter', do_not_open: 'locked', '投诉记录.log': 'complaints' };
+  const actions = { 'brick.exe': 'brick', 'tty.17': 'tty', '.drafts': 'drafts', drafts: 'drafts', 'unsent.txt': 'letter', 'v18.exe': 'v18', do_not_open: 'locked', '投诉记录.log': 'complaints' };
   return Object.hasOwn(actions, name) ? actions[name] : '';
 }
 

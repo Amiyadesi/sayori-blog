@@ -1,4 +1,4 @@
-import { SAY, CHIPS, SYSTEM } from './p34-desk-script.js?v=20261227-amber';
+import { SAY, CHIPS, SYSTEM } from './p34-desk-script.js?v=20261227-lift';
 
 export function strutAngle(x, y, pivotX, pivotY) {
   return Math.atan2(x - pivotX, pivotY - y) * 180 / Math.PI;
@@ -86,7 +86,7 @@ export function createBackstage({ root, life, site, reduced, ui, shell, fx, spea
     if (error <= 2.5) {
       angles[index] = targets[index]; fixed[index] = true; fx.tone(640, .06, 'square'); visualStruts();
       const n = fixed.filter(Boolean).length;
-      void speak(n === 1 ? SAY.backstage.strutFirst : n === 2 ? SAY.backstage.strutSecond : SAY.backstage.strutsDone);
+      void speak(n === 1 ? (index ? SAY.backstage.strutAny : SAY.backstage.strutFirst) : n === 2 ? SAY.backstage.strutSecond : SAY.backstage.strutsDone);
       if (n === 3) armRing();
     } else if (error > 8) shell.hints.fail('struts');
   }
@@ -260,6 +260,12 @@ export function createBackstage({ root, life, site, reduced, ui, shell, fx, spea
       if (target === 'tap') { placeAtHook(); ringRotation = 0; hang(); }
     }
   }
+  function use(item, x, y) {
+    if (!active() || item !== 'tape' || state !== 'struts') return '';
+    const index = struts.findIndex((strut, i) => { const r = strut.getBoundingClientRect(); return !fixed[i] && x > r.left - 24 && x < r.right + 24 && y > r.top - 24 && y < r.bottom + 24; });
+    if (index < 0) return '';
+    angles[index] = targets[index]; snapStrut(index); return 'strutTape';
+  }
   visualStruts(); placeRing(); void start();
-  return { choose, jump, stop, state: () => ({ state, angles: [...angles], fixed: [...fixed], ring: { x: ringX, y: ringY, rotation: ringRotation }, settling }) };
+  return { choose, jump, stop, use, state: () => ({ state, angles: [...angles], fixed: [...fixed], ring: { x: ringX, y: ringY, rotation: ringRotation }, settling }) };
 }

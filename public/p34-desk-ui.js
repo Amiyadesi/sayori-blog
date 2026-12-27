@@ -171,21 +171,27 @@ export function createUI({ root, life, site, reduced, replyLabels, onGlyph, onCl
     }
     scroll();
   }
+  // A click on the chat, or something the player does, lets her get to the point.
+  let rush = false, wake = () => {};
+  function hurry() { rush = true; wake(); }
+  function calm() { rush = false; }
+  function pause(ms) { return rush ? life.wait(Math.min(ms, 90)) : Promise.race([life.wait(ms), new Promise(resolve => { wake = resolve; })]); }
+  life.listen(body, 'click', event => { if (!event.target.closest('button, .p34-reply')) hurry(); });
   async function say(lines, afterLine = () => {}) {
     for (const entry of Array.isArray(lines) ? lines : [lines]) {
       if (!life.alive()) return;
-      if (entry?.pause) { await life.wait(entry.pause); continue; }
+      if (entry?.pause) { await pause(entry.pause); continue; }
       const text = typeof entry === 'string' ? entry : entry?.say || entry?.[site];
       if (!text) continue;
       title.textContent = '对方正在输入…';
-      await life.wait(Math.max(420, Math.min(1600, 260 + 42 * text.length)));
+      await pause(Math.max(420, Math.min(1600, 260 + 42 * text.length)));
       if (!life.alive()) return;
       title.textContent = '聊天';
       const bubble = message(text); afterLine(entry, bubble);
       if (entry?.retract) life.timeout(() => { bubble.textContent = '她撤回了一条消息'; bubble.classList.add('p34-retracted'); }, entry.retract);
       if (entry?.edit) life.timeout(() => { bubble.textContent = `${entry.edit}（已编辑）`; }, entry.after || 900);
-      await life.wait(280);
+      await pause(280);
     }
   }
-  return { windowBox, focus, chat, log, chips, reply, message, setChips, setReply, say };
+  return { windowBox, focus, chat, log, chips, reply, message, setChips, setReply, say, hurry, calm };
 }

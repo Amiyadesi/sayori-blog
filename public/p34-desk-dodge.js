@@ -1,4 +1,4 @@
-import { SYSTEM } from './p34-desk-script.js?v=20261227-amber';
+import { SYSTEM } from './p34-desk-script.js?v=20261227-lift';
 
 export function distanceToRect(x, y, rect) {
   return Math.hypot(Math.max(rect.left - x, 0, x - rect.right), Math.max(rect.top - y, 0, y - rect.bottom));
@@ -43,7 +43,7 @@ export function createDodge({ root, life, fx, reduced, mode, emit, exile = false
   const path = [], popups = [], keys = new Set();
   const ink = [];
   let bubble = null, collected = 0, nextInk = 1, slowUntil = 0;
-  let active = true, elapsed = 0, last = 0, lastHit = -Infinity, spawnAt = .5, pid = 2100, nextSweep = 4 + Math.random() * 2, sweep = null, overlap = 0, rewindUntil = 0, touch, touchPointer;
+  let active = true, elapsed = 0, last = 0, lastHit = -Infinity, spawnAt = .5, pid = 2100, nextSweep = 4 + Math.random() * 2, sweep = null, overlap = 0, rewindUntil = 0, touch, touchPointer, stillUntil = 0, pullUntil = 0;
   const speed = reduced ? .6 : 1;
   function resize() {
     const dpr = devicePixelRatio || 1;
@@ -168,12 +168,12 @@ export function createDodge({ root, life, fx, reduced, mode, emit, exile = false
       }
       arrow(shadow.x, shadow.y, '#8888');
     }
-    if (modes.has('popups') && elapsed >= spawnAt) {
+    if (modes.has('popups') && elapsed >= spawnAt && elapsed >= stillUntil) {
       if (popups.length < 14) spawn();
       spawnAt = elapsed + Math.max(.8, 1.3 - elapsed / 150);
     }
     for (const popup of [...popups]) {
-      if (!popup.drag) {
+      if (!popup.drag && elapsed >= stillUntil) {
         const tx = exile ? popup.targetX : avatar.x - 80, ty = exile ? popup.targetY : avatar.y - 45;
         const dx = tx - popup.x, dy = ty - popup.y, length = Math.max(1, Math.hypot(dx, dy));
         popup.x += dx / length * popup.speed * dt; popup.y += dy / length * popup.speed * dt;
@@ -200,6 +200,7 @@ export function createDodge({ root, life, fx, reduced, mode, emit, exile = false
       if (bubble) {
         bubble.x = Math.max(28, Math.min(innerWidth - 28, bubble.x + Math.cos(elapsed * .8) * 5 * dt));
         bubble.y = Math.max(28, Math.min(innerHeight - 65, bubble.y + Math.sin(elapsed * .7) * 5 * dt));
+        if (elapsed < pullUntil) { bubble.x += (avatar.x - bubble.x) * dt * 1.6; bubble.y += (avatar.y - bubble.y) * dt * 1.6; }
         ctx.beginPath(); ctx.arc(bubble.x, bubble.y, 22, 0, Math.PI * 2); ctx.fillStyle = '#d7ffff44'; ctx.fill(); ctx.strokeStyle = '#d8ffff'; ctx.lineWidth = 3; ctx.stroke();
         bubbleHint.hidden = false; bubbleHint.style.transform = `translate(${bubble.x - 25}px,${bubble.y - 25}px)`;
         if (Math.hypot(avatar.x - bubble.x, avatar.y - bubble.y) < 28) { bubble = null; emit('bubble', collected++); }
@@ -224,6 +225,14 @@ export function createDodge({ root, life, fx, reduced, mode, emit, exile = false
     stop,
     spawn(count = 1) { while (active && count-- > 0 && popups.length < 14) spawn(); },
     killPopup(id) { const popup = popups.find(item => item.pid === Number(id)); if (popup && !exile) { closePopup(popup); return true; } return false; },
+    still(seconds) { stillUntil = elapsed + seconds; },
+    pull(seconds) { pullUntil = elapsed + seconds; },
+    wipe() { ink.length = 0; slowUntil = 0; nextInk = elapsed + 9; },
+    closeNear(x, y, radius, max) {
+      if (exile) return 0;
+      const near = popups.map(popup => [popup, Math.hypot(popup.x + 80 - x, popup.y + 45 - y)]).filter(([, d]) => d < radius).sort((a, b) => a[1] - b[1]).slice(0, max);
+      near.forEach(([popup]) => closePopup(popup)); return near.length;
+    },
     hintElement: () => bubbleHint,
     state: () => ({ avatar: { ...avatar }, shadow: { ...shadow }, elapsed, hazards: sweep ? [{ ...sweep }] : [], popups: popups.map(popup => ({ pid: popup.pid, x: popup.x, y: popup.y })), bubbles: bubble ? [{ ...bubble }] : [], collected, ink: ink.map(blot => ({ ...blot })), slowed: elapsed < slowUntil }),
   };

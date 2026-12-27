@@ -1,4 +1,4 @@
-import { SAY, CHIPS, FILES, SYSTEM } from './p34-desk-script.js?v=20261227-amber';
+import { SAY, CHIPS, FILES, SYSTEM } from './p34-desk-script.js?v=20261227-lift';
 
 // 06/17 still counts for GRACE ms after the date is let go.
 const TAKE = 7000, GRACE = 250, WORDS = SYSTEM.letter;
@@ -157,9 +157,10 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
     }
 
     // Two pictures of the same page: `spot` is where the letter was left on 06/17, `free` where it lies while nobody has posted it.
-    let free = px(start.x, start.y), spot = null, held = false, ghostHeld = false, letGo = -GRACE, before = false, taking = null, playing = null, at = px(start.x, start.y), trail = [], seen = '', flips = 0, talked = {};
-    const then = () => held || ghostHeld, inTime = () => then() || performance.now() - letGo <= GRACE;
-    const moved = () => fasteners.filter(item => item.at === 'mail').map(item => item.id);
+    let free = px(start.x, start.y), spot = null, held = false, ghostHeld = false, letGo = -GRACE, before = false, taking = null, playing = null, at = px(start.x, start.y), trail = [], seen = '', flips = 0, talked = {}, iced = false, own = '';
+    const then = () => held || ghostHeld || iced, inTime = () => then() || performance.now() - letGo <= GRACE;
+    // Your own tape or bubble holds the letter without taking anything down.
+    const moved = () => [...(own ? [own] : []), ...fasteners.filter(item => item.at === 'mail').map(item => item.id)];
     const outcome = () => halfYearLater({ spot, moved: moved() });
     const once = (key, lines) => { if (talked[key]) return; talked[key] = true; void speak(lines); };
 
@@ -183,7 +184,7 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
         item.holds.classList.toggle('p34-loose', away && past); item.holds.classList.toggle('p34-fallen', away && !past);
         item.grip.hidden = stage === 'kept' && !away;
       }
-      day.setAttribute('aria-pressed', past); day.disabled = stage === 'kept';
+      day.setAttribute('aria-pressed', past); day.disabled = !solving(); day.classList.toggle('p34-day-iced', iced); mail.dataset.own = own;
       follow();
     }
     // The page moves when something is taken off it, and the handles move with it.
@@ -200,8 +201,10 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
     }
 
     // ---------- holding the date ----------
+    const solving = () => stage === 'post' || stage === 'guard';
+    function thawDate() { iced = false; changed(); }
     function hold(on) {
-      if (held === on || !alive()) return;
+      if (held === on || !alive() || (on && !solving())) return;
       held = on; if (on && ghostHeld) once('both', SAY.letter.both);
       changed();
       if (!on && !taking) offerRecorder();
@@ -215,7 +218,8 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
     }
     life.listen(day, 'pointerdown', event => { if (event.pointerType === 'mouse' && event.button !== 0) return; day.setPointerCapture(event.pointerId); hold(true); });
     life.listen(day, 'lostpointercapture', () => hold(false));
-    life.listen(day, 'keydown', event => { if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); if (!event.repeat) { const r = day.getBoundingClientRect(); at = px(r.left + r.width / 2, r.top + r.height / 2); hold(true); } } });
+    life.listen(day, 'click', () => { if (iced) thawDate(); });
+    life.listen(day, 'keydown', event => { if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); if (!event.repeat) { if (iced) return thawDate(); const r = day.getBoundingClientRect(); at = px(r.left + r.width / 2, r.top + r.height / 2); hold(true); } } });
     life.listen(day, 'keyup', event => { if (event.key === ' ' || event.key === 'Enter') hold(false); });
     life.listen(day, 'blur', () => hold(false));
     life.listen(day, 'contextmenu', event => event.preventDefault());
@@ -223,7 +227,7 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
 
     // Coming back to today shows what half a year did.
     function judge() {
-      if (!spot || stage === 'kept' || stage === 'done') return;
+      if (!spot || !solving()) return;
       const result = outcome(), key = `${result}:${moved().join()}`;
       render();
       if (result === 'kept') return kept();
@@ -232,7 +236,7 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
       void speak(SAY.letter[result]).then(() => { if (alive() && stage === 'post') { stage = 'guard'; goal('letterGuard', { glow: () => fasteners.filter(item => item.at === 'home').map(item => item.grip), line: SAY.letter.hintGuard }); } });
     }
     function kept() {
-      stage = 'kept'; playing = null; ghostHeld = false; ghost.hidden = true; monitor?.remove(); goal('letterOpen'); render();
+      stage = 'kept'; playing = null; ghostHeld = iced = false; ghost.hidden = true; monitor?.remove(); goal('letterOpen'); render();
       if (!samples.length) samples = trail.map(p => ({ ...p, t: p.t - trail[0].t }));
       [392, 523.25, 659.25].forEach((hz, i) => life.timeout(() => fx.tone(hz, .18, 'triangle'), i * 80));
       void speak(SAY.letter.kept).then(() => alive() && speak(SAY.letter.keptBy[moved()[0]])).then(() => { if (alive()) mail.classList.add('p34-hint-glow'); });
@@ -242,7 +246,7 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
     const ghost = document.createElement('div'); ghost.className = 'p34-ghost'; ghost.hidden = true; ghost.innerHTML = `${ARROW}<span></span>`; ghost.querySelector('span').textContent = WORDS.ghost; root.append(ghost); restores.push(() => ghost.remove());
     let monitor = null, record, loop;
     function offerRecorder() {
-      if (monitor?.isConnected || stage === 'kept' || !alive()) return;
+      if (monitor?.isConnected || !solving() || !alive()) return;
       monitor = ui.windowBox('p34-monitor', WORDS.monitor); monitor.querySelector('.p34-content').innerHTML = '<button type="button" class="p34-action p34-record"></button><div class="p34-loop" aria-hidden="true"><i></i></div>';
       record = monitor.querySelector('.p34-record'); loop = monitor.querySelector('.p34-loop'); record.textContent = playing ? WORDS.again : WORDS.record; showLoop(); place();
       life.listen(record, 'click', event => {
@@ -256,7 +260,7 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
     }
     // Anywhere but on the date, the letter or her.
     function place() {
-      const w = monitor.offsetWidth, h = monitor.offsetHeight, taken = [dateEl, mail, chat].map(el => el.getBoundingClientRect()), low = innerHeight - h - 60, right = innerWidth - w - 24;
+      const w = monitor.offsetWidth, h = monitor.offsetHeight, taken = [dateEl, mail, chat, root.querySelector('.p34-shelf')].map(el => el.getBoundingClientRect()), low = innerHeight - h - 60, right = innerWidth - w - 24;
       const spot = [[24, low], [innerWidth / 2 - w, low], [right, 24], [24, innerHeight / 2 - h], [12, chat.getBoundingClientRect().top - h - 14], [right, innerHeight / 2 - h]]
         .find(([x, y]) => x >= 0 && y >= 0 && taken.every(r => x > r.right + 12 || x + w < r.left - 12 || y > r.bottom + 12 || y + h < r.top - 12));
       if (spot) Object.assign(monitor.style, { left: `${spot[0]}px`, top: `${spot[1]}px`, bottom: 'auto' });
@@ -292,7 +296,7 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
     // Any finger can carry, so two hands on a touch screen need no recording.
     function carry(el, ready, drop) {
       let from = null, was = false;
-      life.listen(el, 'pointerdown', event => { if (from || event.pointerType === 'mouse' && event.button !== 0 || !ready()) return; from = { id: event.pointerId, x: event.clientX, y: event.clientY }; was = false; el.setPointerCapture(event.pointerId); });
+      life.listen(el, 'pointerdown', event => { if (from) return; was = false; if (event.pointerType === 'mouse' && event.button !== 0 || !ready()) return; from = { id: event.pointerId, x: event.clientX, y: event.clientY }; el.setPointerCapture(event.pointerId); });
       life.listen(el, 'pointermove', event => {
         if (from?.id !== event.pointerId) return;
         const x = event.clientX - from.x, y = event.clientY - from.y;
@@ -309,7 +313,7 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
     const inside = (r, x, y) => x > r.left && x < r.right && y > r.top && y < r.bottom;
 
     function putMail(x, y) {
-      if (stage === 'kept' || stage === 'done') return;
+      if (!solving()) return;
       const win = windowAt(x, y);
       if (win || y > innerHeight - 40) { fx.shake(mail); void speak(win === chat ? SAY.letter.onFace : SAY.letter.onWindow); return render(); }
       if (!inTime()) { if (!spot) { free = px(x, y); render(); void speak(pool(SAY.letter.today)); shell.hints.fail('letterPost'); } return; }
@@ -319,15 +323,16 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
       if (first) void speak(SAY.letter.posted);
       if (!then()) judge();
     }
-    carry(mail, () => stage !== 'done' && (!spot || inTime()), putMail);
+    carry(mail, () => solving() && (!spot || inTime()), putMail);
     life.listen(mail, 'click', () => {
       if (stage === 'kept') { stage = 'done'; mail.classList.remove('p34-hint-glow'); return void finish(); }
+      if (!solving()) return;
       if (spot && !then()) return void speak(SAY.letter.ruined);
       if (inTime()) { const r = mail.getBoundingClientRect(); putMail(r.left + r.width / 2, r.top + r.height / 2); }
     });
     life.listen(mail, 'keydown', event => {
       const step = { ArrowLeft: [-30, 0], ArrowRight: [30, 0], ArrowUp: [0, -30], ArrowDown: [0, 30] }[event.key];
-      if (!step || stage === 'kept' || spot && !then()) return;
+      if (!step || !solving() || spot && !then()) return;
       event.preventDefault(); const p = spot || free, x = Math.max(40, Math.min(innerWidth - 40, p.x * innerWidth + step[0])), y = Math.max(30, Math.min(innerHeight - 70, p.y * innerHeight + step[1]));
       if (spot) putMail(x, y); else { free = px(x, y); render(); }
     });
@@ -339,19 +344,28 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
         if (item.at === 'mail') once(`take-${item.id}`, SAY.letter.take[item.id]);
         if (!then()) judge();
       };
-      carry(item.grip, () => stage !== 'kept' && stage !== 'done', (x, y) => { const r = mail.getBoundingClientRect(); stick(inside({ left: r.left - 28, right: r.right + 28, top: r.top - 28, bottom: r.bottom + 28 }, x, y)); });
+      carry(item.grip, solving, (x, y) => { const r = mail.getBoundingClientRect(); stick(inside({ left: r.left - 28, right: r.right + 28, top: r.top - 28, bottom: r.bottom + 28 }, x, y)); });
       life.listen(item.grip, 'p34:lift', () => { item.el.classList.add(item.pseudo ? 'p34-taken-before' : 'p34-taken'); fx.tone(330, .05, 'square'); });
       life.listen(item.grip, 'lostpointercapture', () => render());
       life.listen(item.grip, 'click', event => { if (event.detail === 0) stick(item.at === 'home'); });
     }
 
-    life.listen(window, 'resize', render);
+    function use(item, x, y) {
+      if (!solving()) return '';
+      const over = (el, pad) => { const r = el.getBoundingClientRect(); return x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad; };
+      if (item === 'amber' && over(day, 14)) { iced = true; changed(); return 'dateAmber'; }
+      if (!['tape', 'bubble'].includes(item) || !spot || !over(mail, 24)) return '';
+      if (!inTime()) { void speak(SAY.letter.late); return 'none'; }
+      own = item; render(); if (!then()) judge();
+      return item === 'tape' ? 'mailTape' : 'mailBubble';
+    }
     let restored = false;
+    life.listen(window, 'resize', () => { if (!restored) render(); });
     const restore = () => { if (restored) return; restored = true; doc.removeAttribute('data-p34-then'); restores.reverse().forEach(run => run()); };
     life.onCleanup(restore);
     goal('letterPost', { glow: () => record?.isConnected && !playing ? [record] : playing ? [mail] : [day], line: SAY.letter.hintPost });
     render(); life.raf(tick);
-    return { restore, dateRect: () => dateEl.getBoundingClientRect(), state: () => ({ then: then(), held, ghostHeld, taking: !!taking, playing: !!playing, outcome: outcome(), moved: moved(), spot, fasteners: fasteners.map(item => item.id) }) };
+    return { restore, use, dateRect: () => dateEl.getBoundingClientRect(), state: () => ({ then: then(), held, ghostHeld, taking: !!taking, playing: !!playing, outcome: outcome(), moved: moved(), spot, fasteners: fasteners.map(item => item.id) }) };
   }
 
   // ---------- 4. The visitor in the log is the cursor from step 2 ----------
@@ -389,6 +403,12 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
     await life.wait(reduced ? 600 : 2600); if (!alive()) return;
     stage = 'end'; showChips(CHIPS.letterEnd);
   }
+  function use(item, x, y) {
+    const r = sheet.isConnected && sheet.getBoundingClientRect(), over = r && x > r.left && x < r.right && y > r.top && y < r.bottom;
+    if (stage === 'read' && over && item === 'lamp') { sheet.style.setProperty('--crease', FILES.letterCols); sheet.classList.add('p34-sheet-lit'); life.timeout(() => sheet.classList.remove('p34-sheet-lit'), 7000); return 'sheetLamp'; }
+    if (stage === 'read' && over && item === 'pencil') return 'sheetPencil';
+    return page?.use(item, x, y) || '';
+  }
   function choose(id) {
     if (stage === 'ask' && ['me', 'maybe', 'wrong'].includes(id)) { void give(id); return true; }
     if (stage === 'end' && ['keep', 'again'].includes(id)) {
@@ -404,5 +424,5 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
 
   goal('letterRead', { glow: () => [handle], line: SAY.letter.hintRead });
   her.mood('mad'); void speak(SAY.letter.start);
-  return { choose, stop, state: () => ({ stage, cols, ...page?.state() }) };
+  return { choose, stop, use, state: () => ({ stage, cols, ...page?.state() }) };
 }

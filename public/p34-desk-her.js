@@ -1,4 +1,4 @@
-import { SAY } from './p34-desk-script.js?v=20261227-amber';
+import { SAY } from './p34-desk-script.js?v=20261227-lift';
 
 const FACES = ['sulk', 'caught', 'soft', 'mad'];
 
@@ -33,5 +33,9 @@ export function createHer({ chat, life, reduced, speak, pool }) {
     event.stopPropagation(); near = true; duck();
     if (performance.now() - poked > 5000) { poked = performance.now(); void speak(pool(SAY.her.poke)); }
   });
-  return { appear, mood: setMood, leave: () => box.classList.add('p34-her-gone'), state: () => ({ shown, mood, down: box.classList.contains('p34-her-down') }) };
+  function touch(item) {
+    if (item !== 'glass' || !image) return;
+    image.classList.add('p34-her-lines'); life.timeout(() => image.classList.remove('p34-her-lines'), 2600);
+  }
+  return { appear, mood: setMood, touch, leave: () => box.classList.add('p34-her-gone'), state: () => ({ shown, mood, down: box.classList.contains('p34-her-down') }) };
 }

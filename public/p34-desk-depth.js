@@ -1,6 +1,6 @@
-import { SAY, SYSTEM } from './p34-desk-script.js?v=20261227-amber';
-import { createDodge } from './p34-desk-dodge.js?v=20261227-amber';
-import { hostPage } from './p34-desk-backstage.js?v=20261227-amber';
+import { SAY, SYSTEM } from './p34-desk-script.js?v=20261227-lift';
+import { createDodge } from './p34-desk-dodge.js?v=20261227-lift';
+import { hostPage } from './p34-desk-backstage.js?v=20261227-lift';
 
 export function createGlass({ root, life, reduced, fx, shell, speak, pool, onFinish }) {
   let active = true, stage = 'slam', dodge, closed = 0, caught = 0, nextLine = 12;
@@ -34,8 +34,15 @@ export function createGlass({ root, life, reduced, fx, shell, speak, pool, onFin
     }
     life.raf(tick);
   }
+  function use(item, x, y) {
+    if (stage !== 'fight') return '';
+    if (item === 'amber') { dodge.still(6); return 'popupAmber'; }
+    if (item === 'ring' && dodge.closeNear(x, y, 260, 3)) return 'popupRing';
+    if (item === 'eraser' && dodge.closeNear(x, y, 100, 1)) return 'popupEraser';
+    return '';
+  }
   life.onCleanup(stop); void start();
-  return { stop, dodge: () => dodge, state: () => ({ stage, closed, caught, dodge: dodge?.state() }) };
+  return { stop, use, dodge: () => dodge, state: () => ({ stage, closed, caught, dodge: dodge?.state() }) };
 }
 
 export function createUnderside({ root, life, site, reduced, fx, shell, speak, pool, onFinish }) {
@@ -78,6 +85,12 @@ export function createUnderside({ root, life, site, reduced, fx, shell, speak, p
     } });
     shell.hints.arm('underside', { glow: () => [dodge.hintElement()], line: SAY.underside.hint, tip: SYSTEM.tips.underside, f: [Infinity, Infinity, Infinity] });
   }
+  function use(item) {
+    if (stage !== 'swim' || finishing) return '';
+    if (item === 'eraser') { dodge.wipe(); return 'inkEraser'; }
+    if (item === 'lamp') { dodge.pull(14); return 'waterLamp'; }
+    return '';
+  }
   life.onCleanup(stop); void start();
-  return { stop, dodge: () => dodge, state: () => ({ stage, dodge: dodge?.state() }) };
+  return { stop, use, dodge: () => dodge, state: () => ({ stage, dodge: dodge?.state() }) };
 }

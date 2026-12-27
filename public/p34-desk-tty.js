@@ -1,4 +1,4 @@
-import { SAY, SYSTEM, FILES, DISCOVERIES, ENDINGS } from './p34-desk-script.js?v=20261227-amber';
+import { SAY, SYSTEM, FILES, DISCOVERIES, ENDINGS } from './p34-desk-script.js?v=20261227-lift';
 
 export function runCommand(line, ctx) {
   const words = line.trim().split(/\s+/);
@@ -63,6 +63,6 @@ export function runCommand(line, ctx) {
     return out(...(cmd === 'grep' ? lines.filter(text => text.includes(args[0] || '')) : lines));
   }
   if ((cmd === './brick.exe' || ((cmd === 'open' || cmd === 'run') && path === 'brick.exe')) &&
-      ctx.folderOpen && !ctx.lockPid && ['crossroads', 'runner'].includes(ctx.phase)) return effect('launch');
+      ctx.folderOpen && !ctx.lockPid && ['crossroads', 'door', 'runner'].includes(ctx.phase)) return effect('launch');
   return err(`${cmd}: ${SYSTEM.tty.notFound}`);
 }
