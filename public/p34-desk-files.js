@@ -1,4 +1,4 @@
-import { FILES, SAY, SYSTEM, ENDINGS } from './p34-desk-script.js?v=20261228-two';
+import { FILES, SAY, SYSTEM, ENDINGS } from './p34-desk-script.js?v=20261228-body';
 
 // What is in the folders. The icons, the terminal and the open windows all show this one list.
 export const ext = name => /\.([^./]+)$/.exec(name)?.[1].toLowerCase() || '';

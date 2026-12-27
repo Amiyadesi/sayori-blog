@@ -1,4 +1,4 @@
-import { FILES, SYSTEM } from './p34-desk-script.js?v=20261228-two';
+import { FILES, SYSTEM } from './p34-desk-script.js?v=20261228-body';
 
 // Everything on the desk by name, for the terminal and the keepsakes. A thing is whatever can be seen right now.
 const PIDS = { 'p34-chat': 1, 'p34-maint': 1702, 'p34-game': 1704 };
@@ -19,6 +19,7 @@ export function createWorld({ root, life, site, host, files, day, touch, her, sh
     const veil = root.querySelector('.p34-amber-veil'); if (veil) list.push(thing(veil, 'window', 'amber.lock', ['amber'], { pid: 1703 }));
     for (const el of root.querySelectorAll('.p34-dodge-popup')) { const id = Number(/pid (\d+)/.exec(el.textContent)?.[1]); list.push(thing(el, 'window', 'popup', [String(id)], { pid: id })); }
     const runner = root.querySelector('.p34-runner'); if (runner) list.push(thing(runner, 'mover', runner.textContent, ['runner'], { pid: 1704 }));
+    [...root.querySelectorAll('.p34-hand')].filter(el => !el.hidden).forEach((el, i) => list.push(thing(el, 'keepsake', i ? `hand-${i + 1}` : 'hand', [el.textContent, i ? '' : '手'])));
     const door = root.querySelector('.p34-door'); if (door) list.push(thing(door, 'mover', 'door', ['门']));
     const mail = root.querySelector('.p34-mail'); if (mail) list.push(thing(mail, 'page', 'letter', ['mail', '信']));
     if (host) list.push(thing(host, 'page', 'page.render', ['page', '页面', '主页'], { pid: 17 }));

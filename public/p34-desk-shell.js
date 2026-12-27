@@ -1,5 +1,5 @@
-import { SAY, DISCOVERIES, FILES, SYSTEM } from './p34-desk-script.js?v=20261228-two';
-import { addFound, writeMemory } from './p34-desk-memory.js?v=20261228-two';
+import { SAY, DISCOVERIES, FILES, SYSTEM } from './p34-desk-script.js?v=20261228-body';
+import { addFound, writeMemory } from './p34-desk-memory.js?v=20261228-body';
 
 export function hintTier(elapsedMs, failures, t = [20000, 45000, 80000], f = [3, 6, 9]) {
   let tier = 0;

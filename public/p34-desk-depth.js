@@ -1,6 +1,6 @@
-import { SAY, SYSTEM } from './p34-desk-script.js?v=20261228-two';
-import { createDodge } from './p34-desk-dodge.js?v=20261228-two';
-import { hostPage } from './p34-desk-backstage.js?v=20261228-two';
+import { SAY, SYSTEM } from './p34-desk-script.js?v=20261228-body';
+import { createDodge } from './p34-desk-dodge.js?v=20261228-body';
+import { hostPage } from './p34-desk-backstage.js?v=20261228-body';
 
 export function createGlass({ root, life, reduced, fx, shell, speak, pool, onFinish }) {
   let active = true, stage = 'slam', dodge, closed = 0, caught = 0, nextLine = 12;

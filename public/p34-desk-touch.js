@@ -1,4 +1,4 @@
-import { SYSTEM } from './p34-desk-script.js?v=20261228-two';
+import { SYSTEM } from './p34-desk-script.js?v=20261228-body';
 
 // What an eraser, a lamp or a roll of tape does to anything at all. None of these know what the thing is for.
 const HOLE = 30;

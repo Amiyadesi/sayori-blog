@@ -1,4 +1,4 @@
-export function createUI({ root, life, site, reduced, replyLabels, gripLabel, onGlyph, onClose, onChip, onDiscovery, onHintFailure, onWindowClose, onShake, onSized }) {
+export function createUI({ root, life, site, reduced, replyLabels, gripLabel, onGlyph, onClose, onChip, onDiscovery, onHintFailure, onWindowClose, onShake, onSized, onLost }) {
   let z = 10;
   function focus(box) { if (box?.isConnected) box.style.zIndex = String(++z); }
   const stuck = box => box.matches('.p34-taped, .p34-iced, .p34-floating');
@@ -206,7 +206,7 @@ export function createUI({ root, life, site, reduced, replyLabels, gripLabel, on
   function calm() { rush = false; }
   function pause(ms) { return rush ? life.wait(Math.min(ms, 90)) : Promise.race([life.wait(ms), new Promise(resolve => { wake = resolve; })]); }
   life.listen(body, 'click', event => { if (!event.target.closest('button, .p34-reply')) hurry(); });
-  function retract(bubble) { originals.set(bubble, bubble.textContent); bubble.textContent = '她撤回了一条消息'; bubble.classList.add('p34-retracted'); }
+  function retract(bubble) { originals.set(bubble, bubble.textContent); onLost(bubble, bubble.textContent); bubble.textContent = '她撤回了一条消息'; bubble.classList.add('p34-retracted'); }
   async function say(lines, afterLine = () => {}) {
     for (const entry of Array.isArray(lines) ? lines : [lines]) {
       if (!life.alive()) return;

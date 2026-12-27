@@ -1,5 +1,5 @@
-import { SAY, SYSTEM } from './p34-desk-script.js?v=20261228-two';
-import { tooMuch, nameClass } from './p34-desk-files.js?v=20261228-two';
+import { SAY, SYSTEM } from './p34-desk-script.js?v=20261228-body';
+import { tooMuch, nameClass } from './p34-desk-files.js?v=20261228-body';
 
 const TTY = SYSTEM.tty;
 const usage = {

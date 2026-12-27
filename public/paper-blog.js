@@ -1,2 +1,2 @@
-import { mountReadingWorld } from './p34-reading.js?v=20261228-two';
+import { mountReadingWorld } from './p34-reading.js?v=20261228-body';
 export function mountPaperBlog(isCurrent) { return mountReadingWorld(isCurrent); }

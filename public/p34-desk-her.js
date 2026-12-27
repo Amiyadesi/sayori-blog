@@ -1,7 +1,7 @@
-import { SAY } from './p34-desk-script.js?v=20261228-two';
+import { SAY } from './p34-desk-script.js?v=20261228-body';
 
 // She is the chat window. Two boxes in its title bar look at whatever happens, so whatever covers them blinds her.
-export function createHer({ chat, life, reduced, speak, pool, onDark, onLight }) {
+export function createHer({ chat, life, reduced, speak, pool, onDark, onLight, onShy }) {
   const eyes = document.createElement('span'); eyes.className = 'p34-her-eyes'; eyes.setAttribute('aria-hidden', 'true'); eyes.innerHTML = '<i><b></b></i><i><b></b></i>';
   chat.querySelector('.p34-titlebar').prepend(eyes); chat.dataset.mood = 'asleep';
   let shown = false, mood = 'caught', poked = -Infinity, pointer = null, target = null, targetUntil = 0, seeing = true, darkSince = 0, told = false, shy = 0;
@@ -34,7 +34,7 @@ export function createHer({ chat, life, reduced, speak, pool, onDark, onLight })
     pointer = { x: event.clientX, y: event.clientY };
     if (!shown || event.buttons) return;
     const r = eyes.getBoundingClientRect();
-    if (Math.hypot(pointer.x - r.left - r.width / 2, pointer.y - r.top - r.height / 2) < 30) { shy = performance.now() + 900; draw(); life.timeout(draw, 950); }
+    if (Math.hypot(pointer.x - r.left - r.width / 2, pointer.y - r.top - r.height / 2) < 30 && performance.now() > shy) { shy = performance.now() + 900; draw(); life.timeout(draw, 950); onShy(); }
   });
   life.listen(eyes, 'click', event => {
     if (!shown) return;

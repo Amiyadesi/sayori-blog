@@ -1,23 +1,24 @@
-import { SAY, CHIPS, CARDS, FILES, SYSTEM, ENDINGS, KEEPSAKES } from './p34-desk-script.js?v=20261228-two';
-import { readMemory, recordEnding, writeMemory, FLAG, ENDING_BITS } from './p34-desk-memory.js?v=20261228-two';
-import { createUI } from './p34-desk-ui.js?v=20261228-two';
-import { createShell } from './p34-desk-shell.js?v=20261228-two';
-import { createBreakout } from './p34-desk-breakout.js?v=20261228-two';
-import { createPeel, createBackstage, hostPage, visibleCorner } from './p34-desk-backstage.js?v=20261228-two';
-import { createEnough } from './p34-desk-enough.js?v=20261228-two';
-import { createDoor, createLamp } from './p34-desk-door.js?v=20261228-two';
-import { createLetter } from './p34-desk-letter.js?v=20261228-two';
-import { createShelf, ownedKeepsakes, KEEP_IDS, V18_AT } from './p34-desk-keep.js?v=20261228-two';
-import { createV18, readLevel } from './p34-desk-v18.js?v=20261228-two';
-import { brickRules, deskFiles, nameClass, saysNo, tooMuch } from './p34-desk-files.js?v=20261228-two';
-import { createIcons } from './p34-desk-icons.js?v=20261228-two';
-import { createTouch } from './p34-desk-touch.js?v=20261228-two';
-import { createDay } from './p34-desk-day.js?v=20261228-two';
-import { createWorld } from './p34-desk-world.js?v=20261228-two';
-import { createHer } from './p34-desk-her.js?v=20261228-two';
-import { createGlass, createUnderside } from './p34-desk-depth.js?v=20261228-two';
-import { createShell as createCommands, mountTerminal } from './p34-desk-tty.js?v=20261228-two';
-import { createFx } from './p34-desk-fx.js?v=20261228-two';
+import { SAY, CHIPS, CARDS, FILES, SYSTEM, ENDINGS, KEEPSAKES } from './p34-desk-script.js?v=20261228-body';
+import { readMemory, recordEnding, writeMemory, FLAG, ENDING_BITS } from './p34-desk-memory.js?v=20261228-body';
+import { createUI } from './p34-desk-ui.js?v=20261228-body';
+import { createShell } from './p34-desk-shell.js?v=20261228-body';
+import { createBreakout } from './p34-desk-breakout.js?v=20261228-body';
+import { createPeel, createBackstage, hostPage, visibleCorner } from './p34-desk-backstage.js?v=20261228-body';
+import { createEnough } from './p34-desk-enough.js?v=20261228-body';
+import { createDoor, createLamp } from './p34-desk-door.js?v=20261228-body';
+import { createLetter } from './p34-desk-letter.js?v=20261228-body';
+import { createShelf, ownedKeepsakes, KEEP_IDS, V18_AT } from './p34-desk-keep.js?v=20261228-body';
+import { createV18, readLevel } from './p34-desk-v18.js?v=20261228-body';
+import { brickRules, deskFiles, nameClass, saysNo, tooMuch } from './p34-desk-files.js?v=20261228-body';
+import { createIcons } from './p34-desk-icons.js?v=20261228-body';
+import { createTouch } from './p34-desk-touch.js?v=20261228-body';
+import { createDay } from './p34-desk-day.js?v=20261228-body';
+import { createWorld } from './p34-desk-world.js?v=20261228-body';
+import { createBody } from './p34-desk-body.js?v=20261228-body';
+import { createHer } from './p34-desk-her.js?v=20261228-body';
+import { createGlass, createUnderside } from './p34-desk-depth.js?v=20261228-body';
+import { createShell as createCommands, mountTerminal } from './p34-desk-tty.js?v=20261228-body';
+import { createFx } from './p34-desk-fx.js?v=20261228-body';
 
 let styleLink, styleLoad, styleWaiters = 0;
 
@@ -52,7 +53,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   if (!styleLoad) {
     styleLink = document.querySelector('link[data-p34-desk-style]') || document.createElement('link');
     if (!styleLink.isConnected) {
-      styleLink.rel = 'stylesheet'; styleLink.href = '/p34-desk.css?v=20261228-two'; styleLink.dataset.p34DeskStyle = '';
+      styleLink.rel = 'stylesheet'; styleLink.href = '/p34-desk.css?v=20261228-body'; styleLink.dataset.p34DeskStyle = '';
       styleLoad = new Promise((resolve, reject) => {
         styleLink.onload = resolve; styleLink.onerror = () => reject(new Error('Desk stylesheet failed')); document.head.append(styleLink);
       });
@@ -121,7 +122,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   function bits() { return runBits; }
   function setFlag(id) { runBits |= FLAG[id] || 0; }
   const ui = createUI({ root, life, site, reduced, replyLabels: SYSTEM.reply, onGlyph, onClose, onChip,
-    gripLabel: SYSTEM.grip, onDiscovery: id => shell.discover(id), onHintFailure: id => shell.hints.fail(id), onShake, onSized: (box, grew) => react(grew ? 'big' : 'small', box, box),
+    gripLabel: SYSTEM.grip, onDiscovery: id => shell.discover(id), onHintFailure: id => shell.hints.fail(id), onShake, onSized: (box, grew) => react(grew ? 'big' : 'small', box, box), onLost,
     onWindowClose,
   });
   ui.chat.hidden = true;
@@ -132,12 +133,14 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     onRun: runAction, onLine: runLine, onShutdown: shutdown, getPhase: () => phase,
   });
   life.listen(window, 'keydown', event => { if (event.key === '`' && (!event.target.matches('input, textarea') || tty?.contains(event.target))) { event.preventDefault(); toggleTTY(); } });
-  const her = createHer({ chat: root.querySelector('#p34-chat'), life, reduced, speak, pool, onDark: () => void speak(SAY.react.dark), onLight });
+  const her = createHer({ chat: root.querySelector('#p34-chat'), life, reduced, speak, pool, onDark: () => void speak(SAY.react.dark), onLight, onShy: () => body.cover(her.eyes) });
   const touch = createTouch({ root, life, reduced, fx, ui });
   const icons = createIcons({ root, life, ui, fx, reduced, files, touch, canTake, onOpen: openNode, onGive: (node, win) => react('give', node, win), isNew: node => node.id === 'unsent.txt' && !has('letter') || node.id === 'v18.exe' && !has('release') });
   files.watch(onFile);
+  const body = createBody({ root, chat: root.querySelector('#p34-chat'), life, reduced, fx, touch, floor: () => root.querySelector('.p34-taskbar')?.getBoundingClientRect().top || innerHeight, onVerb, onTaken: n => void speak(n > 1 ? SAY.her.both : pool(SAY.her.taken)), onCut: was => void speak([...pool(SAY.her.cut), ...(was === 'press' && body.count() > 1 ? SAY.her.other : [])]), onLifted: () => void speak(SAY.her.lifted),
+    pressed: () => { const node = files.get('views_1.log'); return node && her.sees() && !lock ? icons.el(node) : null; } });
   // She holds this one down for as long as she can see it.
-  Object.defineProperty(files.get('views_1.log'), 'held', { get: () => her.sees(), enumerable: true });
+  Object.defineProperty(files.get('views_1.log'), 'held', { get: () => her.sees() && body.presses(), enumerable: true });
   let cwdNode = files.root, v18Given = !!files.get('v18.exe');
   const world = createWorld({ root, life, site, host: hostPage(site), files, day, touch, her, shelf: null, hooks: {
     nodeOf, changed, act: doAct, locked, readAloud, owned, say: lines => void speak(lines), discover: (id, lines) => { if (!shell.discover(id) && lines) void speak(lines); }, still: unlockStill, chimes: () => void speak(SAY.chimesTyped).then(showChimes),
@@ -201,7 +204,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     if (!alive || phase === 'ending') return;
     if (folder) { folder = icons.folderWindow(drafts); return; }
     shell.hints.clear('pull'); phase = 'screws'; if (!unlocked) { shell.setGoal('screws', '0'); showChips(CHIPS.screws); }
-    folder = icons.folderWindow(drafts); her.appear(); life.timeout(() => her.mood('sulk'), 5000);
+    folder = icons.folderWindow(drafts); her.appear(); body.appear(); for (const text of takenBack.splice(0)) body.grow(text); life.timeout(() => her.mood('sulk'), 5000);
     if (unlocked) return crossroads(false);
     if (owned().length) shelf.show();
     life.timeout(showLock, 400);
@@ -607,6 +610,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     if (phase === 'backstage' && backstage?.choose(id)) return;
     if (phase === 'lamp' && lamp?.choose(id)) return;
     if (phase === 'letter' && letter?.choose(id)) return;
+    if (phase === 'hands' && chooseHands(id)) return;
     if (phase === 'v18' && v18?.choose(id)) return;
     if (id === 'skip' && phase === 'pull') launch(SAY.skip, openFolder);
     else if (id === 'beg' && phase === 'pull') {
@@ -649,11 +653,11 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   }
   function startTourist() {
     if (phase === 'ending') return;
-    phase = 'ending'; if (!settled) her.leave(); runner?.remove(); runner = null; v18?.stop(); game?.stop(); backstage?.stop(); door?.stop(); lamp?.retire(); letter?.stop(); depth?.stop(); root.classList.remove('p34-playing'); root.querySelector('#p34-game')?.remove(); root.querySelector('.p34-amber-veil')?.remove();
+    phase = 'ending'; if (!settled) { her.leave(); body.leave(); } runner?.remove(); runner = null; v18?.stop(); game?.stop(); backstage?.stop(); door?.stop(); lamp?.retire(); letter?.stop(); depth?.stop(); root.classList.remove('p34-playing'); root.querySelector('#p34-game')?.remove(); root.querySelector('.p34-amber-veil')?.remove();
     shell.hints.clearAll(); leaveCrossroads(); ui.setReply([]);
     showChips([]);
     // Going home after an ending is not walking out.
-    if (settled) return void speak(SAY.hub.bye).then(() => { her.leave(); fold('bye'); });
+    if (settled) return void speak(SAY.hub.bye).then(() => { her.leave(); body.leave(); fold('bye'); });
     memory = recordEnding(memory, 'tourist', bits()); writeMemory(memory);
     void speak(SAY.tourist.close3).then(() => {
       ui.chat.remove(); const win = ui.windowBox('p34-404', SYSTEM.notFound.title); win.querySelector('header button').remove();
@@ -666,6 +670,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     const first = !has(key);
     phase = 'ending'; pendingAmber = false; asking(false); shutdownChips = []; showChips([]); ui.setReply([]); shell.hints.clearAll(); leaveCrossroads(); memory = recordEnding(memory, key, bits()); writeMemory(memory);
     if (key === 'forgiven') backstage?.stop();
+    if (key === 'hands') { const words = body.words(); body.unhug(); life.timeout(() => { fold(key); leaveHand(words.at(-1)); }, reduced ? 0 : 700); return; }
     if (['forgiven', 'lamp', 'glass', 'underside', 'letter', 'release'].includes(key)) return void settle(key, first);
     if (key === 'sealed') return void speak(SAY.game.sealed).then(() => life.timeout(() => {
       root.querySelector('.p34-amber-veil')?.classList.add('p34-amber-fade'); life.timeout(() => settle(key, first), reduced ? 0 : 500);
@@ -708,7 +713,8 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     for (const part of [game, backstage, enough, door, lamp, depth, letter, v18]) part?.stop();
     game = backstage = enough = door = lamp = depth = letter = v18 = null; runner?.remove(); runner = null; endRoute(); shelf.release();
     for (const win of root.querySelectorAll('.p34-window')) if (win !== ui.chat && win !== tty && !win.matches('.p34-folder, .p34-text')) win.remove();
-    root.classList.remove('p34-playing', 'p34-polish-glow'); root.querySelector('.p34-amber-veil')?.remove(); shell.freezeClock(false); shell.hints.clearAll(); ui.setReply([]); showChips([]); leaveCrossroads();
+    if (phase === 'hands') { body.unhug(); body.trim(); const page = hostPage(site); if (page) page.style.scale = ''; }
+    root.classList.remove('p34-playing', 'p34-polish-glow', 'p34-hugged'); root.querySelector('.p34-amber-veil')?.remove(); shell.freezeClock(false); shell.hints.clearAll(); ui.setReply([]); showChips([]); leaveCrossroads();
     document.querySelectorAll('.p34-page-hit').forEach(el => el.classList.remove('p34-page-hit'));
     grudge = !!memory.grudge; runBits = 0; setRoute(''); talkStage = ''; gameFlags = {}; gameEvents = new Set();
     progress = smashed = lost = polish = unfreezeAsked = cardsSent = closeCount = 0; pendingAmber = accepted = caught = curlPeeked = false;
@@ -733,7 +739,8 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     if (phase === 'game' && over?.id === 'p34-game' && game?.use(item)) return say(`game${name}`);
     const used = depth?.use?.(item, x, y) || letter?.use(item, x, y) || backstage?.use(item, x, y) || lamp?.use(item, x, y);
     if (used) return say(used) || true;
-    const el = document.elementFromPoint(x, y)?.closest?.('.p34-bubble, .p34-file, .p34-window, .p34-taskbar, .p34-shelf');
+    const el = document.elementFromPoint(x, y)?.closest?.('.p34-hand, .p34-bubble, .p34-file, .p34-window, .p34-taskbar, .p34-shelf');
+    const arm = body.at(x, y); if (arm && !el?.matches('.p34-hand')) return useHand(item, arm.hand, arm.i);
     if (el && root.contains(el)) return !el.matches('.p34-taskbar, .p34-shelf') && useOn(item, el, x, y);
     // Something solid of a route is in the way of the page.
     if (top && root.contains(top) && !top.closest('.p34-wallpaper')) return false;
@@ -750,7 +757,50 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     return best;
   }
   // No route asked for it, so it does what it always does, to whatever is there.
+  function useHand(item, hand, i) {
+    if (item === 'eraser') { body.cut(hand, i); return true; }
+    if (item === 'lamp') { ui.message(hand.words, 'note'); return true; }
+    if (item === 'ring') { body.ring(hand); void speak(SAY.her.ring); return true; }
+    if (item === 'pencil') { touch.edit(hand.el.getBoundingClientRect(), hand.char, text => body.rewrite(hand, text), { size: 22 }); return true; }
+    if (item === 'tape') touch.strip(hand.el, hand.x, hand.y);
+    if (item === 'amber') { if (hand.el.matches('.p34-iced')) return false; touch.freeze(hand.el); }
+    if (item === 'bubble') touch.float(hand.el);
+    if (item === 'glass') touch.wire(hand.el);
+    body.wake(); void speak(pool(SAY.use.any[item])); return true;
+  }
+  // The character says what the hand does.
+  function onVerb(does, { was, x, y }) {
+    const node = files.get('views_1.log'), near = () => document.elementsFromPoint(x, y).map(el => el.closest('.p34-window')).find(win => win && root.contains(win));
+    const drop = far => { if (!node) return; hush = true; icons.drop(node, Math.max(20, x - (far ? 420 : 150)), Math.max(20, y - (far ? 160 : 40))); hush = false; };
+    if (does === 'release') void speak(was === 'press' ? SAY.her.letGo : pool(SAY.her.unknown));
+    else if (does === 'give' || does === 'throw') { if (was !== 'press') return void speak(pool(SAY.her.unknown)); drop(does === 'throw'); void speak(does === 'give' ? SAY.her.giveUp : SAY.her.toss); }
+    else if (does === 'hit') { const win = near(); if (win) onShake(win); void speak(SAY.her.hit); }
+    else if (does === 'shut') { const win = near(); if (win && win !== ui.chat) ui.shut(win); void speak(SAY.her.shut); }
+    else if (does === 'wave') void speak(SAY.her.wave);
+    else if (does === 'take' || does === 'hug') void speak(pool(SAY.her.taken));
+    else if (!does) void speak(pool(SAY.her.unknown));
+  }
+  // Whatever she said and is not there any more has to go somewhere.
+  function onLost(bubble, text) {
+    const words = text.replace(/[\s\u3000\u00a0]/g, ''); if (!bubble.matches('.p34-her') || gone.has(bubble) || words.length < 3) return;
+    gone.add(bubble); if (!body.state().shown) { takenBack.push(words); return; }
+    if (!body.grow(words)) return; const n = body.count(); void speak(n === 5 ? SAY.her.many : n === 7 ? SAY.her.tooMany : pool(SAY.her.grow));
+    if (n >= 8) life.timeout(tooManyHands, 2600);
+  }
+  // ⑦ Eight hands reach all the way round.
+  function tooManyHands() {
+    if (!free() || body.count() < 8) { if (inRoute()) life.timeout(tooManyHands, 4000); return; }
+    door?.stop(); door = null; leaveCrossroads(); begin(); phase = 'hands'; setRoute('hands'); shell.setGoal('hands'); shell.hints.clearAll(); showChips([]); if (folder) folder.hidden = true;
+    body.hug(body.words().slice(2).join('　')); fx.tone(98, .5, 'sine'); her.mood('soft'); const page = hostPage(site); if (page) { touch.keepLook(page); page.style.transition = reduced ? '' : 'scale 3.6s ease-in-out, filter 3.6s'; page.style.scale = '.94'; }
+    root.classList.add('p34-hugged'); void speak(SAY.hands.start).then(() => { if (phase === 'hands') showChips(CHIPS.hands); });
+  }
+  function chooseHands(id) {
+    if (!['hug', 'read'].includes(id)) return false;
+    showChips([]); const words = body.words().slice(2), told = id === 'hug' ? speak(SAY.hands.hug) : speak([...SAY.hands.read, ...words.map(text => SAY.her.hands.replace('{x}', text)), ...SAY.hands.after]);
+    void told.then(() => speak(SAY.hands.end)).then(() => { if (phase === 'hands') ending('hands'); }); return true;
+  }
   function useOn(item, el, x, y) {
+    if (el.matches('.p34-hand')) return useHand(item, body.of(el));
     const win = el.matches('.p34-window'), file = el.matches('.p34-file') && files.get(el.dataset.file), said = el.matches('.p34-bubble'), page = !root.contains(el), node = file || (win && nodeOf(el));
     if (el === lock && item === 'bubble') { setFlag('unscrewed'); dismissLock(SAY.use.lockBubble); return true; }
     let line = el === lock && item === 'glass' ? SAY.use.lockGlass : pool(SAY.use.any[item]);
@@ -769,13 +819,13 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     if (item === 'eraser') {
       if (file) { icons.remove(file); return true; }
       if (win && y - el.getBoundingClientRect().top > 34 || win && el.id !== 'p34-chat') { touch.hole(el, x, y); line = SAY.use.eraserHole; }
-      else if (!touch.rub(el, x, y)) return false; else line = page ? SAY.use.pageErase : SAY.use.bubbleEraser;
+      else { const words = told.get(el) || el.textContent; if (!touch.rub(el, x, y)) return false; told.set(el, words); line = page ? SAY.use.pageErase : SAY.use.bubbleEraser; if (said && el.textContent.replace(/[\s\u3000\u00a0]/g, '').length < words.length * .6) { onLost(el, words); line = []; } }
     }
     if (item === 'pencil') {
       if (file) { icons.rename(file); return true; }
       const bar = win && el.querySelector('.p34-titlebar'), title = bar && y <= bar.getBoundingClientRect().bottom;
       if (title && el !== ui.chat) { const r = bar.getBoundingClientRect(); touch.edit({ left: r.left + 6, top: r.top + 3, width: r.width - 50 }, node ? node.name : el.dataset.title, text => { if (!node) ui.setTitle(el, text); else if (!canTake(node) || !files.rename(node, text.trim())) fx.shake(el); }); }
-      else if (!touch.write(el, x, y, () => {})) return false;
+      else { const words = el.textContent; if (!touch.write(el, x, y, () => { if (said && el.textContent !== words) onLost(el, words); })) return false; }
       line = page ? SAY.use.pageEdit : said ? SAY.use.bubblePencil : line;
     }
     her.look(el); if (her.sees()) void speak(line); else if (el !== ui.chat) unseen.push(nameOf(el));
@@ -783,12 +833,12 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   }
 
   // ---------- one desk ----------
-  const unseen = []; let reactedAt = -Infinity, hush = false;
+  const unseen = [], takenBack = [], gone = new WeakSet(), told = new WeakMap(); let reactedAt = -Infinity, hush = false;
   const nameOf = at => typeof at === 'string' ? at : at?.matches?.('.p34-bubble') ? SYSTEM.file.words : at?.name || (at?.matches?.('.p34-window') ? nodeOf(at)?.name || at.dataset.title : at?.textContent?.trim().slice(0, 10)) || '';
   const fits = (lines, x) => lines.map(line => typeof line === 'string' ? line.replaceAll('{x}', x) : line);
   // She only minds what she can see.
   function react(key, what = '', at = null) {
-    if (at) her.look(at);
+    if (at) { her.look(at); if (her.sees() && key !== 'held') body.point(at); }
     if (hush || !alive || phase === 'ending' || phase === 'exile') return;
     if (!her.sees()) { unseen.push(nameOf(what)); return; }
     if (performance.now() - reactedAt < 1600 || waiting > 2) return;
@@ -816,7 +866,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   function canTake(node, thrown = false) { if (!node.held || !her.sees()) return true; if (!thrown) react('held', node, icons.el(node)); return false; }
   const mine = node => !node.id.startsWith('new-');
   const free = () => ['crossroads', 'door'].includes(phase);
-  const inRoute = () => ['runner', 'game', 'amber', 'talk', 'backstage', 'lamp', 'glass', 'underside', 'letter', 'v18'].includes(phase);
+  const inRoute = () => ['runner', 'game', 'amber', 'talk', 'backstage', 'lamp', 'glass', 'underside', 'letter', 'v18', 'hands'].includes(phase);
   function leave(quiet = false) { if (inRoute()) backToHub(false, quiet ? [] : pool(SAY.react.leave)); }
 
   function openNode(node, el) {
@@ -830,7 +880,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     const why = el ? '' : locked(node); if (why) return why;
     if (kind === 'tty') { if (!tty?.isConnected) toggleTTY(); else ui.focus(tty); return ''; }
     if (kind === 'changelog') { showChangelog(); ui.setTitle(changeLog, node.name); void speak(SAY.folder.changelog); return ''; }
-    if (kind === 'views') { if (her.sees()) { void speak(SAY.folder.views); return SAY.folder.views[0]; } showViews(); return ''; }
+    if (kind === 'views') { if (node.held) { void speak(SAY.folder.views); return SAY.folder.views[0]; } showViews(); return ''; }
     if (kind === 'text' || kind === 'lock') { openText(node); return ''; }
     if (!folder || ['wake', 'pull', 'screws', 'launching', 'ending', 'exile'].includes(phase)) { react('busy'); return SAY.react.busy[0]; }
     leave(true);
@@ -873,7 +923,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     if (verb === 'restore') react('restore', node, el);
     if (verb === 'write') { const area = win?.querySelector('.p34-paper'); if (area && document.activeElement !== area) area.value = node.lines.join('\n'); react(mine(node) ? 'writeMine' : 'write', node, el); }
   }
-  function bringBack(gone, wait = 8000) { life.timeout(() => { if (phase === 'ending') return; if (!her.sees() || waiting) return bringBack(gone, 1500); files.restore(gone); icons.render(); }, wait); }
+  function bringBack(gone, wait = 8000) { life.timeout(() => { if (phase === 'ending') return; if (!her.sees() || waiting) return bringBack(gone, 1500); const [node] = gone, win = icons.window(node.parent); void body.carry(node.name, () => { const r = win?.isConnected && win.getBoundingClientRect(); return r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: 120, y: 160 }; }).then(() => { files.restore(gone); icons.render(); }); }, wait); }
   const mainWindow = () => root.querySelector({ game: '#p34-game', amber: '#p34-game', letter: '#p34-letter, #p34-monitor', lamp: '#p34-lamp', v18: '#p34-v18', talk: '#p34-views' }[phase] || '#none');
   function onWindowClose(id, box) {
     const node = [...texts].find(([, win]) => win === box); if (node) texts.delete(node[0]);
@@ -908,6 +958,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     if (verb === 'open') {
       if (node) return openNode(node);
       if (target.kind === 'window') { ui.focus(el); return ''; }
+      if (el.matches('.p34-hand')) { body.take(body.of(el)); return ''; }
       if (el.matches('.p34-door')) { return door?.open() ? '' : `${name}: it is not there any more`; }
       if (el.matches('.p34-runner')) { catchRunner(); return ''; }
       if (target.kind === 'keepsake' || target.kind === 'message') { fx.shake(el); return ''; }
@@ -918,15 +969,17 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
       if (el === ui.chat) { onClose(); return ''; }
       if (el === lock) { setFlag('killedLock'); dismissLock(SAY.screws.killed); return ''; }
       if (el.matches('.p34-amber-veil')) { thaw(true); return ''; }
+      if (el.matches('.p34-hand')) { body.cut(body.of(el)); return ''; }
       if (el.matches('.p34-dodge-popup')) return (depth?.dodge?.() || enough?.dodge?.())?.killPopup(target.pid) ? '' : `${target.pid}: Operation not permitted`;
       if (el.matches('.p34-runner')) { leave(); return ''; }
       if (el.matches('.p34-door')) { door?.stop(); door = null; phase = 'crossroads'; setRoute(''); scheduleDoor(); return ''; }
       if (target.kind === 'window') { if (ui.shut(el)) return ''; return `${name}: it does not move`; }
       if (target.pid === 17) { blinkPage(); return ''; }
-      if (target.kind === 'message') { ui.retract(el); react('shakeChat'); return ''; }
+      if (target.kind === 'message') { if (el.matches('.p34-retracted')) return `${name}: already taken back`; ui.retract(el); return ''; }
       return `${name} is part of ${target.kind === 'keepsake' ? 'the desk' : 'the page'}, not a process`;
     }
     if (!el) return `${name}: nothing to ${verb}`;
+    if (verb === 'shake' && el.matches('.p34-hand')) { body.take(body.of(el)); return ''; }
     if (verb === 'shake') { if (el.matches('.p34-window')) onShake(el); else { touch.keepLook(el); fx.shake(el); react('shake'); } return ''; }
     if (verb === 'flip') { touch.mark(el, 'p34-upside', !el.classList.contains('p34-upside')); react('shake', name, el); return ''; }
     if (verb === 'use') {
@@ -964,6 +1017,15 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
       }
       leaveSlip(slipText(key));
     }, instant || reduced ? 0 : 500 + lastDelay);
+  }
+  // One hand does not let go when the desk has already closed.
+  function leaveHand(words) {
+    const arm = document.createElement('div'); arm.className = 'p34-ending-marker'; arm.setAttribute('aria-hidden', 'true'); arm.textContent = `${words}手`.slice(-14);
+    Object.assign(arm.style, { position: 'fixed', zIndex: '2147483001', right: '-6px', top: '38%', writingMode: 'horizontal-tb', direction: 'rtl', unicodeBidi: 'bidi-override', pointerEvents: 'none', color: '#111', font: '900 17px/1 Georgia, "Songti SC", SimSun, serif', textShadow: '0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff' });
+    setTimeout(() => {
+      document.body.append(arm); const away = { transform: 'translateX(110%)' }; if (!reduced) arm.animate([away, {}], { duration: 900, easing: 'cubic-bezier(.2,1,.3,1)' });
+      setTimeout(() => { if (reduced) return arm.remove(); arm.animate([{}, { transform: 'translateX(12px)' }, {}, away], { duration: 1500, easing: 'ease-in-out', fill: 'forwards' }).finished.then(() => arm.remove()); }, 5200);
+    }, reduced ? 0 : 1300);
   }
   // The desk stylesheet is gone by now, so the slip carries its own look.
   function leaveSlip(text) {
@@ -1022,7 +1084,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   }
   const debug = { phase: () => phase, flags: () => ({ ...gameFlags, ...Object.fromEntries(Object.entries(FLAG).map(([name, bit]) => [name, !!(runBits & bit)])), bits: runBits }), state: () => ({ phase, route, goal: shell.goal, tip: shell.tip, found: shell.count(), memory: { ...memory } }), found: id => shell.discover(id), jump(target) {
     if (target === 'amber') { if (phase === 'game') amber(); return; }
-    if (['talk', 'game', 'screws', 'pull', 'runner', 'crossroads', 'backstage', 'ring', 'tap', 'door', 'lamp', 'glass', 'underside', 'enough', 'letter', 'v18'].includes(target)) {
+    if (['talk', 'game', 'screws', 'pull', 'runner', 'crossroads', 'backstage', 'ring', 'tap', 'door', 'lamp', 'glass', 'underside', 'enough', 'letter', 'v18', 'hands'].includes(target)) {
       game?.stop(); game = null; pendingAmber = false; shell.freezeClock(false); shell.hints.clearAll(); runner?.remove(); runner = null;
       backstage?.stop(); backstage = null; enough?.stop(); enough = null; door?.stop(); door = null; lamp?.stop(); lamp = null; letter?.stop(); letter = null; v18?.stop(); v18 = null; depth?.stop(); depth = null; endRoute(); leaveCrossroads(); if (folder) folder.hidden = false;
       root.classList.remove('p34-playing', 'p34-polish-glow'); root.querySelector('#p34-game')?.remove(); root.querySelector('.p34-amber-veil')?.remove(); ui.setReply([]); showChips([]);
@@ -1042,7 +1104,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     else if (target === 'glass') startGlass();
     else if (target === 'underside') startUnderside();
     else if (target === 'enough') { phase = 'crossroads'; startEnough(); }
-  }, end: key => ending(key), v18: { state: () => v18?.state() }, shelf: { state: () => shelf.state() }, files, day, world, icons: { state: () => icons.state() }, react, unseen: () => [...unseen], game: { state: () => game?.state(), clearWave: () => game?.clearWave() },
+  }, end: key => ending(key), v18: { state: () => v18?.state() }, shelf: { state: () => shelf.state() }, files, day, world, icons: { state: () => icons.state() }, react, unseen: () => [...unseen], body, grow: text => body.grow(text), hands: () => tooManyHands(), game: { state: () => game?.state(), clearWave: () => game?.clearWave() },
     backstage: { state: () => backstage?.state() }, door: { state: () => door?.state() }, lamp: { state: () => lamp?.state() }, letter: { state: () => letter?.state() }, her: { state: () => her.state() }, depth: { state: () => depth?.state() }, dodge: { state: () => (depth?.dodge() || enough?.dodge())?.state() }, enough: { state: () => enough?.state() } };
   if (new URLSearchParams(location.search).get('desk-debug') === '1') window.__p34Desk = debug;
   const date = document.querySelector(site === 'home' ? '.date-main' : 'time');

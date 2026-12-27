@@ -525,3 +525,13 @@ html:is([data-p34-then], [data-p34-day]) .p34-not-yet { visibility: hidden; }
 #p34-desk:has(.p34-dodge) #p34-tty { z-index: 10012 !important; }
 #p34-desk.p34-asking #p34-chat { z-index: 10014 !important; }
 #p34-desk .p34-paper-full { margin: 6px 0 0; padding-top: 6px; border-top: 2px solid #ff2e4d; color: #ff2e4d; font-size: .88em; }
+
+/* Her body: arms and legs on the canvas, hands you can touch. */
+#p34-desk .p34-body { position: fixed; inset: 0; z-index: 14990; width: 100vw; height: 100vh; pointer-events: none; }
+#p34-desk .p34-hand { position: fixed; left: 0; top: 0; z-index: 14991; width: 30px; height: 30px; padding: 0; border: 0; background: none; pointer-events: auto; touch-action: manipulation; color: #111; font: 900 25px/30px Georgia, 'Songti SC', SimSun, serif; text-align: center; text-shadow: 2px 0 #fff, -2px 0 #fff, 0 2px #fff, 0 -2px #fff, 1.5px 1.5px #fff, -1.5px -1.5px #fff, 1.5px -1.5px #fff, -1.5px 1.5px #fff; }
+#p34-desk .p34-hand:hover { color: #ff2e4d; } #p34-desk .p34-hand[hidden], #p34-desk .p34-body[hidden] { display: none; } #p34-desk .p34-hand.p34-floating { translate: none !important; }
+#p34-desk .p34-load { position: fixed; left: 0; top: 0; z-index: 14989; width: 76px; background: #fff; box-shadow: 0 0 0 1px #1115; font-size: 12px; pointer-events: none; }
+#p34-desk.p34-hugged .p34-wallpaper { box-shadow: inset 0 0 160px #1118; transition: box-shadow 3.6s; }
+/* The page is what she hugs, so her words and answers stay in front of the arms. */
+#p34-desk.p34-hugged #p34-chat { z-index: 14995 !important; }
+#p34-desk.p34-hugged .p34-hand { pointer-events: none; }
