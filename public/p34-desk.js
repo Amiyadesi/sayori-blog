@@ -1,18 +1,21 @@
-import { SAY, CHIPS, CARDS, FILES, SYSTEM, ENDINGS } from './p34-desk-script.js?v=20261228-letter';
-import { readMemory, recordEnding, writeMemory, FLAG, ENDING_BITS } from './p34-desk-memory.js?v=20261228-letter';
-import { createUI } from './p34-desk-ui.js?v=20261228-letter';
-import { createShell } from './p34-desk-shell.js?v=20261228-letter';
-import { createBreakout } from './p34-desk-breakout.js?v=20261228-letter';
-import { createPeel, createBackstage, hostPage, visibleCorner } from './p34-desk-backstage.js?v=20261228-letter';
-import { createEnough } from './p34-desk-enough.js?v=20261228-letter';
-import { createDoor, createLamp } from './p34-desk-door.js?v=20261228-letter';
-import { createLetter } from './p34-desk-letter.js?v=20261228-letter';
-import { createHer } from './p34-desk-her.js?v=20261228-letter';
-import { createGlass, createUnderside } from './p34-desk-depth.js?v=20261228-letter';
-import { runCommand } from './p34-desk-tty.js?v=20261228-letter';
-import { createFx } from './p34-desk-fx.js?v=20261228-letter';
+import { SAY, CHIPS, CARDS, FILES, SYSTEM, ENDINGS } from './p34-desk-script.js?v=20261227-amber';
+import { readMemory, recordEnding, writeMemory, FLAG, ENDING_BITS } from './p34-desk-memory.js?v=20261227-amber';
+import { createUI } from './p34-desk-ui.js?v=20261227-amber';
+import { createShell } from './p34-desk-shell.js?v=20261227-amber';
+import { createBreakout } from './p34-desk-breakout.js?v=20261227-amber';
+import { createPeel, createBackstage, hostPage, visibleCorner } from './p34-desk-backstage.js?v=20261227-amber';
+import { createEnough } from './p34-desk-enough.js?v=20261227-amber';
+import { createDoor, createLamp } from './p34-desk-door.js?v=20261227-amber';
+import { createLetter } from './p34-desk-letter.js?v=20261227-amber';
+import { createHer } from './p34-desk-her.js?v=20261227-amber';
+import { createGlass, createUnderside } from './p34-desk-depth.js?v=20261227-amber';
+import { runCommand } from './p34-desk-tty.js?v=20261227-amber';
+import { createFx } from './p34-desk-fx.js?v=20261227-amber';
 
 let styleLink, styleLoad, styleWaiters = 0;
+
+// Three taps grow one crack from a chip to a break, so a half-open one never looks finished.
+const CRACK = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 20l-4-6 3-5M20 20l6 3"/><path d="M19 9l-3-7M16 14l-9-3M26 23l5 8M26 23l9-2"/><path d="M7 11L1 5M20 20l-7 8-8 1M13 28l2 10M31 31l-1 8M35 21l4-9"/></svg>';
 
 export function cardsFor(flags) {
   return [...CARDS.filter(card => card.flag && flags[card.flag]).slice(0, 7), CARDS.find(card => card.id === 'redPen')];
@@ -26,7 +29,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   if (!styleLoad) {
     styleLink = document.querySelector('link[data-p34-desk-style]') || document.createElement('link');
     if (!styleLink.isConnected) {
-      styleLink.rel = 'stylesheet'; styleLink.href = '/p34-desk.css?v=20261228-letter'; styleLink.dataset.p34DeskStyle = '';
+      styleLink.rel = 'stylesheet'; styleLink.href = '/p34-desk.css?v=20261227-amber'; styleLink.dataset.p34DeskStyle = '';
       styleLoad = new Promise((resolve, reject) => {
         styleLink.onload = resolve; styleLink.onerror = () => reject(new Error('Desk stylesheet failed')); document.head.append(styleLink);
       });
@@ -60,7 +63,7 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fx = createFx(life, root, reduced);
   let memory = readMemory(document.cookie).memory, runBits = 0, phase = 'wake', route = '', game, folder, lock, tty, runner, views, changeLog, curl, peel, backstage, enough, door, lamp, depth, letter;
-  let closeCount = 0, begCount = 0, caught = false, accepted = false, talkStage = '', pendingAmber = false, polish = 0, cardsSent = 0, shutdownPending = false, curlPeeked = false;
+  let closeCount = 0, begCount = 0, caught = false, accepted = false, talkStage = '', pendingAmber = false, unfreezeAsked = 0, polish = 0, cardsSent = 0, shutdownPending = false, curlPeeked = false;
   let gameFlags = {}, gameEvents = new Set(), progress = 0, smashed = 0, lost = 0, waitVersion = 0, cwd = '~', queue = Promise.resolve(), currentChips = [], shutdownChips = [];
   const poolTimes = new Map();
   const grudge = !!memory.grudge, hostChanges = [];
@@ -422,16 +425,21 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     gameEvents.add('amber');
     pendingAmber = true; phase = 'amber'; polish = 0; shell.setGoal('amber'); shell.freezeClock(true); game.freeze(); const win = root.querySelector('#p34-game'); win.classList.add('p34-amber');
     const veil = document.createElement('div'); veil.className = 'p34-amber-veil'; root.append(veil);
-    void speak(SAY.game.amber).then(() => { if (pendingAmber && polish < 3) showChips(CHIPS.amber); });
+    unfreezeAsked = 0;
+    void speak(SAY.game.amber).then(() => {
+      if (!pendingAmber || polish >= 3) return;
+      showChips(CHIPS.amber);
+      shell.hints.arm('amber', { glow: () => root.querySelectorAll('.p34-crack:not([data-count="3"])'), line: SAY.game.amberHint, tip: SYSTEM.tips.amber });
+    });
     const cracks = [];
     for (let i = 0; i < 3; i++) {
-      const button = document.createElement('button'); button.className = 'p34-crack'; button.textContent = '✦'; button.setAttribute('aria-label', `裂缝 ${i + 1}`); win.append(button);
+      const button = document.createElement('button'); button.className = 'p34-crack'; button.dataset.count = '0'; button.innerHTML = CRACK; button.setAttribute('aria-label', `裂缝 ${i + 1}`); win.append(button);
       const crack = { button, count: 0 }; cracks.push(crack);
       life.listen(button, 'click', () => advance(crack));
     }
     function advance(crack) {
       if (!pendingAmber || win.classList.contains('p34-sealed-stage') || crack.count >= 3) return;
-      crack.count++; crack.button.textContent = ['✦', '╳', '※', '✹'][crack.count]; fx.tone(320 + cracks.indexOf(crack) * 110 + crack.count * 30);
+      crack.count++; crack.button.dataset.count = String(crack.count); fx.shake(crack.button); fx.tone(320 + cracks.indexOf(crack) * 110 + crack.count * 30);
       if (cracks.reduce((sum, item) => sum + item.count, 0) === 1) void speak(SAY.game.amberTap);
       if (cracks.filter(item => item.count === 3).length === 2) void speak(SAY.game.amberSpread);
       if (cracks.every(item => item.count === 3)) thaw(false);
@@ -562,8 +570,10 @@ export async function mountDesk({ site = 'home', isCurrent = () => true } = {}) 
     else if (id === 'wait' && phase === 'screws') { void speak(SAY.screws.wait); waitForStill(); }
     else if (phase === 'amber' && id === 'polish') polishAmber();
     else if (phase === 'amber' && id === 'unfreeze') {
-      void speak(SAY.game.unfreeze);
-      shell.hints.arm('amber', { glow: () => root.querySelectorAll('.p34-crack'), line: SAY.game.amberHint, tip: SYSTEM.tips.amber });
+      // Asking again wears her down. It must never restart the hints.
+      void speak(SAY.game.unfreeze[Math.min(unfreezeAsked++, SAY.game.unfreeze.length - 1)]);
+      if (unfreezeAsked === SAY.game.unfreeze.length) showChips(CHIPS.amber.filter(item => item.id !== 'unfreeze'));
+      shell.hints.fail('amber');
     }
     else if (phase === 'amber' && id === 'seal') ending('sealed');
     else if (phase === 'amber' && id === 'tear') {

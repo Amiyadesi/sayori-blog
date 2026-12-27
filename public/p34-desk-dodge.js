@@ -1,4 +1,4 @@
-import { SYSTEM } from './p34-desk-script.js?v=20261228-letter';
+import { SYSTEM } from './p34-desk-script.js?v=20261227-amber';
 
 export function distanceToRect(x, y, rect) {
   return Math.hypot(Math.max(rect.left - x, 0, x - rect.right), Math.max(rect.top - y, 0, y - rect.bottom));

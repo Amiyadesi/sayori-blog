@@ -1,4 +1,4 @@
-import { SAY, CHIPS, FILES, SYSTEM } from './p34-desk-script.js?v=20261228-letter';
+import { SAY, CHIPS, FILES, SYSTEM } from './p34-desk-script.js?v=20261227-amber';
 
 export function createDoor({ root, life, shell, speak, pool, reduced, onLamp, onGlass, onUnderside }) {
   const door = document.createElement('button'); door.type = 'button'; door.className = 'p34-door'; door.setAttribute('aria-label', '门'); root.append(door);
