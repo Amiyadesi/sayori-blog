@@ -22,6 +22,15 @@ export function along(a, e, b, step = STEP) {
   return list;
 }
 
+// Which way an arm is read: left to right, or downwards on one that stands upright, wherever her shoulder is.
+export function reading(points) {
+  if (points.length < 2) return { back: false, down: false };
+  const dx = points.at(-1).x - points[0].x, dy = points.at(-1).y - points[0].y, down = Math.abs(dy) > Math.abs(dx);
+  return { back: (down ? dy : dx) < 0, down };
+}
+// The character at each point of an arm, from the shoulder outwards.
+export const spell = (words, count, back) => { const list = [...words]; return Array.from({ length: count }, (_, i) => list[(back ? count - 1 - i : i) % list.length]); };
+
 export function createBody({ root, chat, life, reduced, fx, touch, floor, pressed, onVerb, onTaken, onCut, onLifted }) {
   const canvas = document.createElement('canvas'); canvas.className = 'p34-body'; canvas.setAttribute('aria-hidden', 'true'); root.append(canvas);
   const ctx = canvas.getContext('2d'), hands = [], feet = [], falling = [];
@@ -70,11 +79,15 @@ export function createBody({ root, chat, life, reduced, fx, touch, floor, presse
 
   function spring(item, key, speed, to, omega, dt) { const change = item[key] - to, temp = (item[speed] + omega * change) * dt, decay = Math.exp(-omega * dt); item[speed] = (item[speed] - omega * temp) * decay; item[key] = to + (change + temp) * decay; }
   function size() { const dpr = devicePixelRatio || 1; canvas.width = Math.round(innerWidth * dpr); canvas.height = Math.round(innerHeight * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.font = '700 13px Georgia, "Songti SC", SimSun, serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; }
-  function letter(char, x, y, turn, big = 0) {
-    ctx.save(); ctx.translate(x, y); if (turn) ctx.rotate(Math.abs(turn) > Math.PI / 2 ? turn + Math.PI : turn); if (big) ctx.font = `900 ${big}px Georgia, "Songti SC", SimSun, serif`;
+  function letter(char, x, y, turn, big = 0, down = false) {
+    const flip = down ? Math.sin(turn) < 0 : Math.abs(turn) > Math.PI / 2;
+    ctx.save(); ctx.translate(x, y); if (turn) ctx.rotate(flip ? turn + Math.PI : turn); if (big) ctx.font = `900 ${big}px Georgia, "Songti SC", SimSun, serif`;
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.5; ctx.strokeText(char, 0, 0); ctx.fillStyle = '#111'; ctx.fillText(char, 0, 0); ctx.restore();
   }
-  const limb = (words, points, length = 1) => { const list = [...words]; points.slice(0, Math.ceil(points.length * length)).forEach((p, i) => letter(list[i % list.length], p.x, p.y, p.turn)); };
+  const limb = (words, points, length = 1) => {
+    const { back, down } = reading(points);
+    spell(words, Math.ceil(points.length * length), back).forEach((char, i) => letter(char, points[i].x, points[i].y, points[i].turn, 0, down));
+  };
 
   function legs(r, dt, now) {
     const ground = floor(), gap = ground - r.bottom, held = lifted; if (gap < 30) { feet.length = 0; return false; }
@@ -117,7 +130,7 @@ export function createBody({ root, chat, life, reduced, fx, touch, floor, presse
     for (let side of [1, -1]) for (let d = 0; d < total / 2 * k; d += STEP + 1) {
       let at = (start + side * d + total * 2) % total, x, y, turn; const n = Math.round(d / (STEP + 1));
       if (at < w) { x = inset + at; y = inset; turn = 0; } else if (at < w + h) { x = inset + w; y = inset + at - w; turn = Math.PI / 2; } else if (at < 2 * w + h) { x = inset + w - (at - w - h); y = inset + h; turn = 0; } else { x = inset; y = inset + h - (at - 2 * w - h); turn = Math.PI / 2; }
-      letter(letters[(side > 0 ? n : letters.length * 40 - n) % letters.length], x, y, turn);
+      letter(letters[(side * (at < w + h ? 1 : -1) > 0 ? n : letters.length * 40 - n) % letters.length], x, y, turn);
     }
     return k < 1;
   }
@@ -153,7 +166,8 @@ export function createBody({ root, chat, life, reduced, fx, touch, floor, presse
     at(x, y) { for (const hand of hands) { if (hand.el.hidden || !hand.points) continue; const i = hand.points.findIndex(p => Math.hypot(p.x - x, p.y - y) < 13); if (i >= 0 && i / hand.points.length < hand.length) return { hand, i }; } return null; },
     of: el => hands.find(hand => hand.el === el),
     cut(hand, i = Math.max(1, Math.round((hand.points?.length || 4) * .6))) {
-      const was = hand.does, list = hand.points || [], letters = [...hand.words]; list.slice(i).forEach((p, n) => falling.push({ char: letters[(i + n) % letters.length], ...p, vx: (n % 2 ? 1 : -1) * 40, vy: -60, spin: n % 2 ? 4 : -4 })); falling.push({ char: hand.char, x: hand.x, y: hand.y, turn: 0, vx: 20, vy: -120, spin: 3 });
+      const was = hand.does, list = hand.points || [], letters = [...hand.words], seen = spell(hand.words, Math.ceil(Math.max(0, list.length - 1) * hand.length), reading(list.slice(0, -1)).back);
+      list.slice(i).forEach((p, n) => falling.push({ char: seen[i + n] ?? letters[(i + n) % letters.length], ...p, vx: (n % 2 ? 1 : -1) * 40, vy: -60, spin: n % 2 ? 4 : -4 })); falling.push({ char: hand.char, x: hand.x, y: hand.y, turn: 0, vx: 20, vy: -120, spin: 3 });
       hand.length = Math.max(.05, i / Math.max(1, list.length)); hand.cutAt = performance.now() + 1600; hand.does = 'rest'; hand.char = '手'; hand.until = 0; hand.target = null; wake(6000); onCut(was);
     },
     rewrite(hand, text) {
