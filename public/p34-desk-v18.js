@@ -1,5 +1,5 @@
-import { SAY, CHIPS, FILES, SYSTEM, KEEPSAKES } from './p34-desk-script.js?v=20261227-lift';
-import { keepIcon } from './p34-desk-keep.js?v=20261227-lift';
+import { SAY, CHIPS, FILES, SYSTEM, KEEPSAKES } from './p34-desk-script.js?v=20261228-two';
+import { keepIcon } from './p34-desk-keep.js?v=20261228-two';
 
 // One board on every screen. Only the save file uses fractions.
 const W = 560, H = 360, B = 24, R = 6, LIMIT = 14, TOP = H * .72 - B;
@@ -184,7 +184,7 @@ export function step(game, dt) {
   }
 }
 
-const today = () => {
+const systemDay = () => {
   const d = new Date();
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
 };
@@ -209,7 +209,7 @@ function pageText(el) {
   return chars.length > 12 ? chars.slice(0, 11).join('') + '…' : chars.join('');
 }
 
-export function createV18({ root, life, reduced, ui, shell, fx, speak, pool, showChips, site, her, owned, saved, onSave, onFinish }) {
+export function createV18({ root, life, reduced, ui, shell, fx, speak, pool, showChips, site, her, owned, saved, today = systemDay, onSave, onFinish }) {
   if (saved !== null) {
     saved = readLevel(saved);
     if (!saved) throw new TypeError('Invalid v18 level');
@@ -251,7 +251,7 @@ export function createV18({ root, life, reduced, ui, shell, fx, speak, pool, sho
   }
   function followPage() {
     if (stage !== 'build') return;
-    const covers = [...root.querySelectorAll('.p34-window, .p34-her-peek, .p34-taskbar')].map(w => w.getBoundingClientRect());
+    const covers = [...root.querySelectorAll('.p34-window, .p34-taskbar')].map(w => w.getBoundingClientRect());
     for (const { el, grip } of sources) {
       const r = el.getBoundingClientRect();
       const left = Math.max(0, r.left), right = Math.min(innerWidth, r.right), top = Math.max(0, r.top), bottom = Math.min(innerHeight, r.bottom);
@@ -517,9 +517,8 @@ export function createV18({ root, life, reduced, ui, shell, fx, speak, pool, sho
 
   // ---------- Two hands on one button ----------
   function publish() {
-    stage = 'publish'; shell.setGoal('v18Publish');
+    stage = 'publish'; shell.setGoal('v18Publish'); showChips([]);
     dialog = ui.windowBox('p34-v18-publish', words.publishTitle);
-    dialog.querySelector('header button').remove();
     const body = dialog.querySelector('.p34-content');
     node(body, 'p', '', words.publishText);
     const draft = node(body, 'button', 'p34-action p34-v18-draft', words.draft);
@@ -610,8 +609,11 @@ export function createV18({ root, life, reduced, ui, shell, fx, speak, pool, sho
     stage = 'end'; showChips(CHIPS.v18End); ui.chips.querySelector('button').focus({ preventScroll: true });
   }
 
+  // Closed is not published. The level is still there, and so is the button.
+  function closed(id) { if (id === 'p34-v18-publish' && stage === 'publish') { stage = 'named'; showChips([{ id: 'v18Publish', text: words.publishTitle }]); } }
   function choose(id) {
-    if (stage === 'build' && !drag && bricks.length >= 5 && id === 'v18Play') {
+    if (id === 'v18Publish' && stage === 'named') publish();
+    else if (stage === 'build' && !drag && bricks.length >= 5 && id === 'v18Play') {
       stage = 'start'; showChips([]); shell.hints.clear('v18Build'); shell.setGoal('v18Play');
       for (const s of sources) s.grip.hidden = !s.grip.disabled;
       her.mood('mad'); void speak(lines.play).then(() => { if (alive()) play(false); });
@@ -631,9 +633,8 @@ export function createV18({ root, life, reduced, ui, shell, fx, speak, pool, sho
     if (!alive()) return;
     win = ui.windowBox('p34-v18', saved ? title(saved.name) : words.title);
     const close = win.querySelector('header button');
-    if (saved) life.listen(close, 'click', stop); else close.remove();
     status = node(win.querySelector('header'), 'output', 'p34-v18-score');
-    if (saved) close.before(status);
+    close.before(status);
     field = win.querySelector('.p34-content'); field.classList.add('p34-v18-field'); field.tabIndex = 0;
     field.setAttribute('aria-label', words.field);
     ball = node(field, 'i', 'p34-v18-ball');
@@ -666,5 +667,5 @@ export function createV18({ root, life, reduced, ui, shell, fx, speak, pool, sho
     restore(); win?.remove(); dialog?.remove(); log?.remove();
   }
   life.onCleanup(stop); void open();
-  return { choose, use, stop, state: () => ({ stage, bricks: bricks.length, left: game?.bricks.filter(b => b.hp).length, losses, score: game && { ...game.score }, ball: game && { ...game.ball } }) };
+  return { choose, use, stop, closed, state: () => ({ stage, bricks: bricks.length, left: game?.bricks.filter(b => b.hp).length, losses, score: game && { ...game.score }, ball: game && { ...game.ball } }) };
 }

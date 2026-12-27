@@ -1,4 +1,4 @@
-import { mountDesk } from './p34-desk.js?v=20261227-lift';
+import { mountDesk } from './p34-desk.js?v=20261228-two';
 export async function mountReadingWorld(isCurrent = () => true) {
   return mountDesk({ site: 'blog', isCurrent });
 }

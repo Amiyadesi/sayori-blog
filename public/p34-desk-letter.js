@@ -1,4 +1,4 @@
-import { SAY, CHIPS, FILES, SYSTEM } from './p34-desk-script.js?v=20261227-lift';
+import { SAY, CHIPS, FILES, SYSTEM } from './p34-desk-script.js?v=20261228-two';
 
 // 06/17 still counts for GRACE ms after the date is let go.
 const TAKE = 7000, GRACE = 250, WORDS = SYSTEM.letter;
@@ -43,7 +43,7 @@ export function distance(samples) {
   return samples.reduce((sum, p, i) => i ? sum + Math.hypot(p.x - samples[i - 1].x, (p.y - samples[i - 1].y) * .58) : 0, 0);
 }
 
-export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, showChips, site, her, onFinish }) {
+export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, showChips, site, her, day: date, onFinish }) {
   let active = true, stage = 'read', samples = [], page = null;
   const alive = () => active && life.alive();
   const goal = (key, hint) => {
@@ -55,11 +55,9 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
   // ---------- 1. The sheet: the window's width decides where every line breaks ----------
   const sheet = ui.windowBox('p34-letter', WORDS.title), paper = sheet.querySelector('.p34-content');
   paper.innerHTML = '<div class="p34-sheet"><div class="p34-sheet-text"></div><button type="button" class="p34-sheet-handle" role="slider"><i aria-hidden="true">⇔</i></button></div>';
-  // An unfinished letter does not close.
-  life.listen(sheet, 'click', event => {
-    if (!event.target.closest('header button')) return;
-    event.stopImmediatePropagation(); fx.shake(sheet); void speak(SAY.letter.close);
-  }, { capture: true });
+  sheet.querySelector('.p34-grip').remove();
+  // However the window gets its width, the lines follow it.
+  life.listen(sheet, 'p34:sized', () => { if (sheet.style.width) { const wide = sheet.clientWidth - 60; sheet.style.width = ''; setCols(Math.round(wide / cell)); } });
   const body = paper.querySelector('.p34-sheet-text'), handle = paper.querySelector('.p34-sheet-handle');
   const letters = [...FILES.letter].map(char => { const span = document.createElement('span'); span.textContent = char; body.append(span); return span; });
   let cell, most, least, cols = 0, moves = 0, settle = 0;
@@ -108,25 +106,15 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
   // Holding the page's own date turns it back to 06/17. What the letter is stuck with there decides what today finds.
   function createPage(start) {
     stage = 'post';
-    const doc = document.documentElement, restores = [];
+    const restores = [];
     const px = (x, y) => ({ x: x / innerWidth, y: y / innerHeight });
     const button = (className, label) => { const el = document.createElement('button'); el.type = 'button'; el.className = className; el.setAttribute('aria-label', label); root.append(el); restores.push(() => el.remove()); return el; };
 
-    // The date: whichever one the visitor can actually see, or the clock in the taskbar.
     const visible = el => {
       const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-      return r.width && r.top >= 0 && r.bottom < innerHeight - 50 && ![...root.querySelectorAll('.p34-window, .p34-her-peek')].some(win => { const w = win.getBoundingClientRect(); return x > w.left && x < w.right && y > w.top && y < w.bottom; });
+      return r.width && r.top >= 0 && r.bottom < innerHeight - 50 && ![...root.querySelectorAll('.p34-window')].some(win => { const w = win.getBoundingClientRect(); return !win.hidden && x > w.left && x < w.right && y > w.top && y < w.bottom; });
     };
-    const clock = root.querySelector('.p34-clock'), dateEl = [...document.querySelectorAll('.date-main, time')].filter(el => !root.contains(el)).find(visible) || clock;
-    const now = new Date(), two = n => String(n).padStart(2, '0'), today = [...dateEl.childNodes];
-    const thenText = dateEl === clock ? '06/17 23:47' : dateEl.matches('time') ? '2026-06-17' : dateEl.textContent.replace(/\d+\s*\/\s*\d+/, '06 / 17').replace(/星期./, '星期三');
-    if (dateEl === clock) { shell.freezeClock(true); clock.classList.add('p34-clock-shown'); restores.push(() => { shell.freezeClock(false); clock.classList.remove('p34-clock-shown'); }); today.splice(0, today.length, document.createTextNode(`${two(now.getMonth() + 1)}/${two(now.getDate())}`)); }
-    dateEl.replaceChildren(...today); restores.push(() => dateEl.replaceChildren(...today));
-    // Posts written after 06/17 are not there yet.
-    for (const row of document.querySelectorAll('.post-row')) {
-      const time = row.querySelector('time');
-      if (time && !row.contains(dateEl) && (time.dateTime || time.textContent).trim().slice(0, 10) > '2026-06-17') { row.classList.add('p34-not-yet'); restores.push(() => row.classList.remove('p34-not-yet')); }
-    }
+    const clock = root.querySelector('.p34-clock'), dateEl = date.pick();
     const day = button('p34-day', WORDS.day), mail = button('p34-mail', WORDS.envelope);
     if (dateEl === clock) day.style.zIndex = 20001;
     mail.innerHTML = `<b></b>`; mail.firstChild.textContent = FILES.letterFor;
@@ -158,7 +146,7 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
 
     // Two pictures of the same page: `spot` is where the letter was left on 06/17, `free` where it lies while nobody has posted it.
     let free = px(start.x, start.y), spot = null, held = false, ghostHeld = false, letGo = -GRACE, before = false, taking = null, playing = null, at = px(start.x, start.y), trail = [], seen = '', flips = 0, talked = {}, iced = false, own = '';
-    const then = () => held || ghostHeld || iced, inTime = () => then() || performance.now() - letGo <= GRACE;
+    const then = () => date.then(), inTime = () => then() || performance.now() - letGo <= GRACE;
     // Your own tape or bubble holds the letter without taking anything down.
     const moved = () => [...(own ? [own] : []), ...fasteners.filter(item => item.at === 'mail').map(item => item.id)];
     const outcome = () => halfYearLater({ spot, moved: moved() });
@@ -173,8 +161,7 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
     }
     function render() {
       const past = then(), result = past ? 'there' : outcome(), place = mailPlace();
-      doc.toggleAttribute('data-p34-then', past);
-      if (past !== before) { before = past; dateEl.replaceChildren(...(past ? [document.createTextNode(thenText)] : today)); fx.tone(past ? 294 : 196, .12, 'sine'); }
+      before = past;
       mail.style.left = `${place.x * 100}%`; mail.style.top = `${place.y * 100}%`;
       mail.classList.toggle('p34-mail-ruined', result === 'fell' || result === 'along'); mail.classList.toggle('p34-mail-stuck', result === 'there' && !!spot || result === 'kept');
       for (const item of fasteners) {
@@ -202,11 +189,11 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
 
     // ---------- holding the date ----------
     const solving = () => stage === 'post' || stage === 'guard';
-    function thawDate() { iced = false; changed(); }
+    function thawDate() { iced = false; date.hold('ice', false); date.reset(); }
     function hold(on) {
       if (held === on || !alive() || (on && !solving())) return;
       held = on; if (on && ghostHeld) once('both', SAY.letter.both);
-      changed();
+      date.hold('hand', on); if (!on) date.reset();
       if (!on && !taking) offerRecorder();
     }
     function changed() {
@@ -236,7 +223,7 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
       void speak(SAY.letter[result]).then(() => { if (alive() && stage === 'post') { stage = 'guard'; goal('letterGuard', { glow: () => fasteners.filter(item => item.at === 'home').map(item => item.grip), line: SAY.letter.hintGuard }); } });
     }
     function kept() {
-      stage = 'kept'; playing = null; ghostHeld = iced = false; ghost.hidden = true; monitor?.remove(); goal('letterOpen'); render();
+      stage = 'kept'; playing = null; ghostHeld = iced = false; date.hold('ghost', false); date.hold('ice', false); ghost.hidden = true; monitor?.remove(); goal('letterOpen'); render();
       if (!samples.length) samples = trail.map(p => ({ ...p, t: p.t - trail[0].t }));
       [392, 523.25, 659.25].forEach((hz, i) => life.timeout(() => fx.tone(hz, .18, 'triangle'), i * 80));
       void speak(SAY.letter.kept).then(() => alive() && speak(SAY.letter.keptBy[moved()[0]])).then(() => { if (alive()) mail.classList.add('p34-hint-glow'); });
@@ -253,7 +240,7 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
         if (taking || !alive()) return;
         // From the keyboard the take starts at the button and walks to the date.
         if (event.detail === 0) { const r = record.getBoundingClientRect(); at = px(r.left + r.width / 2, r.top + r.height / 2); day.focus({ preventScroll: true }); }
-        record.classList.remove('p34-hint-glow'); record.disabled = true; playing = null; ghost.hidden = true; ghostHeld = false; changed();
+        record.classList.remove('p34-hint-glow'); record.disabled = true; playing = null; ghost.hidden = true; ghostHeld = false; date.hold('ghost', false);
         taking = { start: performance.now(), list: [], total: 0, last: performance.now() }; monitor.classList.add('p34-taking'); loop.style.setProperty('--held', 'none');
       });
       void speak(SAY.letter.record).then(() => { if (alive() && record.isConnected && !playing && !taking) record.classList.add('p34-hint-glow'); });
@@ -287,7 +274,7 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
       else if (playing) {
         const t = (time - playing.start) % TAKE, frame = replay(samples, t);
         ghost.style.left = `${frame.x * innerWidth + d.left - playing.date[0]}px`; ghost.style.top = `${frame.y * innerHeight + d.top - playing.date[1]}px`; ghost.classList.toggle('p34-ghost-down', !!frame.hold); loop?.style.setProperty('--at', `${t / TAKE * 100}%`);
-        if (!!frame.hold !== ghostHeld) { ghostHeld = !!frame.hold; changed(); }
+        if (!!frame.hold !== ghostHeld) { ghostHeld = !!frame.hold; date.hold('ghost', ghostHeld); }
       }
       life.raf(tick);
     }
@@ -309,7 +296,8 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
       life.listen(el, 'lostpointercapture', event => { if (from?.id === event.pointerId) release(); });
       life.listen(el, 'click', event => { if (was && event.detail) event.stopImmediatePropagation(); was = false; }, { capture: true });
     }
-    const windowAt = (x, y) => [...root.querySelectorAll('.p34-window')].find(win => { const r = win.getBoundingClientRect(); return x > r.left && x < r.right && y > r.top && y < r.bottom; });
+    // What is really there: a hole in a window is not the window.
+    const windowAt = (x, y) => { for (const el of document.elementsFromPoint(x, y)) { if (el === mail || mail.contains(el) || el.matches('.p34-fix, .p34-day, .p34-strip')) continue; const win = el.closest('.p34-window'); return win && root.contains(win) ? win : undefined; } };
     const inside = (r, x, y) => x > r.left && x < r.right && y > r.top && y < r.bottom;
 
     function putMail(x, y) {
@@ -353,18 +341,19 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
     function use(item, x, y) {
       if (!solving()) return '';
       const over = (el, pad) => { const r = el.getBoundingClientRect(); return x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad; };
-      if (item === 'amber' && over(day, 14)) { iced = true; changed(); return 'dateAmber'; }
+      if (item === 'amber' && over(day, 14)) { iced = true; date.hold('ice', true); return 'dateAmber'; }
       if (!['tape', 'bubble'].includes(item) || !spot || !over(mail, 24)) return '';
       if (!inTime()) { void speak(SAY.letter.late); return 'none'; }
       own = item; render(); if (!then()) judge();
       return item === 'tape' ? 'mailTape' : 'mailBubble';
     }
     let restored = false;
+    const unwatch = date.watch(() => { if (!restored && alive()) changed(); });
     life.listen(window, 'resize', () => { if (!restored) render(); });
-    const restore = () => { if (restored) return; restored = true; doc.removeAttribute('data-p34-then'); restores.reverse().forEach(run => run()); };
+    const restore = () => { if (restored) return; restored = true; unwatch(); for (const key of ['hand', 'ghost', 'ice']) date.hold(key, false); date.reset(); restores.reverse().forEach(run => run()); };
     life.onCleanup(restore);
     goal('letterPost', { glow: () => record?.isConnected && !playing ? [record] : playing ? [mail] : [day], line: SAY.letter.hintPost });
-    render(); life.raf(tick);
+    before = false; changed(); render(); life.raf(tick);
     return { restore, use, dateRect: () => dateEl.getBoundingClientRect(), state: () => ({ then: then(), held, ghostHeld, taking: !!taking, playing: !!playing, outcome: outcome(), moved: moved(), spot, fasteners: fasteners.map(item => item.id) }) };
   }
 
@@ -424,5 +413,5 @@ export function createLetter({ root, life, reduced, ui, shell, fx, speak, pool, 
 
   goal('letterRead', { glow: () => [handle], line: SAY.letter.hintRead });
   her.mood('mad'); void speak(SAY.letter.start);
-  return { choose, stop, use, state: () => ({ stage, cols, ...page?.state() }) };
+  return { choose, stop, use, read() { if (stage === 'read') { setCols(FILES.letterCols); void solved(); } }, state: () => ({ stage, cols, ...page?.state() }) };
 }

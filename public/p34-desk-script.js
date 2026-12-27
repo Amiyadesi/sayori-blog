@@ -444,6 +444,43 @@ export const SAY = {
     v18: ['……', '你看见了是吧', '那个还没做完，先别点'],
   },
 
+  // 桌面上随便改点什么，她看见了会说一句。{x} 换成那样东西的名字。整段暂定
+  react: {
+    rename: [['{x}？', '谁教你这么起名的'], ['叫 {x} 它也还是它'], ['行，那以后就叫 {x}'], ['改名要收费的']],
+    renameExe: ['.exe？', '你别……', '它长腿了！'],
+    renameText: [['程序让你改成 .txt 了', '现在它哪也去不了'], ['后缀你也敢动']],
+    renameYes: ['你把那几个字删了？', '……那它确实没说不让开'],
+    renameLock: ['.lock 是我用的', '你锁它干嘛'],
+    remove: [['{x} 呢', '刚还在这的'], ['你删 {x} 干嘛！'], ['删就删吧', '我有备份，气死你']],
+    removeFolder: ['整个文件夹你都删？', '我东西全在里面'],
+    removeYours: [['自己建的自己删', '挺会玩'], ['{x} 没了', '反正是你的']],
+    restore: [['喏，{x} 放回去了'], ['{x} 我又捡回来了', '你手轻点'], ['还好我留了一份']],
+    create: [['{x} 是什么东西', '我没建过这个'], ['你往我桌上放东西了？'], ['又多一个', '我这儿不是仓库']],
+    write: [['你写了什么', '我看看……哦'], ['字还挺丑'], ['写给谁的']],
+    writeMine: [['那是我写的！', '你怎么直接改'], ['你改得比我还顺', '烦人']],
+    move: [['{x} 搬哪去了'], ['放那儿？也行吧'], ['你搬来搬去的不累吗']],
+    give: [['给我？', '这本来就是我的'], ['拿走拿走'], ['{x}？', '我看过了，还你']],
+    held: [['松手', '这个不给'], ['我按着呢，你抢不过']],
+    spill: ['哎哎哎！', '全掉出来了', '你自己捡'],
+    shake: [['别晃了，我晕'], ['你当摇签呢'], ['再晃要吐了']],
+    shakeChat: ['我字都站不稳了', '别摇！'],
+    shakeLock: ['螺丝松了……', '你别看我'],
+    big: [['拉这么大给谁看'], ['空出来那块你填吗']],
+    small: [['挤死了', '字都贴脸上了'], ['再小就剩个标题了']],
+    close: [['关了？'], ['不看了啊'], ['{x} 关了，又没人拦你']],
+    leave: [['不玩了？', '东西给你留着，下次接着'], ['说走就走是吧'], ['行，换一个']],
+    busy: ['手里这个还没完呢'],
+    dark: ['……谁关的灯', '喂，你拿什么挡着我'],
+    back: [['亮了', '你刚才没干坏事吧'], ['总算看见了'], ['挡我干嘛']],
+    caught: [['{x} 怎么变样了', '就刚才那一小会儿？'], ['我就知道', '{x} 你动过了']],
+    style: [['这颜色你认真的？'], ['你还会改这个'], ['……有点好看', '我没夸你']],
+    styleMe: [['我自己挑的样子，你改它干嘛'], ['别扯我衣服']],
+    past: ['{x}？', '那会儿我还没搬过来呢'], future: ['{x} 还没到', '你急什么'], today: ['回来啦', '还是今天踏实'], june: ['……六月十七', '你停在这天想干嘛'],
+    covered: ['我锁的是那扇窗', '你从旁边绕过去也行？'],
+    legs: [['你追啊', '追到算你的'], ['跑得比 brick.exe 还快']],
+    unmute: ['冻、冻死我了', '刚说到哪了'],
+  },
+
   // 把桌上的东西拿去别的地方用
   use: {
     runnerAmber: ['你把它冻上了？！', '它最怕冷了'], runnerRing: ['一套就中啊你'], runnerBubble: ['它飘走了……', '哎，快抓住'], runnerTape: ['你拿胶带粘它的脚？'],
@@ -455,8 +492,14 @@ export const SAY = {
     sheetLamp: ['别拿灯照，有折印的'], sheetPencil: ['你别给我批改'],
     dateAmber: ['日期也能冻啊', '那我那么多手忙脚乱算什么'], mailTape: ['你自己有胶带你不早说'], mailBubble: ['装泡泡里了？', '……还真是干的'],
     strutTape: ['缠两圈就直了？', '我掰了半小时'], frameThing: ['这个也画进去啊', '行吧，随你'],
-    bubbleEraser: ['我刚打的字！'], bubblePencil: ['谁让你改我的话了', '……改得还挺对'], herGlass: ['别往下照', '下面还没画呢'], herLamp: ['晃眼睛'], herTape: ['我脸上够多了'], herPencil: ['不许在我脸上画'], herBubble: ['啊，破了'], herRing: ['头发上有一个了'], herEraser: ['你敢'], herAmber: ['凉的'],
+    bubbleEraser: ['我刚打的字！'], bubblePencil: ['谁让你改我的话了', '……改得还挺对'], herGlass: ['看吧', '我就是两个框加一行字'], herLamp: ['晃眼睛'], herTape: ['你把我眼睛贴住了！'], herPencil: ['不许给我画眉毛'], herBubble: ['啊，破了'], herRing: ['别套我'], herEraser: ['你敢'], herAmber: ['凉的'],
     folderLamp: ['照也没用，锁着呢', '……里面就几个旧版本，真的'],
+    // 用在任何一样东西上，都照字面来
+    any: {
+      pencil: [['你还真改啊'], ['字写工整点']], amber: [['又冻一个'], ['想要它得自己敲开']], eraser: [['擦这么干净'], ['那儿本来有东西的']], ring: [['卷起来还挺省地方'], ['你套圈呢']],
+      lamp: [['照它干嘛'], ['有点刺眼']], glass: [['看里面干嘛', '都是框'], ['里面就这样，没藏东西']], bubble: [['它要飞哪去'], ['别让它顶到天花板']], tape: [['粘上了就别乱动'], ['胶带印很难擦的']],
+    },
+    pageErase: ['那是他写的字！', '……算了，反正明天会长回来'], pageEdit: ['你替他改主页？', '他看见要骂我的'], lampSaid: ['别照！', '撤回的你也看？'], lampHidden: ['那几个本来就是藏着的'], eraserHole: ['你给它擦了个洞？', '……后面的东西都露出来了'],
     // 没对上的时候
     nothing: { pencil: ['画那儿干嘛'], amber: ['冻它没用'], eraser: ['擦不掉的'], ring: ['套空了'], lamp: ['照着呢，然后呢'], glass: ['看出什么了没'], bubble: ['飘走又飘回来了'], tape: ['粘不住，那儿有灰'] },
   },
@@ -499,7 +542,7 @@ export const SAY = {
   },
 
   // 她的脸。只在进了 .drafts/ 以后露面
-  her: { poke: [['别戳'], ['手拿开'], ['看就看，别碰']] },
+  her: { poke: [['别戳'], ['手拿开'], ['看就看，别碰']], show: ['你盯着标题栏干嘛', '……那是我在看你'] },
 
   // ④ 玩个够吧！：在她卸下防备以后嘲讽「随便玩玩」
   enough: {
@@ -772,6 +815,8 @@ export const SYSTEM = {
   },
   lamp: { title: '留一盏灯', template: '下次做一个关于 [　] 的游戏', frame: '未命名' },
   notes: { title: '纸条' },
+  file: { full: '第 {n} 行起写不下了，没存', words: '我那句话', open: '打开', rename: '改名', remove: '删除', label: '{x}，回车打开，F2 改名，Delete 删除，拖动可以搬走', edit: '改成', save: '写在这里就行，自动存', empty: '（空的）', lock: ['locked by: her', 'reason: 维护中'] },
+  grip: '拉这里改大小，方向键也行',
   keep: { pencil: '红笔', amber: '琥珀', eraser: '橡皮', ring: '铜圈', lamp: '台灯', glass: '玻璃片', bubble: '气泡', tape: '胶带', empty: '空位', held: '拿着{x}，回车用在选中的东西上，Esc 放回', bye: '桌面给你留着' },
   v18: {
     title: 'v18.exe — 未命名', titled: 'v18.exe — {x}', field: '空关卡，把页面上的东西拖进来', brick: '砖：{x}，方向键移动，Delete 拿掉', page: '{x}，拖进 v18.exe', her: '她', you: '你',
@@ -783,6 +828,12 @@ export const SYSTEM = {
     texts: ['检测到异常访问。', '请停止移动。', '光标位置已记录。', '这个区域不对外开放。', '正在关闭门。'],
   },
   enough: { back: '← 返回 sayori.org', fake: '↩ 返回', title: '别再进来了' },
+  // 用终端看程序时看到的几行
+  source: {
+    brick: ['// brick.exe', 'const PADDLE = 84;  // 再宽就没意思了', 'if (combo > 5) say("运气");', 'lose();  // 漏球那个音效是我自己录的'],
+    tty: ['# tty.17', 'echo "别进来"', 'exit 0  # 没用，还是进来了'],
+    v18: ['// v18', 'TODO', 'TODO', 'TODO: 想好了再写'],
+  },
   tty: {
     motd: ['tty.17 — back office', "type 'help' to list commands"],
     readme: ['this is her back office. you were not supposed to find it.', 'try: ls -a'],
@@ -793,11 +844,12 @@ export const SYSTEM = {
     denied: 'permission denied',
     chmodDenied: "chmod: changing permissions of 'do_not_open': 她又改回去了",
     notFound: 'command not found',
+    notChat: '这里只认命令，说话去旁边那个窗口',
     wrongCode: 'unlock: wrong code',
     inspect: {
       chat: 'div#p34-chat.window { position: fixed; border: 2px solid #111; }',
       page: { home: 'main.notebook-page { /* 那个人的主页，别动 */ }', blog: 'main { /* 那个人的博客，别动 */ }' },
-      her: 'her { overflow: hidden; } /* 只画到肩膀，别往下翻 */',
+      her: 'her { overflow: hidden; }',
       brick: 'canvas#p34-play { image-rendering: pixelated; }',
     },
   },

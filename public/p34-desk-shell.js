@@ -1,5 +1,5 @@
-import { SAY, DISCOVERIES, FILES, SYSTEM } from './p34-desk-script.js?v=20261227-lift';
-import { addFound, writeMemory } from './p34-desk-memory.js?v=20261227-lift';
+import { SAY, DISCOVERIES, FILES, SYSTEM } from './p34-desk-script.js?v=20261228-two';
+import { addFound, writeMemory } from './p34-desk-memory.js?v=20261228-two';
 
 export function hintTier(elapsedMs, failures, t = [20000, 45000, 80000], f = [3, 6, 9]) {
   let tier = 0;
@@ -16,18 +16,17 @@ export function parseRun(text) {
   if (value.replace(/[\s-]/g, '') === '3152') return 'chimes';
   // People type a path the way they know it: ~/.drafts, .drafts/, cd .drafts
   const name = value.replace(/^(?:cd|open|run|start)\s+/i, '').replace(/^(?:~\/|\.\/)/, '').replace(/^\.drafts\/(?=.)/, '').replace(/\/$/, '').toLowerCase();
-  const actions = { 'brick.exe': 'brick', 'tty.17': 'tty', '.drafts': 'drafts', drafts: 'drafts', 'unsent.txt': 'letter', 'v18.exe': 'v18', do_not_open: 'locked', '投诉记录.log': 'complaints' };
-  return Object.hasOwn(actions, name) ? actions[name] : '';
+  return name === '投诉记录.log' ? 'complaints' : '';
 }
 
-export function createShell({ root, life, site, reduced, ui, fx, getMemory, setMemory, speak, pool, onTTY, onDrafts, hasDrafts, onRun, onShutdown, getPhase }) {
+export function createShell({ root, life, site, reduced, ui, fx, getMemory, setMemory, speak, pool, onTTY, onDrafts, hasDrafts, onRun, onLine, onShutdown, getPhase, day }) {
   const wallpaper = document.createElement('div'); wallpaper.className = 'p34-wallpaper'; wallpaper.hidden = true; root.prepend(wallpaper);
   const bar = document.createElement('div'); bar.className = 'p34-taskbar'; bar.hidden = true;
   bar.innerHTML = '<button type="button" class="p34-start"></button><div class="p34-task-windows"></div><div class="p34-task-goal"></div><button type="button" class="p34-found"></button><span class="p34-face"></span><time class="p34-clock"></time>';
   root.append(bar);
   const start = bar.querySelector('.p34-start'), windows = bar.querySelector('.p34-task-windows'), goalNode = bar.querySelector('.p34-task-goal'), foundButton = bar.querySelector('.p34-found'), face = bar.querySelector('.p34-face'), clock = bar.querySelector('.p34-clock');
   start.textContent = SYSTEM.taskbar.start;
-  let goal = 'wake', goalValue = '', tip = '', frozenClock = false, menu, lastProp = -Infinity, blankClicks = [], date = new Date(), promised = false, broken = false, pianoSaid = false;
+  let goal = 'wake', goalValue = '', tip = '', frozenClock = false, menu, lastProp = -Infinity, blankClicks = [], promised = false, broken = false, pianoSaid = false;
   let discoverySpeaking = false, lastInput = performance.now(), wasHidden = false, links = new Set();
   const hostRestore = [], hints = new Map(), crossed = new Set(), activeGlow = new Set();
   const thresholds = [5, 10, 20, 30];
@@ -82,7 +81,7 @@ export function createShell({ root, life, site, reduced, ui, fx, getMemory, setM
   function setGoal(key, value = '') { goal = key; goalValue = value; refresh(); }
   function updateClock() {
     if (!frozenClock) {
-      const now = new Date(); clock.textContent = `06/17 ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const now = new Date(); clock.textContent = `${day.clock()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     }
     life.timeout(updateClock, 1000);
   }
@@ -144,9 +143,10 @@ export function createShell({ root, life, site, reduced, ui, fx, getMemory, setM
     life.listen(cancel, 'click', () => win.remove());
     life.listen(input, 'keydown', event => { if (event.key === 'Escape') win.remove(); });
     life.listen(form, 'submit', event => {
-      event.preventDefault(); const action = parseRun(input.value);
-      if (!action || onRun(action) === false) { error.textContent = SYSTEM.run.notFound.replace('{x}', input.value); return; }
-      win.remove();
+      event.preventDefault(); if (!input.value.trim()) return;
+      const action = parseRun(input.value); if (action && onRun(action) !== false) return win.remove();
+      const answer = onLine(input.value); if (!answer) return win.remove();
+      error.textContent = /not found$/.test(answer) ? SYSTEM.run.notFound.replace('{x}', input.value) : answer;
     });
     input.focus();
   }
@@ -220,9 +220,8 @@ export function createShell({ root, life, site, reduced, ui, fx, getMemory, setM
       if (links.size >= (site === 'home' ? 6 : 3)) discover('allLinks');
       lines = site === 'home' ? [SAY.props.home.entries[index] || SAY.props.home.entryOther[0]] : pool(SAY.props.blog.links);
     } else if (el.matches('.date-main, time')) {
-      date.setDate(date.getDate() + 1); const value = `${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')}`;
-      el.textContent = value; id = value === '06/17' ? 'date0617' : 'date'; discover('date');
-      lines = value === '06/17' ? SAY.props.home.date0617 : SAY.props[site].date;
+      day.pick(); day.step(1); id = day.then() ? 'date0617' : 'date'; discover('date');
+      lines = day.then() ? SAY.props.home.date0617 : SAY.props[site].date;
     } else if (el.matches('.page-title .title-text, h1')) {
       id = 'title'; lines = SAY.props[site].title;
       if (!el.children.length) {
@@ -353,5 +352,5 @@ export function createShell({ root, life, site, reduced, ui, fx, getMemory, setM
   }
   life.onCleanup(() => { hintApi.clearAll(); hostRestore.reverse().forEach(restore => restore()); });
   refresh();
-  return { takeover, release, discover, count, complaintLog, hints: hintApi, setGoal, react, setPromised: () => { promised = true; }, freezeClock: value => { frozenClock = value; }, get goal() { return goal; }, get tip() { return tip; } };
+  return { poke, takeover, release, discover, count, complaintLog, hints: hintApi, setGoal, react, setPromised: () => { promised = true; }, freezeClock: value => { frozenClock = value; }, get goal() { return goal; }, get tip() { return tip; } };
 }

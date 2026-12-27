@@ -28,14 +28,10 @@
 #p34-desk .p34-token-tray { display: flex; flex-wrap: wrap; gap: 4px; max-height: 100px; overflow: auto; margin-top: 6px; }
 #p34-desk .p34-token { background: #fff9de; border: 1px solid #111; padding: 4px; touch-action: none; }
 #p34-desk .p34-token-ghost { position: fixed; z-index: 20001; pointer-events: none; }
-#p34-folder { width: 360px; left: 12%; top: 24%; }
-#p34-folder .p34-content { display: grid; grid-template-columns: 1fr minmax(102px, 1fr) 1fr; gap: 8px 4px; padding: 16px 10px; }
-#p34-folder .p34-file { border: 0; background: transparent; padding: 9px 0; font-size: 14px; overflow-wrap: anywhere; }
-#p34-folder .p34-file::before { content: '▣'; display: block; font-size: 30px; color: #ff2e4d; line-height: 1; }
 #p34-maint, #p34-404 { width: 310px; left: 25%; top: 29%; background: #c9c9c9; border: 3px outset #eee; }
 #p34-maint .p34-titlebar, #p34-404 .p34-titlebar { background: #313a65; }
 #p34-maint .p34-content, #p34-404 .p34-content { padding: 22px 28px; text-align: center; }
-#p34-desk .p34-screw { position: absolute; width: 24px; height: 24px; border: 2px outset white; border-radius: 50%; padding: 0; background: #999; font-weight: 900; }
+#p34-desk .p34-screw { position: absolute; z-index: 47; width: 24px; height: 24px; border: 2px outset white; border-radius: 50%; padding: 0; background: #999; font-weight: 900; }
 #p34-desk .p34-screw:nth-of-type(1) { left: 3px; top: 35px; } #p34-desk .p34-screw:nth-of-type(2) { right: 3px; top: 35px; } #p34-desk .p34-screw:nth-of-type(3) { left: 3px; bottom: 3px; } #p34-desk .p34-screw:nth-of-type(4) { right: 3px; bottom: 3px; }
 #p34-game { width: 540px; height: 420px; left: 8%; top: 10%; }
 #p34-game .p34-titlebar { background: #ff2e4d; }
@@ -166,7 +162,7 @@ html:has(#p34-desk.p34-leaving) .p34-locked::before, html:has(#p34-desk.p34-leav
 #p34-desk.p34-glass-clear .p34-window, #p34-desk.p34-glass-clear .p34-dodge-popup { background: transparent; box-shadow: none; transition: background .6s, box-shadow .6s; }
 #p34-desk.p34-glass-clear .p34-window > *, #p34-desk.p34-glass-clear .p34-dodge-popup > * { opacity: 0; transition: opacity .6s; }
 #p34-desk .p34-water-veil { position: fixed; inset: 0 0 38px; z-index: 4; pointer-events: none; background: repeating-radial-gradient(ellipse at 30% 15%, #9bf7ed26 0 2px, transparent 4px 32px), linear-gradient(#153f48d9, #062f37ed); background-size: 220% 170%, 100% 100%; animation: p34-water-ripple 9s ease-in-out infinite alternate; }
-#p34-desk.p34-underwater-active .p34-window:not(#p34-chat) { opacity: 0; pointer-events: none; transition: opacity .6s; }
+#p34-desk.p34-underwater-active .p34-window:not(#p34-chat, #p34-tty) { opacity: 0; pointer-events: none; transition: opacity .6s; }
 #p34-desk .p34-bubble-hint { position: absolute; left: 0; top: 0; width: 50px; height: 50px; border-radius: 50%; pointer-events: none; }
 @keyframes p34-water-ripple { from { background-position: 0 0, 0 0; } to { background-position: 80% 55%, 0 0; } }
 #p34-lamp { left: calc(50% - 220px); top: calc(50% - 190px); width: 440px; height: 380px; }
@@ -304,19 +300,11 @@ html[data-p34-then] #p34-desk .p34-wallpaper { background-image: linear-gradient
 @keyframes p34-letter-line { from { opacity: 0; transform: translateY(6px); } }
 
 /* Her. She holds on to the top edge of the chat window. */
-#p34-desk .p34-her-peek { position: absolute; right: 8px; bottom: 100%; width: 136px; height: 136px; overflow: hidden; pointer-events: auto; touch-action: none; }
-#p34-desk .p34-her-peek[hidden] { display: none; }
-#p34-desk .p34-her-peek img { display: block; width: 100%; height: 100%; transform: translateY(102%); transition: transform .5s cubic-bezier(.2, 1.3, .5, 1); user-select: none; }
-#p34-desk .p34-her-up img { transform: none; }
-#p34-desk .p34-her-down img { transform: translateY(76%); transition: transform .14s ease-in; }
-#p34-desk .p34-her-gone img { transform: translateY(102%); transition: transform .25s ease-in; }
 @media (max-width: 840px) {
   #p34-letter, #p34-letter-final, #p34-cursor-log { left: 12px; top: 12px; }
 }
 @media (max-width: 640px) {
   #p34-monitor { left: 12px; bottom: calc(40vh + 62px); width: 180px; }
-  #p34-desk .p34-her-peek { width: 112px; height: 112px; }
-  #p34-desk.p34-playing .p34-her-peek { display: none; }
 }
 @media (orientation: landscape) and (max-height: 540px) and (min-width: 560px) {
   #p34-letter, #p34-letter-final, #p34-cursor-log { left: 8px; top: 8px; }
@@ -326,10 +314,9 @@ html[data-p34-then] #p34-desk .p34-wallpaper { background-image: linear-gradient
   #p34-letter-final p { font-size: 13px; line-height: 1.9; }
   #p34-monitor { left: 8px; bottom: 48px; width: 180px; }
   #p34-desk:has(#p34-letter, .p34-mail) #p34-chat { right: 10px; left: auto; width: 44vw; height: calc(100dvh - 150px); }
-  #p34-desk .p34-her-peek { width: 92px; height: 92px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .p34-hinge, #p34-desk .p34-mail, #p34-desk .p34-her-peek img { transition: none; }
+  .p34-hinge, #p34-desk .p34-mail { transition: none; }
 }
 
 /* What the endings leave behind. */
@@ -359,7 +346,6 @@ html[data-tod=night] #p34-desk .p34-keep-empty svg *, html[data-tod=late] #p34-d
 #p34-desk .p34-door[data-pinned=tape]::before { content: ''; position: absolute; left: -14px; top: 12px; width: 52px; height: 15px; rotate: -10deg; background: #ffb300; }
 #p34-desk .p34-erased { opacity: .12; }
 #p34-desk .p34-crossed { color: #ff2e4d; text-decoration: line-through 3px; }
-#p34-desk .p34-her-lines { filter: grayscale(1) contrast(4) brightness(1.7); }
 #p34-desk .p34-sheet-lit .p34-sheet::after { content: ''; position: absolute; top: 6px; bottom: 6px; left: calc(18px + var(--crease) * var(--cell)); border-left: 2px dashed #ffb300; }
 #p34-desk .p34-sheet-lit .p34-sheet { background: #fff3c4; }
 #p34-desk .p34-day-iced { background: #ffb30055; box-shadow: 0 0 0 4px #ffb300; }
@@ -450,7 +436,7 @@ html[data-tod=night] #p34-desk .p34-keep-empty svg *, html[data-tod=late] #p34-d
   #p34-v18[data-mode="play"] .p34-v18-field { height: min(360px, 100dvh - 102px); }
   #p34-v18-publish, #p34-desk #p34-v18-views { left: 4vw; top: 16vh; }
   #p34-desk #p34-v18-views.p34-v18-beside { left: auto; right: 10px; top: 6px; width: 35vw; }
-  #p34-desk:has(.p34-v18-beside) .p34-her-peek, #p34-desk:has(#p34-v18) #p34-chat:has(.p34-reply:not(:empty)) .p34-her-peek { display: none; }
+  
 }
 @media (max-width: 640px) and (orientation: portrait) {
   #p34-v18 { left: 12px; width: calc(100vw - 24px); top: 30vh; }
@@ -473,3 +459,69 @@ html[data-tod=night] #p34-desk .p34-keep-empty svg *, html[data-tod=late] #p34-d
   #p34-desk #p34-folder .p34-file { width: auto; min-width: 0; padding: 6px 2px; }
   #p34-desk #p34-chat { right: 10px; left: auto; width: 42vw; height: calc(100dvh - 150px); }
 }
+
+
+/* She is the chat window: two boxes in the title bar that look at things. */
+#p34-desk .p34-her-eyes { display: inline-flex; gap: 5px; margin-right: 9px; flex: none; cursor: help; }
+#p34-desk .p34-her-eyes i { position: relative; width: 15px; height: 15px; overflow: hidden; background: #fff; transition: height .12s, margin .12s; }
+#p34-desk .p34-her-eyes b { position: absolute; left: 4px; top: 4px; width: 7px; height: 7px; background: #111; translate: var(--look-x, 0) var(--look-y, 0); }
+#p34-chat .p34-titlebar { justify-content: flex-start; } #p34-chat .p34-titlebar button { margin-left: auto; }
+#p34-chat[data-mood=asleep] .p34-her-eyes i { height: 2px; margin-top: 7px; }
+#p34-chat[data-mood=sulk] .p34-her-eyes i { height: 9px; margin-top: 6px; } #p34-chat[data-mood=sulk] .p34-her-eyes b { top: -1px; }
+#p34-chat[data-mood=soft] .p34-her-eyes i { height: 12px; margin-top: 3px; border-radius: 6px 6px 0 0; }
+#p34-chat[data-mood=mad] .p34-her-eyes i:first-child { clip-path: polygon(0 0, 100% 45%, 100% 100%, 0 100%); } #p34-chat[data-mood=mad] .p34-her-eyes i:last-child { clip-path: polygon(0 45%, 100% 0, 100% 100%, 0 100%); }
+#p34-chat[data-mood=shy] .p34-her-eyes i { background: none; } #p34-chat[data-mood=shy] .p34-her-eyes b { inset: auto; left: 1px; top: 3px; width: 9px; height: 9px; background: none; border: solid #fff; border-width: 2px 2px 0 0; translate: 0; rotate: 45deg; }
+#p34-chat[data-mood=shy] .p34-her-eyes i:last-child b { left: 5px; rotate: -135deg; }
+#p34-desk .p34-her-eyes.p34-blink i { height: 2px !important; margin-top: 7px !important; }
+
+/* Windows of any size. */
+#p34-desk .p34-window { display: flex; flex-direction: column; } #p34-desk .p34-window[hidden] { display: none; }
+#p34-desk .p34-titlebar { flex: none; } #p34-desk .p34-titlebar > span:not(.p34-her-eyes) { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#p34-desk .p34-window[data-sized] > .p34-content { flex: 1; min-height: 0; height: auto; max-height: none !important; overflow: auto; } #p34-chat[data-sized] > .p34-content, #p34-game[data-sized] > .p34-content, #p34-tty[data-sized] > .p34-content { overflow: hidden; }
+#p34-desk .p34-grip { position: absolute; right: 0; bottom: 0; z-index: 46; width: 20px; height: 20px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, #111 50.5%); }
+#p34-desk .p34-grip:is(:hover, :focus-visible) { background: linear-gradient(135deg, transparent 50%, #2de2e6 50.5%); outline: 0; }
+@media (pointer: coarse) { #p34-desk .p34-grip { width: 28px; height: 28px; } }
+#p34-desk .p34-nudge { animation: p34-nudge .22s; } @keyframes p34-nudge { 25% { translate: -3px 0; } 75% { translate: 3px 0; } }
+#p34-desk .p34-rattled { animation: p34-rattled .9s cubic-bezier(.3, 1.5, .5, 1); } @keyframes p34-rattled { 25% { rotate: var(--tip); translate: 4px 9px; } 60% { rotate: calc(var(--tip) * -.4); translate: -3px 12px; } }
+
+/* Files, in a folder or on the desk. */
+#p34-desk .p34-file { min-width: 0; border: 0; background: transparent; padding: 9px 2px; font-size: 14px; line-height: 1.25; overflow-wrap: anywhere; touch-action: none; color: #111; }
+#p34-desk .p34-file::before { content: '▣'; display: block; font-size: 30px; color: #ff2e4d; line-height: 1; } #p34-desk .p34-file[data-kind=text]::before { content: '▤'; color: #555; } #p34-desk .p34-file[data-kind=folder]::before { content: '▰'; color: #ffb300; } #p34-desk .p34-file[data-kind=lock]::before { content: '▩'; color: #313a65; }
+#p34-desk .p34-file:is(:hover, :focus-visible) { background: #2de2e633; } #p34-desk .p34-file-hidden { opacity: .55; }
+#p34-desk .p34-folder { width: 360px; left: 16%; top: 28%; } #p34-desk .p34-folder .p34-content { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px 4px; padding: 16px 10px; align-content: start; max-height: 60vh; overflow: auto; min-height: 96px; }
+#p34-desk .p34-desktop { position: fixed; inset: 0; z-index: 6; pointer-events: none; } #p34-desk .p34-desktop[hidden] { display: none; }
+#p34-desk .p34-desktop .p34-file { position: absolute; width: 76px; pointer-events: auto; background: #fffd; box-shadow: 0 0 0 1px #1113; font-size: 12px; padding: 5px 2px; } #p34-desk .p34-desktop .p34-file::before { font-size: 24px; }
+#p34-desk .p34-file-ghost { position: fixed; z-index: 20003; width: 76px; translate: -50% -40%; pointer-events: none; opacity: .85; } #p34-desk .p34-file-carried { opacity: .25; }
+#p34-desk .p34-file-thrown { animation: p34-thrown .45s cubic-bezier(.3, 1.4, .5, 1); } @keyframes p34-thrown { from { translate: 0 -90px; rotate: -60deg; } }
+#p34-desk .p34-menu { position: fixed; z-index: 20004; display: grid; width: 100px; border: 2px solid #111; background: #fff; box-shadow: 3px 3px #111; pointer-events: auto; } #p34-desk .p34-menu button { border: 0; padding: 7px 10px; text-align: left; background: none; } #p34-desk .p34-menu button:is(:hover, :focus-visible) { background: #ffb300; outline: 0; }
+#p34-desk .p34-edit { position: fixed; z-index: 20005; padding: 2px 5px; border: 2px solid #ff2e4d; background: #fff; color: #111; pointer-events: auto; }
+#p34-desk .p34-paper { display: block; width: 100%; min-height: 150px; height: 100%; padding: 0; border: 0; outline: 0; resize: none; background: transparent; font: 15px/1.7 inherit; color: #111; } #p34-desk .p34-text .p34-content { min-height: 170px; }
+#p34-desk .p34-note { font-size: .88em; color: #555; background: #fff3c4; border-left-color: #ffb300; }
+#p34-desk .p34-recovered { background: #fff3c4; text-decoration: underline wavy #ffb300; }
+
+/* What the things on the shelf do to anything. The page is reached by the same rules. */
+.p34-iced { filter: sepia(1) saturate(3) hue-rotate(-12deg) brightness(1.04) !important; } #p34-desk .p34-ice { position: absolute; inset: -3px; z-index: 48; border: 3px solid #ffb300; background: #ffb30055; pointer-events: auto; cursor: pointer; }
+#p34-desk .p34-ice[data-knocks="1"] { background: linear-gradient(72deg, #ffb30055 48%, #111 48.6% 49.4%, #ffb30055 50%); } #p34-desk .p34-ice[data-knocks="2"] { background: linear-gradient(72deg, transparent 48%, #111 48.6% 49.4%, transparent 50%), linear-gradient(158deg, #ffb30055 58%, #111 58.6% 59.4%, #ffb30055 60%); }
+#p34-desk .p34-strip { position: absolute; z-index: 49; width: 60px; height: 20px; padding: 0; border: 0; rotate: -7deg; background: #ffb300; opacity: .93; pointer-events: auto; }
+.p34-floating { translate: 0 var(--rise) !important; transition: translate 2.4s cubic-bezier(.3, 0, .4, 1) !important; } .p34-dropping { animation: p34-dropping .42s cubic-bezier(.6, 0, 1, .6); } @keyframes p34-dropping { from { translate: 0 -34vh; } }
+#p34-desk .p34-skin { position: absolute; inset: -14px; z-index: 47; border: 3px solid #bff3f7; border-radius: 44px; background: #dffcff22; pointer-events: auto; cursor: pointer; }
+#p34-desk .p34-window.p34-rolled { height: 36px !important; min-height: 0; overflow: hidden; } #p34-desk .p34-window.p34-rolled > .p34-grip { display: none; } .p34-rolled:not(.p34-window) { scale: .6; outline: 3px solid #d98a4e; outline-offset: 4px; border-radius: 40px; }
+.p34-lit { filter: brightness(1.25) drop-shadow(0 0 14px #ffb300) !important; } .p34-upside { rotate: 180deg !important; transition: rotate .5s; }
+.p34-wire, .p34-wire * { background: transparent !important; color: #0b5 !important; box-shadow: none !important; outline: 1px dashed #0b5 !important; } #p34-desk .p34-wire { background: #111d !important; }
+#p34-desk .p34-wire-tag { position: fixed; z-index: 20004; padding: 2px 7px; background: #0b5; color: #111; font: 12px ui-monospace, Consolas, monospace; pointer-events: none; }
+html:is([data-p34-then], [data-p34-day]) .p34-not-yet { visibility: hidden; }
+
+@media (max-width: 640px) {
+  #p34-desk .p34-folder { left: 12px; top: 34px; width: calc(100vw - 24px); } #p34-desk .p34-folder .p34-content { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); padding: 10px 6px; }
+  #p34-tty { height: min(300px, 48vh); } #p34-desk .p34-desktop .p34-file { width: 70px; }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 560px) { #p34-desk .p34-folder { top: 8px; left: 8px; width: 52vw; } #p34-desk .p34-folder .p34-content { padding: 6px; } #p34-desk .p34-folder .p34-file { padding: 5px 2px; } #p34-tty { height: 240px; top: 8px; bottom: auto; } }
+
+#p34-desk .p34-terminal-log { min-height: 0; overflow-wrap: anywhere; overscroll-behavior: contain; user-select: text; }
+#p34-desk .p34-terminal-log > div:empty { height: 1.45em; }
+#p34-desk .p34-terminal-form { flex: none; flex-wrap: wrap; column-gap: 1ch; align-items: baseline; }
+#p34-desk .p34-terminal-form span { overflow-wrap: anywhere; max-height: 2.9em; overflow: auto; }
+#p34-desk .p34-terminal-form input { flex-basis: 8ch; padding: 0; caret-color: #2de2e6; }
+#p34-desk:has(.p34-dodge) #p34-tty { z-index: 10012 !important; }
+#p34-desk.p34-asking #p34-chat { z-index: 10014 !important; }
+#p34-desk .p34-paper-full { margin: 6px 0 0; padding-top: 6px; border-top: 2px solid #ff2e4d; color: #ff2e4d; font-size: .88em; }

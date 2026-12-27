@@ -1,4 +1,4 @@
-import { ENDINGS } from './p34-desk-script.js?v=20261227-lift';
+import { ENDINGS } from './p34-desk-script.js?v=20261228-two';
 
 export const COOKIE = 'p34_desk_v2';
 export const ENDING_BITS = Object.fromEntries(Object.keys(ENDINGS).map((key, index) => [key, 2 ** index]));

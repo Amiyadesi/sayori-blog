@@ -4,14 +4,14 @@ const DIGITS = {
   7: ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
 };
 
-export function createBreakout({ root, win, life, fx, reduced, emit, pencil = () => false }) {
+export function createBreakout({ root, win, life, fx, reduced, emit, pencil = () => false, rules = { paddle: 84, loses: true } }) {
   const canvas = document.createElement('canvas'); canvas.id = 'p34-play'; root.append(canvas);
   const ctx = canvas.getContext('2d');
   const field = win.querySelector('.p34-game-field');
   let wave = 1, balls = [], bricks = [], particles = [], drops = [], energy = 0, combo = 0, paddleHits = 0;
-  let paddle = { x: 0, vx: 0, target: 0, width: 84, nod: 0 }, last = 0, frozen = false, stopped = false;
+  let paddle = { x: 0, vx: 0, target: 0, width: rules.paddle, nod: 0 }, last = 0, frozen = false, stopped = false;
   let eraser = false, eraserX = 23, eraserDir = 1, openWall = false, laser = 0, wide = 0, slow = 0, pierce = 0, polish = 0, hitstop = 0, trailClock = 0, finishing = false;
-  let waveTotal = 0, destroyed = 0, launchAt = 0, launched = false, shake = 0, lostAt = 0, still = 0, net = 0;
+  let waveTotal = 0, destroyed = 0, launchAt = 0, launched = false, shake = 0, lostAt = 0, still = 0, net = 0, wide0 = 0;
   let lastTap = 0, touchDrag = null, quarter = false, comboSent = false, readySent = false;
   const keys = new Set();
   const rect = () => { const { left, top } = field.getBoundingClientRect(); return { left, top, width: field.clientWidth, height: field.clientHeight }; };
@@ -35,7 +35,7 @@ export function createBreakout({ root, win, life, fx, reduced, emit, pencil = ()
         bricks.push({ x: side + x * (bw + gap), y: 36 + y * 20, w: bw, hp, max: hp });
       }
     }
-    waveTotal = bricks.length; paddle.x = paddle.target = r.width / 2; paddle.width = 84;
+    waveTotal = bricks.length; paddle.x = paddle.target = r.width / 2; paddle.width = rules.paddle; wide0 = r.width;
     resetBall(n === 3 ? 380 : 340);
   }
   function use(item) {
@@ -83,6 +83,12 @@ export function createBreakout({ root, win, life, fx, reduced, emit, pencil = ()
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   life.listen(window, 'resize', resize); resize();
+  // The bricks belong to the window, so they get narrower and wider with it.
+  life.listen(win, 'p34:sized', () => {
+    const r = rect(), k = r.width / wide0; if (!wide0 || !r.width || k === 1) return;
+    wide0 = r.width; for (const item of [...bricks, ...drops]) { item.x *= k; if (item.w) item.w *= k; }
+    for (const ball of balls) { ball.x *= k; ball.y = Math.min(ball.y, r.height - 45); } paddle.x *= k; paddle.target *= k; eraserX = Math.min(eraserX * k, r.width - 23);
+  });
   life.listen(window, 'pointermove', event => {
     if (event.pointerType === 'mouse') paddle.target = event.clientX - rect().left;
   });
@@ -141,7 +147,7 @@ export function createBreakout({ root, win, life, fx, reduced, emit, pencil = ()
           ball.vx = clamp(Math.sin(angle) * ball.speed + paddle.vx * 0.15, -maxX, maxX); ball.vy = -Math.sqrt(ball.speed ** 2 - ball.vx ** 2);
           ball.y = r.height - 37; combo = 0; comboSent = false; paddle.nod = 0.14; paddleHits++; if (paddleHits >= 5) emit('flag', 'nod'); fx.tone(150, 0.06, 'triangle');
         }
-        if (net && ball.vy > 0 && ball.y >= r.height - 7) { ball.y = r.height - 8; ball.vy = -Math.abs(ball.vy); net--; fx.tone(210, .08, 'triangle'); }
+        if ((net || !rules.loses) && ball.vy > 0 && ball.y >= r.height - 7) { ball.y = r.height - 8; ball.vy = -Math.abs(ball.vy); if (rules.loses) net--; fx.tone(210, .08, 'triangle'); }
         if (eraser && Math.abs(ball.y - r.height * 0.55) < 10 && Math.abs(ball.x - eraserX) < 29) ball.vy = -ball.vy;
         if (!pierce) ball.pierced = null;
         else if (ball.pierced) for (const brick of ball.pierced) {
@@ -224,7 +230,9 @@ export function createBreakout({ root, win, life, fx, reduced, emit, pencil = ()
   }
   startWave(1); life.raf(frame);
   return {
-    use, startWave, shrink() { paddle.width = 50; }, eraser() { eraser = true; eraserX = 23; eraserDir = 1; }, wall() { openWall = true; win.classList.add('p34-wall-off'); },
+    // Shaken, a few loose ones come off.
+    rattle() { if (frozen || finishing) return; for (const brick of bricks.filter(item => item.hp > 0).sort(() => Math.random() - .5).slice(0, 3)) { if (frozen) break; destroy(brick, brick.x + brick.w / 2, brick.y + 8); } },
+    use, startWave, shrink() { paddle.width = rules.paddle * .6; }, eraser() { eraser = true; eraserX = 23; eraserDir = 1; }, wall() { openWall = true; win.classList.add('p34-wall-off'); },
     freeze() { frozen = true; }, polish(level) { polish = level; if (level) particles.forEach(p => { p.color = '#ffb300'; }); }, thaw() { polish = 0; win.classList.remove('p34-wall-off'); startWave(3); }, finish() { finishing = true; canvas.classList.add('p34-play-dim'); },
     respawn() { lostAt = 0; resetBall(wave === 3 ? 380 : 340); },
     stop() { stopped = true; canvas.remove(); },

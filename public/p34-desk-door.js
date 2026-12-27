@@ -1,5 +1,5 @@
-import { SAY, CHIPS, FILES, SYSTEM } from './p34-desk-script.js?v=20261227-lift';
-import { keepIcon } from './p34-desk-keep.js?v=20261227-lift';
+import { SAY, CHIPS, FILES, SYSTEM } from './p34-desk-script.js?v=20261228-two';
+import { keepIcon } from './p34-desk-keep.js?v=20261228-two';
 
 export function createDoor({ root, life, shell, speak, pool, reduced, onLamp, onGlass, onUnderside }) {
   const door = document.createElement('button'); door.type = 'button'; door.className = 'p34-door'; door.setAttribute('aria-label', '门'); root.append(door);
@@ -44,7 +44,7 @@ export function createDoor({ root, life, shell, speak, pool, reduced, onLamp, on
   }
   // Frozen, taped or given a handle it stays, and can simply be opened. The other things send it where the chase would.
   function use(item, px, py) {
-    if (!alive() || Math.hypot(Math.max(x - px, 0, px - x - 24), Math.max(y - py, 0, py - y - 112)) > 46) return false;
+    const at = door.getBoundingClientRect(); if (!alive() || Math.hypot(Math.max(at.left - px, 0, px - at.right), Math.max(at.top - py, 0, py - at.bottom)) > 46) return false;
     if (['amber', 'ring', 'tape'].includes(item)) { pinned = true; door.dataset.pinned = item; return true; }
     if (item === 'lamp') { pinned = true; life.timeout(() => finish(() => onLamp(true)), 1400); return true; }
     if (item === 'glass') { life.timeout(() => finish(onGlass), 1200); return true; }
@@ -110,7 +110,7 @@ export function createDoor({ root, life, shell, speak, pool, reduced, onLamp, on
     life.raf(tick);
   }
   life.onCleanup(stop); life.raf(tick);
-  return { stop, use, state: () => ({ x, y, chase, pinned, pointer: { ...pointer } }) };
+  return { stop, use, open() { if (!alive()) return false; finish(() => onLamp(true)); return true; }, state: () => ({ x, y, chase, pinned, pointer: { ...pointer } }) };
 }
 
 const icons = {
@@ -151,14 +151,18 @@ export function createLamp({ root, life, reduced, ui, shell, speak, grudge, show
     const obj = document.createElementNS('http://www.w3.org/2000/svg', 'g'); obj.classList.add('p34-frame-object', `p34-frame-${item.id}`);
     obj.setAttribute('transform', `translate(${px - 16} ${py - 16})`);
     obj.innerHTML = `<g class="p34-frame-icon"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#493724" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${icons[item.id]}</svg></g>`;
-    frame.append(obj); button.remove(); const index = ++placed;
+    frame.append(obj); button.remove(); drawn(obj, SAY.lamp.place[item.id]);
+  }
+  // Three things make the picture, wherever they came from.
+  function drawn(obj, lines) {
+    const index = ++placed;
     if (index === 3) { stage = 'finishing'; setFlag('cocreated'); }
     narration = narration.then(async () => {
       if (!alive()) return;
-      await speak(SAY.lamp.place[item.id]);
+      await speak(lines);
       if (index === 2) {
         await speak(SAY.lamp.disagree[0]); if (!alive()) return;
-        const icon = obj.querySelector('.p34-frame-icon');
+        const icon = obj.querySelector('.p34-frame-icon') || obj.firstElementChild;
         icon.style.transition = reduced ? 'none' : 'transform .35s'; icon.style.transform = 'translateX(20px)';
         await speak(SAY.lamp.disagree[1]);
       }
@@ -222,7 +226,9 @@ export function createLamp({ root, life, reduced, ui, shell, speak, grudge, show
     const r = frame.getBoundingClientRect(); if (x < r.left || x > r.right || y < r.top || y > r.bottom) return '';
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.classList.add('p34-frame-object');
     g.setAttribute('transform', `translate(${Math.max(16, Math.min(244, (x - r.left) / r.width * 260)) - 16} ${Math.max(16, Math.min(144, (y - r.top) / r.height * 160)) - 16})`);
-    g.innerHTML = keepIcon(item).replace('<svg ', '<svg width="32" height="32" '); frame.append(g); return 'frameThing';
+    g.innerHTML = keepIcon(item).replace('<svg ', '<svg width="32" height="32" '); frame.append(g);
+    if (stage !== 'frame') return 'frameThing';
+    drawn(g, SAY.use.frameThing); return 'none';
   }
   life.onCleanup(stop);
   void speak(SAY.lamp.intro).then(() => { if (alive()) { stage = 'sit'; showChips(CHIPS.lampSit); } });
