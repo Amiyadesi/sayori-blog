@@ -174,6 +174,45 @@ function setupGraph(): void {
 		return false;
 	};
 
+	// Phones have no legend beside the graph, so each group carries its own name there.
+	const drawTopicNames = (width: number, dark: boolean, faded: boolean) => {
+		const groups = topicOrder
+			.map((topicId) => {
+				const members = byTopic.get(topicId)!;
+				return {
+					title: members[0].topicTitle,
+					accent: members[0].accent,
+					x: (members.reduce((sum, node) => sum + node.x, 0) / members.length) * scale + offsetX,
+					top: Math.min(...members.map((node) => node.y - node.radius)) * scale + offsetY,
+					bottom: Math.max(...members.map((node) => node.y + node.radius)) * scale + offsetY,
+					muted: members.every(dimmed),
+				};
+			})
+			.sort((a, b) => a.top - b.top);
+		const taken: Array<{ x: number; y: number; half: number }> = [];
+
+		context.save();
+		context.font = "700 11px system-ui, -apple-system, sans-serif";
+		context.textAlign = "center";
+		context.textBaseline = "middle";
+		context.lineJoin = "round";
+		context.lineWidth = 4;
+		context.strokeStyle = dark ? "rgba(40, 43, 36, 0.92)" : "rgba(255, 253, 248, 0.92)";
+		for (const group of groups) {
+			const half = context.measureText(group.title).width / 2 + 4;
+			const x = Math.min(width - half, Math.max(half, group.x));
+			const free = (y: number) => taken.every((other) => Math.abs(other.y - y) >= 15 || Math.abs(other.x - x) >= other.half + half);
+			// Above the group, unless another name is already there.
+			const y = free(group.top - 11) ? group.top - 11 : group.bottom + 11;
+			taken.push({ x, y, half });
+			context.globalAlpha = group.muted ? 0.2 : faded ? 0.45 : 1;
+			context.strokeText(group.title, x, y);
+			context.fillStyle = group.accent;
+			context.fillText(group.title, x, y);
+		}
+		context.restore();
+	};
+
 	const draw = () => {
 		const width = canvas.clientWidth;
 		const height = canvas.clientHeight;
@@ -247,6 +286,13 @@ function setupGraph(): void {
 				context.setLineDash([]);
 				context.globalAlpha = 1;
 			}
+		}
+
+		if (!window.matchMedia("(min-width: 1024px)").matches) {
+			context.save();
+			context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+			drawTopicNames(width, dark, focus !== null);
+			context.restore();
 		}
 
 		const labelNode = hovered ?? keyboardNode;
