@@ -7,10 +7,10 @@ theme, Astro app, Cloudflare Pages Functions, and deployment workflow.
 
 ```bash
 git clone https://github.com/Amiyadesi/sayori-blog.git
-git clone https://github.com/Amiyadesi/sayori-articles.git content
+git clone https://github.com/Amiyadesi/sayori-articles.git
 cd sayori-blog
 pnpm install --frozen-lockfile
-CONTENT_DIR=./content pnpm run build
+pnpm run build
 ```
 
 `CONTENT_DIR` overrides the default local `../sayori-articles` content path. Generated
