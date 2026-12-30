@@ -10,6 +10,7 @@ interface Props {
 		rating: number;
 		progress: number;
 		totalEpisodes: number;
+		episodes?: string;
 		description: string;
 		year: string;
 		studio: string;
@@ -91,7 +92,7 @@ const progressPercent =
 		}
 
 		{
-			anime.status === "watching" && (
+			anime.status === "watching" && anime.totalEpisodes > 0 && (
 				<div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-2">
 					<div class="w-full bg-white/20 rounded-full h-1.5 mb-1">
 						<div
@@ -103,6 +104,14 @@ const progressPercent =
 						{anime.progress}/{anime.totalEpisodes} (
 						{Math.round(progressPercent)}%)
 					</div>
+				</div>
+			)
+		}
+		{
+			/* Ongoing series have no episode count, so they say what they are instead of "0/0 (0%)". */
+			anime.status === "watching" && !(anime.totalEpisodes > 0) && anime.episodes && (
+				<div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent px-2 pt-4 pb-1.5 text-white text-xs font-medium">
+					{anime.episodes}
 				</div>
 			)
 		}
